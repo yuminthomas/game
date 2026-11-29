@@ -39,7 +39,11 @@ func _ready() -> void:
 	_slider("화면 흔들림", "gameplay", "shake", 0.0, 2.0, 0.1)
 	_slider("HUD 크기", "gameplay", "hud_scale", 0.8, 1.2, 0.05)
 	_slider("선입력 허용 시간(초)", "control", "input_buffer", 0.0, 0.3, 0.01)
-	_slider("파티클 양", "graphics", "particles", 0.3, 1.0, 0.1, 1.0)
+	_quality_row()
+	_slider("전체 음량", "sound", "master", 0.0, 1.0, 0.05, 0.8)
+	_slider("배경음", "sound", "bgm", 0.0, 1.0, 0.05, 0.7)
+	_slider("환경음", "sound", "ambience", 0.0, 1.0, 0.05, 0.7)
+	_check("FPS 표시", "graphics", "show_fps")
 	_check("데미지 숫자 표시", "gameplay", "damage_numbers")
 	_check("조준 보정", "gameplay", "aim_assist")
 	_check("HUD 자동 흐려짐 (탐험 중)", "gameplay", "hud_fade")
@@ -62,6 +66,24 @@ func _slider(label: String, sec: String, key: String, lo: float, hi: float, step
 	row.add_child(val)
 	settings_box.add_child(row)
 
+## 그래픽 품질 프리셋 3종 (GDD 12-6)
+func _quality_row() -> void:
+	var row := HBoxContainer.new()
+	var l := UITheme.label("그래픽 품질", 10)
+	l.custom_minimum_size.x = 100
+	row.add_child(l)
+	for q in [["low", "낮음"], ["mid", "중간"], ["high", "높음"]]:
+		var b := UITheme.button(q[1], func(): Settings.set_value("graphics", "quality", q[0]); _mark_quality(row), 10)
+		b.set_meta("q", q[0])
+		row.add_child(b)
+	settings_box.add_child(row)
+	_mark_quality(row)
+
+func _mark_quality(row: Control) -> void:
+	var cur = Settings.get_value("graphics", "quality", "high")
+	for c in row.get_children():
+		if c is Button: c.add_theme_color_override("font_color", UITheme.CRYSTAL if c.get_meta("q") == cur else UITheme.TEXT_DIM)
+
 func _check(label: String, sec: String, key: String) -> void:
 	var c := CheckBox.new()
 	c.text = label
@@ -82,6 +104,6 @@ func close() -> void:
 
 func _restart() -> void:
 	get_tree().paused = false
-	Game.new_game()
+	Game.new_game(false)
 	Clock.reset()
 	get_tree().reload_current_scene()

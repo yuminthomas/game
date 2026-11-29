@@ -15,9 +15,26 @@ const CAPE_NAMES := ["남색", "진홍", "숲빛", "먹빛", "자줏빛", "모�
 
 static var _cache := {}
 
-static func _path_tex(path: String) -> Texture2D:
-	if ResourceLoader.exists(path): return load(path)
-	return null
+## 그림 파일이 있으면 불러온다. 옆에 _n.png 노멀맵이 있으면 CanvasTexture 로 묶어 2D 광원에 반응하게 한다.
+static func _path_tex(path: String, lit := true) -> Texture2D:
+	if not ResourceLoader.exists(path): return null
+	var diffuse: Texture2D = load(path)
+	var npath := path.replace(".png", "_n.png")
+	if lit and ResourceLoader.exists(npath):
+		var ct := CanvasTexture.new()
+		ct.diffuse_texture = diffuse
+		ct.normal_texture = load(npath)
+		ct.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		return ct
+	return diffuse
+
+## 경로로 바로 (구역 오브젝트 등). rel 예: "nature/tree_round_0_m_1"
+static func sprite(rel: String, lit := true) -> Texture2D:
+	var key := "spr/%s/%s" % [rel, lit]
+	if _cache.has(key): return _cache[key]
+	var t := _path_tex("res://assets/sprites/%s.png" % rel, lit)
+	_cache[key] = t
+	return t
 
 # =====================================================================
 # 플레이어 레이어 시트: 열 = 프레임, 행 = 방향 5개
@@ -33,6 +50,10 @@ static func player_sheet(layer: String, variant: String, anim: String) -> Textur
 
 static func anim_frames(anim: String) -> int:
 	return ANIMS.get(anim, 4)
+
+## 시트 텍스처의 가로 프레임 수 (그림 파일 기준)
+static func sheet_frames(tex: Texture2D) -> int:
+	return maxi(1, int(tex.get_width() / FRAME)) if tex else 1
 
 ## 프레임별 [다리 자세, 상체 위아래, 망토 흔들림, 앞으로 기울기]
 static func _frame_params(anim: String, f: int) -> Array:
@@ -322,7 +343,7 @@ static func _weapon_image(cls: String, grade: String) -> Image:
 static func item_icon(id: String) -> Texture2D:
 	var key := "i/" + id
 	if _cache.has(key): return _cache[key]
-	var tex := _path_tex("res://assets/sprites/icons/%s.png" % id)
+	var tex := _path_tex("res://assets/sprites/icons/%s.png" % id, false)
 	if tex == null: tex = ImageTexture.create_from_image(_outline(_item_icon_image(id)))
 	_cache[key] = tex
 	return tex
@@ -375,6 +396,10 @@ static func _item_icon_image(id: String) -> Image:
 static func book_icon(key: String) -> Texture2D:
 	var ck := "b/" + key
 	if _cache.has(ck): return _cache[ck]
+	var file := _path_tex("res://assets/sprites/icons/book_%s.png" % key.split(":")[0], false)
+	if file:
+		_cache[ck] = file
+		return file
 	var img := Image.create(16, 16, false, Image.FORMAT_RGBA8)
 	var tier := key.split(":")[0]
 	var c := Color(Data.skill_tiers.get(tier, {}).get("color", "#a0a0a0"))
@@ -387,7 +412,7 @@ static func book_icon(key: String) -> Texture2D:
 static func skill_icon(skill_id: String) -> Texture2D:
 	var key := "s/" + skill_id
 	if _cache.has(key): return _cache[key]
-	var tex := _path_tex("res://assets/sprites/skills/%s.png" % skill_id)
+	var tex := _path_tex("res://assets/sprites/skills/%s.png" % skill_id, false)
 	if tex == null:
 		var s: Dictionary = Data.skills.get(skill_id, {})
 		var img := Image.create(16, 16, false, Image.FORMAT_RGBA8)
@@ -418,6 +443,13 @@ static func skill_icon(skill_id: String) -> Texture2D:
 static func action_icon(action: String) -> Texture2D:
 	var key := "a/" + action
 	if _cache.has(key): return _cache[key]
+	var file := _path_tex("res://assets/sprites/icons/action_%s.png" % action, false)
+	if file:
+		_cache[key] = file
+		return file
+	if action == "item_potion": return item_icon("potion")
+	if action == "item_herb": return item_icon("herb_bundle")
+	if action == "item_candy": return item_icon("stamina_candy")
 	var img := Image.create(16, 16, false, Image.FORMAT_RGBA8)
 	var c := Color("f4f0e0")
 	var bg := Color("2a3050")

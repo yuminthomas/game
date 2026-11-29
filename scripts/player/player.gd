@@ -17,6 +17,7 @@ var state_t := 0.0
 var aim_dir := Vector2.DOWN
 var move_input := Vector2.ZERO
 var spawn_point := Vector2.ZERO
+var cutscene_lock := false
 
 # 대시
 var dash_charges := 2.0
@@ -173,6 +174,10 @@ func _physics_process(delta: float) -> void:
 	if dead:
 		_update_dead(dt)
 		return
+	if cutscene_lock:
+		velocity = Vector2.ZERO
+		InputManager.clear_buffer()
+		return
 	move_input = InputManager.move_vector()
 	if hit_stun > 0:
 		hit_stun -= dt
@@ -228,7 +233,7 @@ func _handle_global_inputs() -> void:
 	if InputManager.consume("item_candy"): use_consumable("stamina_candy")
 	if InputManager.consume("interact"): _interact()
 	for slot in ["slot_skill_1", "slot_skill_2", "slot_skill_3", "slot_skill_4", "slot_chrono_1", "slot_chrono_2"]:
-		if InputManager.buffered(slot) and _can_start_skill():
+		if InputManager.buffered(slot) and _can_start_skill() and has_weapon():
 			var sid := data.slot_skill(slot)
 			if sid == "":
 				InputManager.consume(slot)
@@ -277,7 +282,12 @@ func current_move_speed() -> float:
 	if steal_left > 0: sp *= 1.0 + steal_stacks * 0.02
 	return sp
 
+func has_weapon() -> bool:
+	return not data.weapon().is_empty()
+
 func _update_free(dt: float) -> void:
+	if InputManager.buffered("attack") and not has_weapon():
+		InputManager.consume("attack")
 	if InputManager.buffered("attack"):
 		if Clock.game_time - dash_end <= float(ctl("dash.attack_window")):
 			InputManager.consume("attack")
@@ -515,7 +525,7 @@ func _die(hit: HitInfo) -> void:
 	look.play("die", 1.0, false)
 	Fx.burst(global_position + Vector2(0, -10), Color(0.8, 0.95, 1.0), 40, 60, 1.5)
 	data.lose_exp_on_death()
-	Game.notify("쓰러졌다… 시작 지점에서 다시 깨어난다", Color(0.8, 0.8, 0.9))
+	Game.notify("쓰러졌다… 마지막으로 쉰 등불에서 다시 깨어난다", Color(0.8, 0.8, 0.9))
 
 func _update_dead(dt: float) -> void:
 	look.modulate.a = maxf(0.0, 1.0 - state_t / 1.2)
@@ -524,7 +534,8 @@ func _update_dead(dt: float) -> void:
 func respawn() -> void:
 	dead = false
 	statuses.clear()
-	global_position = spawn_point
+	if Game.zones and is_inside_tree(): Game.zones.call_deferred("respawn_player")
+	else: global_position = spawn_point
 	max_hp = data.max_hp(); hp = max_hp
 	data.potion_charges = data.potion_max
 	look.modulate.a = 1.0
@@ -567,7 +578,16 @@ func _interact() -> void:
 	for d in get_tree().get_nodes_in_group("loot"):
 		var dd := global_position.distance_to(d.global_position)
 		if dd < bd and d.needs_interact(): best = d; bd = dd
-	if best: best.pickup(self)
+	if best:
+		best.pickup(self); return
+	var obj: Node = null
+	var od := 999.0
+	for it in get_tree().get_nodes_in_group("interactable"):
+		var dd := global_position.distance_to(it.global_position)
+		if dd <= it.radius and dd < od and it.can_interact(self): obj = it; od = dd
+	if obj:
+		look.play("interact", 1.2, false)
+		obj.interact(self)
 
 # ---------- 스킬 (SkillRun 이 쓰는 행위자 인터페이스) ----------
 var is_ghost := false

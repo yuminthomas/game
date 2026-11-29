@@ -1,0 +1,140 @@
+class_name WorldLighting
+extends Node2D
+## 광원과 연출 (GDD 12-5): 낮밤 환경광(CanvasModulate), 햇빛(DirectionalLight2D, 노멀맵에 반응),
+## 해 방향 그림자, 동적 점광원 개수 제한, 품질 프리셋, 화면 후처리(색보정·구름 그림자·블룸·비네팅), 공기 입자.
+
+var modulate_node: CanvasModulate
+var sun: DirectionalLight2D
+var post_layer: CanvasLayer
+var post: ColorRect
+var post_mat: ShaderMaterial
+var particles: Array = []
+var player_light: PointLight2D
+var quality := "high"
+var _budget_t := 0.0
+var grade := [1.0, 1.0, 1.0, 1.0, 1.0]
+
+func _ready() -> void:
+	modulate_node = CanvasModulate.new()
+	add_child(modulate_node)
+	sun = DirectionalLight2D.new()
+	sun.blend_mode = Light2D.BLEND_MODE_ADD
+	sun.height = 0.6
+	add_child(sun)
+	post_layer = CanvasLayer.new()
+	post_layer.layer = 5
+	add_child(post_layer)
+	post = ColorRect.new()
+	post.set_anchors_preset(Control.PRESET_FULL_RECT)
+	post.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	post_mat = ShaderMaterial.new()
+	post_mat.shader = load("res://assets/shaders/post.gdshader")
+	post.material = post_mat
+	post_layer.add_child(post)
+	_make_particles()
+	apply_quality(Settings.get_value("graphics", "quality", "high"))
+	Settings.changed.connect(func(s, k): if s == "graphics" and k == "quality": apply_quality(Settings.get_value("graphics", "quality", "high")))
+	if Game.zones: Game.zones.zone_changed.connect(_on_zone)
+
+func _on_zone(id: String) -> void:
+	var z: Dictionary = Data.raw.zones.zones.get(id, {})
+	grade = z.get("grade", [1, 1, 1, 1, 1])
+	post_mat.set_shader_parameter("tint", Vector3(grade[0], grade[1], grade[2]))
+	post_mat.set_shader_parameter("saturation", float(grade[3]))
+	post_mat.set_shader_parameter("contrast", float(grade[4]))
+	# 크로노포스 결정 무늬 4단계: 캐릭터 자체가 약한 광원
+	if player_light and is_instance_valid(player_light): player_light.queue_free()
+	if Game.player:
+		player_light = ZoneObjects.light(Game.player, 48, Color(0.75, 0.95, 1.0), 0.0, Vector2(0, -12))
+
+func apply_quality(q: String) -> void:
+	quality = q
+	var p: Dictionary = Data.raw.zones.quality.get(q, Data.raw.zones.quality.high)
+	post_mat.set_shader_parameter("bloom", 1.0 if p.bloom else 0.0)
+	Prop.set_sway_enabled(p.sway)
+	Settings.set_value("graphics", "particles", float(p.particles), false)
+	for pt in particles: pt.amount = maxi(2, int(pt.get_meta("base") * float(p.particles)))
+	for s in get_tree().get_nodes_in_group("sun_shadow"): s.visible = p.shadows
+	for w in get_tree().get_nodes_in_group("water_layer"):
+		if w.material: w.material.set_shader_parameter("quality", float(p.water))
+
+func _make_particles() -> void:
+	# 꽃가루(낮), 먼지, 반딧불(밤). 카메라를 따라다니는 넓은 영역에서 생긴다.
+	var defs := [["pollen", 40, Color(1.0, 0.95, 0.7, 0.8), Vector2(6, -2)], ["dust", 24, Color(0.95, 0.9, 0.8, 0.45), Vector2(2, -1)], ["firefly", 26, Color(0.85, 1.0, 0.55, 1.0), Vector2(0, -3)]]
+	for d in defs:
+		var pt := CPUParticles2D.new()
+		pt.set_meta("kind", d[0]); pt.set_meta("base", d[1])
+		pt.amount = d[1]
+		pt.lifetime = 8.0 if d[0] != "firefly" else 6.0
+		pt.preprocess = 8.0
+		pt.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+		pt.emission_rect_extents = Vector2(360, 220)
+		pt.gravity = Vector2(d[3].x, d[3].y)
+		pt.initial_velocity_min = 2; pt.initial_velocity_max = 8
+		pt.direction = Vector2(1, -0.3); pt.spread = 60
+		pt.scale_amount_min = 1.0; pt.scale_amount_max = 1.0
+		pt.color = d[2]
+		var g := Gradient.new()
+		g.set_color(0, Color(1, 1, 1, 0)); g.add_point(0.2, Color(1, 1, 1, 1)); g.add_point(0.8, Color(1, 1, 1, 1)); g.set_color(g.get_point_count() - 1, Color(1, 1, 1, 0))
+		pt.color_ramp = g
+		pt.z_index = 40
+		var mat := CanvasItemMaterial.new()
+		mat.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED if d[0] == "firefly" else CanvasItemMaterial.LIGHT_MODE_NORMAL
+		pt.material = mat
+		var img := Image.create(1, 1, false, Image.FORMAT_RGBA8); img.fill(Color.WHITE)
+		pt.texture = ImageTexture.create_from_image(img)
+		if d[0] == "firefly":
+			# 반딧불은 밤의 환경광(CanvasModulate)에 어두워지지 않도록 월드를 따라가는 별도 층에 둔다
+			var cl := CanvasLayer.new()
+			cl.layer = 1
+			cl.follow_viewport_enabled = true
+			add_child(cl)
+			cl.add_child(pt)
+		else:
+			add_child(pt)
+		particles.append(pt)
+
+func _process(delta: float) -> void:
+	var s := DayNight.sample()
+	modulate_node.color = s[0]
+	sun.energy = s[1]
+	sun.color = s[2]
+	var sd := DayNight.shadow_dir()
+	sun.rotation = (-sd).angle() + PI / 2
+	# 해 방향 그림자: 해가 낮을수록 길고, 밤에는 사라진다
+	var night := DayNight.is_night()
+	var shadow_a := 0.0 if night else clampf(s[1] * 0.95, 0, 0.34)
+	var show_shadows: bool = Data.raw.zones.quality.get(quality, {}).get("shadows", true)
+	for sh in get_tree().get_nodes_in_group("sun_shadow"):
+		sh.visible = show_shadows and shadow_a > 0.02
+		sh.skew = clampf(-sd.x * 1.1, -1.1, 1.1)
+		sh.scale.y = -0.3 - 0.25 * absf(sd.x)
+		sh.modulate.a = shadow_a
+	var cam := get_viewport().get_camera_2d()
+	if cam:
+		var center := cam.get_screen_center_position()
+		for pt in particles:
+			pt.global_position = center
+			var k: String = pt.get_meta("kind")
+			pt.emitting = (k == "firefly" and (night or DayNight.phase == "sunset")) or (k == "pollen" and not night) or k == "dust"
+		var vs := get_viewport().get_visible_rect().size
+		post_mat.set_shader_parameter("cam_origin", center - vs / 2)
+		post_mat.set_shader_parameter("view_size", vs)
+		post_mat.set_shader_parameter("clouds", 0.0 if night else 1.0)
+	if player_light and is_instance_valid(player_light):
+		player_light.energy = 0.45 if Game.data.crystal_stage() >= 4 else 0.0
+	_budget_t -= delta
+	if _budget_t <= 0:
+		_budget_t = 0.4
+		_light_budget()
+
+## 동적 점광원은 화면 가까운 것부터 품질별 최대 개수만 켠다 (GDD 12-6)
+func _light_budget() -> void:
+	var n := int(Data.raw.zones.quality.get(quality, {}).get("lights", 16))
+	var cam := get_viewport().get_camera_2d()
+	if cam == null: return
+	var c := cam.get_screen_center_position()
+	var ls := get_tree().get_nodes_in_group("dyn_light")
+	ls.sort_custom(func(a, b): return a.global_position.distance_squared_to(c) < b.global_position.distance_squared_to(c))
+	for i in ls.size():
+		ls[i].enabled = i < n

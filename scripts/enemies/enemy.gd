@@ -21,6 +21,13 @@ var label: Label
 var move_speed := 50.0
 var lunge_vel := Vector2.ZERO
 var _attack_hit := false
+var home := Vector2.ZERO
+var home_radius := 80.0
+var anim_row := 0
+var anim_t := 0.0
+var wander_to := Vector2.ZERO
+var wander_t := 0.0
+const SHEET_FRAMES := [4, 4, 2, 3, 1]     # idle, move, windup, attack, hit (tools/art/character.py)
 
 static func create(kind_id: String, lv := -1, rank_id := "") -> Enemy:
 	var e := Enemy.new()
@@ -46,7 +53,12 @@ func _ready() -> void:
 	var holder := Node2D.new()
 	add_child(holder)
 	sprite = Sprite2D.new()
-	sprite.texture = SpriteFactory.enemy_texture(kind)
+	if def.has("sheet"):
+		sprite.texture = SpriteFactory.sprite("enemies/" + def.sheet)
+		sprite.hframes = 4
+		sprite.vframes = 5
+	else:
+		sprite.texture = SpriteFactory.enemy_texture(kind)
 	sprite.offset = Vector2(0, -16)
 	sprite.use_parent_material = true
 	holder.add_child(sprite)
@@ -54,6 +66,8 @@ func _ready() -> void:
 	if def.get("immovable", false):
 		superarmor = 999
 	spawn_pos = global_position
+	if home == Vector2.ZERO: home = global_position
+	wander_to = global_position
 	recalc_stats()
 	hp = max_hp
 	facing = Vector2.DOWN
@@ -113,18 +127,25 @@ func _physics_process(delta: float) -> void:
 	var pl: Player = Game.player
 	match ai:
 		A.IDLE:
-			velocity = Vector2.ZERO
-			if pl and not pl.dead and pl.global_position.distance_to(global_position) < 160: _set_ai(A.CHASE)
+			_wander(sdt, tm)
+			if pl and not pl.dead and pl.global_position.distance_to(global_position) < 140 and _in_leash(pl.global_position): _set_ai(A.CHASE)
 		A.CHASE:
-			if pl == null or pl.dead:
-				_set_ai(A.IDLE); return
+			if pl == null or pl.dead or not _in_leash(pl.global_position):
+				_set_ai(A.IDLE); wander_to = home; return
 			var to := pl.global_position - global_position
 			facing = to.normalized()
 			_choose_attack(to.length())
 			if ai != A.CHASE: return
 			var want := 0.0 if to.length() < 22 else move_speed
+			var dir := facing
+			match def.get("ai", ""):
+				"slime":   # 통통 튀어오다 멈추기
+					want *= 1.0 if fmod(ai_t, 0.9) < 0.45 else 0.0
+				"rabbit":  # 도망다니다 거리가 벌어지면 돌진 준비
+					if to.length() < 56 and attack_cd > 0: dir = -facing
+					elif to.length() < 46: want = 0.0
 			if statuses.no_move(): want = 0
-			velocity = facing * want * tm
+			velocity = dir * want * tm
 			move_and_slide()
 		A.TELEGRAPH:
 			velocity = Vector2.ZERO
@@ -136,7 +157,39 @@ func _physics_process(delta: float) -> void:
 			velocity = Vector2.ZERO
 			if ai_t >= 0.45: _set_ai(A.CHASE)
 	sprite.flip_h = facing.x < 0
+	_animate(dt)
 	queue_redraw()
+
+func _animate(dt: float) -> void:
+	if not def.has("sheet"): return
+	var row := 0
+	match ai:
+		A.TELEGRAPH: row = 2
+		A.ATTACK: row = 3
+		_: row = 1 if velocity.length() > 2 else 0
+	if flash_frames > 0 or statuses.has("stagger"): row = 4
+	if row != anim_row:
+		anim_row = row; anim_t = 0.0
+	anim_t += dt * (10.0 if row != 0 else 5.0)
+	var n: int = SHEET_FRAMES[row]
+	var f := int(anim_t) % n if row in [0, 1] else mini(int(anim_t), n - 1)
+	sprite.frame = row * 4 + f
+
+func _in_leash(p: Vector2) -> bool:
+	return home.distance_to(p) < home_radius * 2.5 + 80 or def.get("immovable", false) or home == Vector2.ZERO
+
+## 플레이어가 없을 때 집 근처를 느리게 거닌다
+func _wander(dt: float, tm: float) -> void:
+	wander_t -= dt
+	if wander_t <= 0 or global_position.distance_to(wander_to) < 4:
+		wander_t = randf_range(1.5, 3.5)
+		wander_to = home + Vector2.from_angle(randf() * TAU) * randf_range(0, home_radius * 0.6)
+	var d := wander_to - global_position
+	var sp := move_speed * 0.35 * tm
+	if def.get("ai", "") == "slime" and fmod(ai_t, 1.2) > 0.5: sp = 0.0
+	velocity = d.normalized() * sp if d.length() > 4 else Vector2.ZERO
+	if velocity.length() > 1: facing = velocity.normalized()
+	move_and_slide()
 
 func _set_ai(s: int) -> void:
 	ai = s
@@ -178,18 +231,18 @@ func _begin_attack() -> void:
 			{"team": "enemy", "visual": "enemy_bolt", "color": Color(0.9, 0.5, 1.0), "radius": 4.0})
 		pr.add_to_group("enemy_projectile")
 	else:
-		lunge_vel = facing * (170.0 if cur_attack.id == "lunge" else 120.0)
+		lunge_vel = facing * float(cur_attack.get("lunge", 170.0 if cur_attack.id == "lunge" else 120.0))
 
 func _update_attack(dt: float) -> void:
 	if cur_attack.get("projectile", false):
 		if ai_t > 0.3: _set_ai(A.RECOVER)
 		return
-	var active_end := 0.16
+	var active_end := float(cur_attack.get("dash_time", 0.16))
 	if ai_t <= active_end:
 		move_and_collide(lunge_vel * dt)
 		if not _attack_hit:
 			var pl: Player = Game.player
-			var reach := 16.0 if cur_attack.id == "lunge" else 26.0
+			var reach := 26.0 if cur_attack.id == "heavy" else 16.0
 			var shape := Combat.arc(global_position + Vector2(0, -6), reach + 6, facing.angle(), 120 if cur_attack.id == "lunge" else 200)
 			Fx.debug_shape(shape, Color(1, 0.2, 0.2))
 			if pl and not pl.dead and Combat.overlaps(shape, pl.global_position + pl.hurt_offset(), pl.hurt_radius):
@@ -276,7 +329,10 @@ func _draw() -> void:
 		var col := Color(1, 0.15, 0.15) if red else Color(1, 0.95, 0.6)
 		var blink := 0.5 + 0.5 * sin(ai_t * 40.0)
 		draw_arc(Vector2(0, -14 - air_height), 14, 0, TAU, 20, Color(col.r, col.g, col.b, 0.4 + 0.5 * blink), 2.0 if red else 1.0)
-		if not cur_attack.get("projectile", false):
+		if cur_attack.has("dash_time"):
+			var len := float(cur_attack.lunge) * float(cur_attack.dash_time)
+			draw_line(Vector2(0, -4), facing * len * k + Vector2(0, -4), Color(col.r, col.g, col.b, 0.35), 6)
+		elif not cur_attack.get("projectile", false):
 			var reach := 22.0 if cur_attack.id == "lunge" else 30.0
 			var pts := PackedVector2Array([Vector2.ZERO])
 			var half := deg_to_rad(60.0 if cur_attack.id == "lunge" else 100.0)

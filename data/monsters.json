@@ -53,6 +53,67 @@
    ],
    "exp_rank": "normal",
    "_note": "(decided) atk_mult 2.0: GDD 6-5 '일반 몬스터 1타 피해 = 내 최대 HP의 8~12%'를 Lv1 기준으로 맞춤 (16 / 170 ≈ 9.4%)"
+  },
+  "dew_slime": {
+   "name": "이슬 슬라임",
+   "level": 1,
+   "rank": "normal",
+   "hp_mult": 1.0,
+   "atk_mult": 1.0,
+   "radius": 7,
+   "speed": 34,
+   "ai": "slime",
+   "sheet": "dew_slime",
+   "attacks": [
+    {
+     "id": "body_slam",
+     "telegraph": 0.5,
+     "range": 22,
+     "damage": 1.0,
+     "parry": true,
+     "weight": 1,
+     "lunge": 150
+    }
+   ],
+   "attack_cooldown": [
+    1.0,
+    1.8
+   ],
+   "drops": [
+    "slime_goo"
+   ],
+   "_note": "GDD 10-5: Lv1~3 HP 40~60 공격력 8~11, 느림, 통통 튀어오다 멈춰 0.5초 예고 후 몸통 박치기. 수치는 6-5 성장 공식(배율 1.0)과 일치"
+  },
+  "thorn_rabbit": {
+   "name": "가시 토끼",
+   "level": 2,
+   "rank": "normal",
+   "hp_mult": 0.95,
+   "atk_mult": 1.1,
+   "radius": 7,
+   "speed": 95,
+   "ai": "rabbit",
+   "sheet": "thorn_rabbit",
+   "attacks": [
+    {
+     "id": "charge",
+     "telegraph": 0.55,
+     "range": 70,
+     "damage": 1.0,
+     "parry": true,
+     "weight": 1,
+     "lunge": 240,
+     "dash_time": 0.32
+    }
+   ],
+   "attack_cooldown": [
+    1.4,
+    2.2
+   ],
+   "drops": [
+    "wolf_hide"
+   ],
+   "_note": "GDD 10-5: Lv2~5 HP 45~80 공격력 10~16, 빠름, 도망다니다 멈춰 몸을 웅크리고 직선 돌진. 배율은 표 범위에 맞춤 (decided)"
   }
  }
 }

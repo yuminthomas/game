@@ -82,7 +82,7 @@ func _equip_slot(i: int) -> SlotBox:
 	var pd := Game.data
 	var b := _make_slot()
 	var it = pd.inv_equip[i]
-	b.accept = func(d): return d is Dictionary and (d.get("type") == "item" or d.get("type") == "equip")
+	b.accept = func(d): return d is Dictionary and d.get("type") in ["item", "equip", "store"]
 	b.on_drop = func(d): _drop_on(i, d)
 	if it == null: return b
 	b.icon = SpriteFactory.item_icon(it.id)
@@ -116,6 +116,11 @@ func _drop_on(i: int, d: Dictionary) -> void:
 	if d.type == "item" and d.from == "inv":
 		var a = pd.inv_equip[d.index]
 		pd.inv_equip[d.index] = pd.inv_equip[i]
+		pd.inv_equip[i] = a
+		pd.changed.emit("inventory")
+	elif d.type == "store":
+		var a = pd.storage[d.index]
+		pd.storage[d.index] = pd.inv_equip[i]
 		pd.inv_equip[i] = a
 		pd.changed.emit("inventory")
 	elif d.type == "equip":

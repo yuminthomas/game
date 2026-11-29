@@ -1,12 +1,16 @@
 class_name LayeredCharacter
 extends Node2D
-## 레이어 캐릭터 (GDD 11-3): 그림자 → 뒷망토 → 몸 → 신발 → 갑옷 → 장갑 → 결정 무늬 → 머리 → 투구 → 무기 → 앞망토.
-## 원점은 발밑 중앙. 시트 규격은 docs/ASSETS.md.
+## 레이어 캐릭터 '간단한 기사' (GDD 11-3, docs/ART_STYLE.md 4장):
+## 그림자 → 뒷망토 → 몸 → 신발 → 갑옷 → 장갑 → 결정 무늬 → 투구 → 무기 → 앞망토. 원점은 발밑 중앙.
+## 시트 규격은 docs/ASSETS.md. 장비를 바꾸면 해당 레이어만 바뀐다.
 
-const ORDER := ["cape_back", "body", "feet", "armor", "hands", "crystal", "hair", "helmet", "cape_front"]
+const ORDER := ["cape_back", "body", "feet", "armor", "hands", "crystal", "helmet", "cape_front"]
 const DIR_ROWS := [2, 1, 0, 1, 2, 3, 4, 3]       # 8방향(오른쪽부터 시계방향) → 시트 행
 const DIR_FLIP := [false, false, false, true, true, true, false, false]
-const HAND := [Vector2(2, -9), Vector2(6, -9), Vector2(7, -10), Vector2(-6, -9), Vector2(-2, -9), Vector2(-6, -10), Vector2(-7, -10), Vector2(6, -10)]
+## 무기를 쥔 손 위치 (tools/art/character.py 의 기본 자세와 맞춘 값)
+const HAND := [Vector2(2, -8), Vector2(3, -8), Vector2(6, -9), Vector2(-3, -8), Vector2(-2, -8), Vector2(-3, -9), Vector2(6, -9), Vector2(3, -9)]
+## 무기군 → 공격 동작 시트
+const ATTACK_POSE := {"sword": "attack_slash", "dagger": "attack_slash", "greatsword": "attack_smash", "spear": "attack_thrust", "bow": "attack_shoot", "staff": "attack_cast"}
 
 var layers := {}
 var variants := {}
@@ -14,12 +18,15 @@ var tints := {}
 var shadow: Sprite2D
 var weapon_sprite: Sprite2D
 var anim := "idle"
+var sheet_anim := "idle"
 var anim_speed := 1.0
 var anim_loop := true
+var reverse := false           # 거꾸로 재생 (프롤로그에서 일어나기)
 var frame_t := 0.0
 var frame := 0
+var frames := 4
 var dir8 := 2                  # 0 오른쪽, 2 아래, 4 왼쪽, 6 위
-var weapon_angle_override = null   # null 이면 기본 자세
+var weapon_angle_override = null
 var weapon_extend := 0.0
 var weapon_class := "sword"
 var weapon_id := ""
@@ -28,7 +35,7 @@ func _ready() -> void:
 	shadow = Sprite2D.new()
 	shadow.texture = _shadow_tex()
 	shadow.position = Vector2(0, -1)
-	shadow.modulate = Color(0, 0, 0, 0.35)
+	shadow.modulate = Color(0.05, 0.03, 0.12, 0.4)
 	add_child(shadow)
 	for l in ORDER:
 		var s := Sprite2D.new()
@@ -45,7 +52,7 @@ func _ready() -> void:
 	weapon_sprite.use_parent_material = true
 	add_child(weapon_sprite)
 	move_child(weapon_sprite, get_child_count() - 2)   # 앞망토 바로 아래
-	variants.armor = "none"; variants.helmet = "none"; variants.crystal = "0"
+	variants.helmet = "knight"; variants.crystal = "0"
 	_refresh_all()
 
 static var _shadow: Texture2D
@@ -60,32 +67,43 @@ func _shadow_tex() -> Texture2D:
 		_shadow = ImageTexture.create_from_image(img)
 	return _shadow
 
-## 장비·외형 반영. look = {hair, cape, cape_style, armor_color, helmet_style, helmet_color, gloves_color, boots_color, crystal, weapon_id}
+## 장비·외형 반영. look = {cape, cape_style, armor_color, helmet_style, helmet_color, gloves_color, boots_color, crystal, weapon_id}
 func apply_look(look: Dictionary) -> void:
-	tints.hair = SpriteFactory.HAIR_COLORS[int(look.get("hair", 0)) % 6]
-	var cape: Color = SpriteFactory.CAPE_COLORS[int(look.get("cape", 0)) % 6]
+	# 망토는 남색으로 그려져 있다. 다른 망토색은 남색 위에 곱해 은은하게만 바뀐다 (docs/PROGRESS.md)
+	var cape: Color = Color.WHITE if int(look.get("cape", 0)) == 0 else SpriteFactory.CAPE_COLORS[int(look.get("cape", 0)) % 6].lightened(0.45)
 	tints.cape_back = cape; tints.cape_front = cape
 	variants.cape_back = look.get("cape_style", "default"); variants.cape_front = variants.cape_back
 	if look.get("armor_color") != null:
-		variants.armor = "plate"; tints.armor = Color(look.armor_color) * 1.25
-	else: variants.armor = "none"
-	variants.helmet = look.get("helmet_style", "none")
-	tints.helmet = Color(look.get("helmet_color", "#a0a0a0")) * 1.25
-	tints.hands = Color(look.gloves_color) * 1.3 if look.get("gloves_color") != null else SpriteFactory.SKIN / SpriteFactory.G2.r
-	tints.feet = Color(look.get("boots_color", "#5a4030")) * 1.3
-	variants.crystal = str(look.get("crystal", 0))
+		variants.armor = "plate"; tints.armor = Color(look.armor_color).lightened(0.35)
+	else:
+		variants.armor = "default"; tints.armor = Color.WHITE
+	var hs: String = look.get("helmet_style", "none")
+	variants.helmet = "knight" if hs == "none" else hs
+	tints.helmet = Color.WHITE if hs != "helm" else Color(look.get("helmet_color", "#ffffff")).lightened(0.4)
+	tints.hands = Color(look.gloves_color).lightened(0.35) if look.get("gloves_color") != null else Color.WHITE
+	tints.feet = Color(look.boots_color).lightened(0.35) if look.get("boots_color") != null else Color.WHITE
+	variants.crystal = str(clampi(int(look.get("crystal", 0)), 0, 4))
 	weapon_id = look.get("weapon_id", "")
 	weapon_class = Data.weapons.get(weapon_id, {}).get("class", "sword")
 	weapon_sprite.texture = SpriteFactory.weapon_texture(weapon_id) if weapon_id != "" else null
 	_refresh_all()
 
+func _sheet_name(name: String) -> String:
+	if name == "attack": return ATTACK_POSE.get(weapon_class, "attack_slash")
+	return name
+
 func _refresh_all() -> void:
+	sheet_anim = _sheet_name(anim)
+	frames = 1
 	for l in ORDER:
 		var s: Sprite2D = layers[l]
-		s.texture = SpriteFactory.player_sheet(l, variants[l], anim)
-		s.hframes = SpriteFactory.anim_frames(anim)
+		var tex := SpriteFactory.player_sheet(l, variants[l], sheet_anim)
+		s.texture = tex
+		s.hframes = SpriteFactory.sheet_frames(tex)
 		s.vframes = SpriteFactory.DIRS
 		s.modulate = tints[l]
+		frames = maxi(frames, s.hframes)
+	frame = mini(frame, frames - 1)
 	_apply_frame()
 
 func play(name: String, speed := 1.0, loop := true) -> void:
@@ -96,6 +114,12 @@ func play(name: String, speed := 1.0, loop := true) -> void:
 	frame = 0; frame_t = 0.0
 	_refresh_all()
 
+## 한 번 재생 동작의 총 길이(초)를 맞추고 싶을 때: 프레임 수로 속도 계산
+func play_for(name: String, seconds: float) -> void:
+	var tex := SpriteFactory.player_sheet("body", "default", _sheet_name(name))
+	var n := SpriteFactory.sheet_frames(tex)
+	play(name, n / maxf(0.05, seconds) / 10.0, false)
+
 func set_facing(v: Vector2) -> void:
 	if v.length() < 0.01: return
 	dir8 = posmod(int(round(v.angle() / (PI / 4))), 8)
@@ -103,12 +127,14 @@ func set_facing(v: Vector2) -> void:
 
 func _process(delta: float) -> void:
 	var dt := Clock.dt(delta, true)
-	var n := SpriteFactory.anim_frames(anim)
 	frame_t += dt * 10.0 * anim_speed
 	while frame_t >= 1.0:
 		frame_t -= 1.0
+		if reverse:
+			frame = maxi(0, frame - 1)
+			continue
 		frame += 1
-		if frame >= n: frame = 0 if anim_loop else n - 1
+		if frame >= frames: frame = 0 if anim_loop else frames - 1
 	_apply_frame()
 
 func _apply_frame() -> void:
@@ -118,7 +144,6 @@ func _apply_frame() -> void:
 		var s: Sprite2D = layers[l]
 		s.frame = row * s.hframes + mini(frame, s.hframes - 1)
 		s.flip_h = flip
-		s.position.x = -24 if not flip else -24
 	_update_weapon()
 
 func _update_weapon() -> void:

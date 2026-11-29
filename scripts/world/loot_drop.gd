@@ -43,7 +43,8 @@ static func roll_drops(e: Node) -> void:
 	if randf() < (0.15 if elite else 0.008):
 		spawn_book(pos, "old:" + Data.CLASSES[randi() % 6])
 	if randf() < 0.6:
-		spawn_stack(pos, ["slime_goo", "wolf_hide", "firefly_dust", "moss_chunk"][randi() % 4], 1)
+		var mats: Array = e.def.get("drops", ["slime_goo", "wolf_hide", "firefly_dust", "moss_chunk"])
+		spawn_stack(pos, mats[randi() % mats.size()], 1)
 
 func needs_interact() -> bool:
 	return not item.is_empty() or book_key != ""

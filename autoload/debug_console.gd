@@ -28,6 +28,9 @@ const HELP := [
 	["points <n>", "스탯 포인트 지급"],
 	["look <머리 0-5> <망토 0-5>", "머리색·망토색"],
 	["list <weapons|skills|armor|items|monsters>", "id 목록"],
+	["zone <awakening|wind_meadow|laila|test>", "구역 이동"],
+	["time <dawn|day|sunset|night|stop|go>", "시간대 바꾸기 / 시간 멈춤"],
+	["quality <low|mid|high>", "그래픽 품질"],
 	["clear", "콘솔 비우기"],
 ]
 
@@ -209,6 +212,19 @@ func run(text: String) -> String:
 			pd.appearance.hair = int(a[1]) if a.size() > 1 else 0
 			pd.appearance.cape = int(a[2]) if a.size() > 2 else 0
 			pd.changed.emit("equipment"); return "외형 변경"
+		"zone":
+			if a.size() < 2 or Game.zones == null: return "사용법: zone <id>"
+			var z := a[1]
+			if z != "test" and not Data.raw.zones.zones.has(z): return "없는 구역"
+			Game.zones.start(z, a[2] if a.size() > 2 else "")
+			return "구역 이동: " + z
+		"time":
+			var t := a[1] if a.size() > 1 else "day"
+			if t == "stop": DayNight.paused = true; return "시간 멈춤"
+			if t == "go": DayNight.paused = false; return "시간 흐름"
+			DayNight.set_phase(t); return "시간대: " + DayNight.label()
+		"quality":
+			Settings.set_value("graphics", "quality", a[1] if a.size() > 1 else "high"); return "그래픽 품질 " + Settings.get_value("graphics", "quality")
 		"list":
 			var what := a[1] if a.size() > 1 else "weapons"
 			var keys: Array = {"weapons": Data.weapons.keys(), "skills": Data.skills.keys(), "armor": Data.armor.keys(),

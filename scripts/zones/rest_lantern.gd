@@ -1,0 +1,42 @@
+class_name RestLantern
+extends Interactable
+## 쉼터 등불 (GDD 5-9): 쉬면 HP·물약이 다시 차고, 죽으면 여기서 부활한다.
+
+@export var lantern_id := "laila"
+var sprite: Sprite2D
+var light_node: PointLight2D
+var _t := 0.0
+
+func _ready() -> void:
+	prompt = "쉬기"
+	sprite = ZoneObjects.prop_sprite(self, "props/lantern_off")
+	ZoneObjects.solid_rect(self, Vector2(6, 4))
+	light_node = ZoneObjects.light(self, 70, Color(1.0, 0.72, 0.4), 0.0, Vector2(0, -30))
+	_refresh()
+
+func is_lit() -> bool:
+	return Game.data.flags.get("lantern_" + lantern_id, false)
+
+func _refresh() -> void:
+	sprite.texture = SpriteFactory.sprite("props/lantern_on" if is_lit() else "props/lantern_off")
+
+func interact(p: Node) -> void:
+	var first := not is_lit()
+	Game.data.flags["lantern_" + lantern_id] = true
+	Game.data.respawn = {"zone": Game.zones.current_id, "pos": global_position + Vector2(0, 14)}
+	p.hp = p.max_hp
+	Game.data.potion_charges = Game.data.potion_max
+	p.statuses.clear()
+	Game.data.changed.emit("inventory")
+	Fx.burst(global_position + Vector2(0, -30), Color(1, 0.8, 0.4), 18, 40, 0.8)
+	Fx.text(global_position + Vector2(0, -40), "쉼터" if not first else "등불에 불이 켜졌다", Color(1, 0.9, 0.6))
+	_refresh()
+
+func _process(delta: float) -> void:
+	_t += delta
+	var target := 0.75 + 0.08 * sin(_t * 7.0) + 0.05 * sin(_t * 13.0) if is_lit() else 0.0
+	light_node.energy = move_toward(light_node.energy, target, delta * 2.0)
+	queue_redraw()
+
+func _draw() -> void:
+	_draw_prompt(-44)

@@ -31,6 +31,9 @@ var slots := {}                     # cls -> [skill_id x4] (무기군별 따로)
 var chrono_slots := ["", ""]
 var mastery := {}                   # cls -> {level, exp}
 var region_requirement := 0         # 현재 지역 요구 크로노포스
+var flags := {}                     # 상자 열림, 등불 켜짐, 프롤로그 진행 등
+var respawn := {}                   # 마지막으로 쉰 쉼터 등불 {zone, pos}
+var storage: Array = []             # 창고 100칸
 var buff_mods := {}                 # 전투 중 버프 (Player 노드가 set_buff_mods 로 넣어 준다)
 var _mods_cache := {}
 var _mods_valid := false
@@ -38,15 +41,18 @@ var _mods_valid := false
 func _init() -> void:
 	changed.connect(func(_w): _mods_valid = false)
 	inv_equip.resize(int(Data.items_cfg.get("inventory", {}).get("equip_slots", 48)))
+	storage.resize(int(Data.items_cfg.get("inventory", {}).get("storage", 100)))
 	for c in Data.CLASSES:
 		slots[c] = ["", "", "", ""]
 		mastery[c] = {"level": 1, "exp": 0.0}
 	stats.str = int(Data.bal("stats.start", 5)); stats.dex = stats.str; stats.int = stats.str; stats.vit = stats.str
 	potion_max = int(Data.bal("potion.charges", 3)); potion_charges = potion_max
 
-func new_game() -> void:
-	equipment.weapon = Items.make_weapon("sword_old_meridian")
-	equipment.weapon.new = false
+## with_weapon=false: 프롤로그 — 낡은 검을 주워야 싸울 수 있다 (GDD 3장)
+func new_game(with_weapon := true) -> void:
+	if with_weapon:
+		equipment.weapon = Items.make_weapon("sword_old_meridian")
+		equipment.weapon.new = false
 	hp = max_hp(); stamina = 0.0
 
 # ---------- 장비 ----------

@@ -1,7 +1,7 @@
 extends Node
 ## 데이터 로더. data/*.json 을 읽고 검증한다. 코드는 수치를 직접 갖지 않고 여기서 꺼내 쓴다.
 
-const FILES := ["balance", "weapon_classes", "grades", "weapons", "skills", "status_effects", "items", "monsters"]
+const FILES := ["balance", "weapon_classes", "grades", "weapons", "skills", "status_effects", "items", "monsters", "zones"]
 const CLASSES := ["sword", "greatsword", "dagger", "spear", "bow", "staff"]
 const SKILL_BEHAVIORS := ["strike", "dash_strike", "spin", "counter", "multi_teleport", "beam", "aura", "buff", "leap",
 	"charge_slam", "multi_slam", "teleport_behind", "clones", "projectile", "throw_recall", "backstep_shot", "trap",
