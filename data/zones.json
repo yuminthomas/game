@@ -1,5 +1,5 @@
 {
- "_comment": "구역 (GDD 10-3, 10-4). grade: 구역 색보정 [r,g,b 곱, 채도, 대비]. ambience/bgm: assets/audio 파일 이름. (decided) 색보정 값",
+ "_comment": "구역 (GDD 10-3, 10-4). grade: 구역 색보정 [r,g,b 곱, 채도, 대비]. ambience: 환경음, music: {day, night} 배경음 (assets/audio 파일 이름). (decided) 색보정 값",
  "start": {
   "zone": "awakening",
   "portal": "wake"
@@ -21,9 +21,12 @@
     1.02
    ],
    "ambience": "amb_meadow",
-   "bgm": "bgm_calm",
    "safe": false,
-   "fog": 1.3
+   "fog": 1.3,
+   "music": {
+    "day": "bgm_meadow_day",
+    "night": "bgm_meadow_night"
+   }
   },
   "wind_meadow": {
    "name": "바람 초원",
@@ -41,8 +44,11 @@
     1.04
    ],
    "ambience": "amb_meadow",
-   "bgm": "bgm_calm",
-   "safe": false
+   "safe": false,
+   "music": {
+    "day": "bgm_meadow_day",
+    "night": "bgm_meadow_night"
+   }
   },
   "laila": {
    "name": "라일라 마을",
@@ -60,9 +66,12 @@
     0.98
    ],
    "ambience": "amb_village",
-   "bgm": "bgm_village",
    "safe": true,
-   "lut_style": "warm"
+   "lut_style": "warm",
+   "music": {
+    "day": "bgm_village_day",
+    "night": "bgm_village_night"
+   }
   },
   "test": {
    "name": "수련의 풀밭 (테스트 구역)",
@@ -80,8 +89,11 @@
     1
    ],
    "ambience": "amb_meadow",
-   "bgm": "bgm_calm",
-   "safe": false
+   "safe": false,
+   "music": {
+    "day": "bgm_meadow_day",
+    "night": "bgm_meadow_night"
+   }
   }
  },
  "day_night": {

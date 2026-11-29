@@ -148,7 +148,7 @@ func _build() -> void:
 		pl.position = Vector2(0, -h * 0.5)
 		add_child(pl)
 	if rule.has("sound") and not Engine.is_editor_hint():
-		var snd := Audio.make_source(self, rule.sound, Vector2(0, -h * 0.4))
+		var snd: Node = Audio.make_source(self, rule.sound, Vector2(0, -h * 0.4))
 		if snd: snd.set_meta("prop_part", true)
 	if rule.get("aura", "") == "chronolith" and not Engine.is_editor_hint():
 		var au := ChronolithAura.new()

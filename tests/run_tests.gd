@@ -140,6 +140,19 @@ func _run() -> void:
 	check(Game.weather.rain.emitting and main.lighting.weather_sun < 0.5 and main.lighting.weather_name == "rain", "날씨: 비 (빗줄기·햇빛 줄어듦·비 색보정)")
 	Game.weather.set_weather("clear", true)
 	await frames(3)
+	# 배경음: 구역·시간대 곡, 밤 곡으로 교차 페이드, 쉼(음악 없이 환경음만)
+	DayNight.set_phase("day")
+	for i in 5: await get_tree().process_frame
+	check(Audio.slots[Audio.cur_slot].track == "bgm_village_day", "배경음: 마을 낮 곡 (%s)" % Audio.slots[Audio.cur_slot].track)
+	DayNight.set_phase("night")
+	for i in 5: await get_tree().process_frame
+	check(Audio.slots[Audio.cur_slot].track == "bgm_village_night", "배경음: 밤이 되면 밤 곡으로 교차 페이드")
+	Audio.music_state = "resting"; Audio._music_t = 999.0
+	for i in 30: await get_tree().process_frame
+	var g0: float = Audio._music_gain
+	check(g0 < 1.0, "배경음: 곡 사이 쉼 (줄어드는 중 %.2f)" % g0)
+	Audio.music_state = "play"; Audio._music_t = 200.0
+	DayNight.set_phase("day")
 	# 카메라: 구역 진입 줌인, 시네마틱 레터박스
 	var cam: GameCamera = get_viewport().get_camera_2d()
 	cam.enter_zoom()

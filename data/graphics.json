@@ -486,5 +486,20 @@
    "room": 0.0,
    "wet": 0.0
   }
+ },
+ "music": {
+  "_comment": "(decided) 배경음: 곡 사이 교차 페이드(초), 한 번 틀면 play 초 동안 → rest_fade 초에 걸쳐 줄이고 rest 초 동안 음악 없이 환경음만, 밤 dB, 전투 층 dB(템포는 그대로)",
+  "fade": 5.0,
+  "play": [
+   150,
+   260
+  ],
+  "rest": [
+   40,
+   90
+  ],
+  "rest_fade": 8.0,
+  "night_db": -3.0,
+  "combat_db": -3.0
  }
 }

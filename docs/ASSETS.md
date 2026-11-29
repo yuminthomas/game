@@ -102,12 +102,15 @@ GDD 11-3 의 레이어 목록에 장갑·신발 색 반영(GDD 9-2)을 위해 `f
 
 | 파일 | 만드는 곳 | 쓰임 |
 |---|---|---|
-| `bgm_*`, `bgm_*_perc` | `tools/audio/make_audio.py` (8. 배경음악에서 `make_music.py`) | 배경음, 전투 타악기·현악 층 (배경음과 길이가 같아야 함) |
+| `bgm_<meadow\|village>_<day\|night>` | `tools/audio/make_music.py` | 배경음: 초원 낮(72 BPM, D장조, 하프·피아노·현) / 초원 밤(60) / 마을 낮(66, A단조, 피아노 화음·하프) / 마을 밤(58, 아주 성김). 잔향 꼬리를 앞으로 접어 이음매 없음 |
+| `bgm_*_combat` | `make_music.py` | 전투 층: 같은 템포·길이의 낮은 북(1·3박, 약하게) + 현악 저음 8분음. 본곡과 같은 위치에서 함께 돌고 전투 때만 들린다 |
 | `amb_meadow`, `amb_village` | `make_audio.py` | 구역 바탕 환경음 (바람·벌레 / 바람·그네 삐걱임) |
 | `lyr_birds` `lyr_crickets` `lyr_rain` `lyr_wind` | `tools/audio/make_sfx.py` | 환경음 층: 시간대·날씨 표(`data/graphics.json sound.layers`)로 섞임 |
 | `src_stream` `src_windmill` `src_hum` `src_fire` | `make_sfx.py` | 위치 소리(거리·좌우): 시냇물(물 칸 묶음마다), 풍차, 크로놀리스 울림, 켜진 등불 불 |
 | `step_<dirt\|grass\|stone\|water>_<0~2>` | `make_sfx.py` | 발소리 (바닥별 3변형, 높낮이 무작위) |
 | `ui_hover` `ui_click` `ui_open` `ui_close` `ui_ready` `ui_levelup` `ui_pickup` | `make_sfx.py` | UI 효과음 |
+
+**배경음 요구사항** (실제 작곡·CC0 곡으로 바꿀 때): 58~80 BPM, 피아노·하프·부드러운 현·패드 중심, 여백이 많고 쓸쓸하지만 따뜻하게, 빠른 리듬·강한 드럼 금지. 구역마다 낮·밤 두 곡(밤이 더 느리고 조용하게), 같은 길이의 `_combat` 층(템포를 올리지 않고 낮은 타악기·현악만), 반복 이음매 없게. 나머지 구역(3·5~15)의 곡은 아직 없다 — 지금은 초원·마을 곡을 돌려 쓴다.
 
 **나중에 실제 녹음·작곡 음원으로 바꿀 자리** (같은 파일 이름으로 넣으면 그대로 쓰인다):
 - 폭포(`src_waterfall`, 12. 안개 폭포), 강(`src_river`, 10. 은빛 강), 동굴 물방울(`src_drip`, 13. 폭포 뒤 동굴) — 거리 표 `sound.sources` 에 줄만 추가

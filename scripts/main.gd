@@ -26,4 +26,4 @@ func _ready() -> void:
 
 func _on_zone(id: String) -> void:
 	var z: Dictionary = Data.raw.zones.zones.get(id, {})
-	Audio.play_zone(z.get("bgm", ""), z.get("ambience", ""))
+	Audio.play_zone(z.get("music", {}), z.get("ambience", ""))
