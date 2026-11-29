@@ -281,8 +281,7 @@ func _draw() -> void:
 		var r := radius_of(id)
 		var a: float = layout[id].alpha
 		var pressed := fingers.values().any(func(f): return f.id == id)
-		draw_circle(c, r, Color(0.05, 0.06, 0.12, 0.55 * a if not pressed else 0.8 * a))
-		draw_arc(c, r, 0, TAU, 32, Color(0.75, 0.95, 1.0, 0.8 * a) if pressed else Color(0.68, 0.58, 0.38, 0.8 * a), 1.5)
+		_relic_button(c, r, a, pressed)
 		var icon: Texture2D = null
 		var dim := false
 		var cd_ratio := 0.0
@@ -324,15 +323,29 @@ func _draw() -> void:
 				pts.append(c + Vector2.from_angle(-PI / 2 + TAU * cd_ratio * s / 24.0) * r)
 			draw_colored_polygon(pts, Color(0, 0, 0, 0.55))
 		if count != "":
-			draw_string_outline(UITheme.font_small, c + Vector2(r * 0.35, r * 0.85), count, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, 3, Color.BLACK)
-			draw_string(UITheme.font_small, c + Vector2(r * 0.35, r * 0.85), count, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color.WHITE)
+			var cp := c + Vector2(r * 0.35, r * 0.85)
+			draw_string(UITheme.font_small, cp + Vector2(1, 1), count, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(0, 0, 0.04, 0.8))
+			draw_string_outline(UITheme.font_small, cp, count, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, 2, Color(0.02, 0.02, 0.06, 0.7))
+			draw_string(UITheme.font_small, cp, count, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color.WHITE)
 		if editing: _draw_edit_marks(id, c, r)
 	if aiming_id != "" and not editing:
 		var hot := Controls.indicator.cancel
-		draw_rect(cancel_rect, Color(0.6, 0.1, 0.1, 0.6 if hot else 0.35))
-		draw_rect(cancel_rect, Color(1, 0.5, 0.5, 0.9), false, 1)
+		draw_style_box(UITheme.tex_box("tip", 6, 0, Color(1, 0.6, 0.6) if hot else Color.WHITE), cancel_rect)
+		draw_rect(cancel_rect.grow(-3), Color(0.6, 0.1, 0.1, 0.45 if hot else 0.2))
 		draw_string(UITheme.font, cancel_rect.position + Vector2(0, 22), "✕ 취소", HORIZONTAL_ALIGNMENT_CENTER, cancel_rect.size.x, 12, Color.WHITE)
 	if editing: _draw_guides()
+
+## 메리디안 유물 버튼: 반투명 남색 원 + 어두운 바깥선 + 금 테두리 + 안쪽 남색 선, 네 방위에 결정 점.
+## 누르면 테두리가 결정빛이 되고 안이 밝아진다. 크기·터치 영역은 그대로
+func _relic_button(c: Vector2, r: float, a: float, pressed: bool, fill_a := 0.55) -> void:
+	draw_circle(c, r, Color(0.07, 0.08, 0.2, (fill_a if not pressed else 0.82) * a))
+	if pressed: draw_circle(c, r * 0.8, Color(0.75, 0.95, 1.0, 0.16 * a))
+	draw_arc(c, r + 1.5, 0, TAU, 36, Color(0.02, 0.02, 0.06, 0.6 * a), 1.0)
+	draw_arc(c, r, 0, TAU, 36, (Color(0.75, 0.95, 1.0, 0.95 * a) if pressed else Color(0.85, 0.68, 0.4, 0.85 * a)), 1.5)
+	draw_arc(c, r - 2.0, 0, TAU, 36, Color(0.3, 0.36, 0.62, 0.55 * a), 1.0)
+	for k in 4:
+		var p := c + Vector2.from_angle(k * PI / 2 - PI / 2) * r
+		draw_rect(Rect2(p - Vector2(1, 1), Vector2(2, 2)), Color(0.8, 0.97, 1.0, 0.9 * a))
 
 func _draw_joystick() -> void:
 	var r := radius_of("joystick")
@@ -340,11 +353,12 @@ func _draw_joystick() -> void:
 	var floating: bool = Settings.get_value("control", "joystick", "floating") == "floating"
 	var c := joy_center if joy_active else center_of("joystick")
 	if floating and not joy_active and not editing: a *= 0.45
-	draw_circle(c, r, Color(0.05, 0.06, 0.12, 0.35 * a))
-	draw_arc(c, r, 0, TAU, 40, Color(0.68, 0.58, 0.38, 0.7 * a), 1.5)
+	_relic_button(c, r, a * 0.75, false, 0.35)
 	var knob := c + (joy_knob if joy_active else Vector2.ZERO)
-	draw_circle(knob, r * 0.42, Color(0.75, 0.95, 1.0, 0.35 * a))
+	draw_circle(knob, r * 0.42, Color(0.3, 0.45, 0.7, 0.4 * a))
+	draw_circle(knob, r * 0.3, Color(0.75, 0.95, 1.0, 0.18 * a))
 	draw_arc(knob, r * 0.42, 0, TAU, 24, Color(0.75, 0.95, 1.0, 0.9 * a), 1.5)
+	draw_arc(knob, r * 0.42 + 1.5, 0, TAU, 24, Color(0.02, 0.02, 0.06, 0.6 * a), 1.0)
 	if editing: _draw_edit_marks("joystick", center_of("joystick"), r)
 
 # ---------- 편집 모드 (버튼 배치 설정) ----------

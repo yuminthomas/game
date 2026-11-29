@@ -15,6 +15,10 @@ var visited := {}
 var zone_title_t := 4.0
 var levelup_t := 0.0
 var fade := 1.0
+var hp_ghost := 1.0          # 줄어든 HP 를 천천히 따라가는 잔상 막대
+var st_ghost := 1.0
+var _ghost_wait := [0.0, 0.0]
+var _t := 0.0
 
 func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -26,6 +30,7 @@ func _ready() -> void:
 	for s in SLOTS:
 		var b := SlotBox.new(Vector2(20, 20))
 		b.ui = ui
+		b.ready_sound = true
 		b.position = Vector2(x, 0)
 		var slot: String = s
 		b.accept = func(d): return d is Dictionary and d.get("type") == "skill" and _slot_kind_ok(slot, d.id)
@@ -42,7 +47,9 @@ func _ready() -> void:
 	potion_box.tooltip_fn = func(): return [["회복 물약", Color(1, 0.6, 0.6)], ["최대 HP %d%% 회복 · %d/%d회" % [int(Data.bal("potion.heal_pct") * 100), Game.data.potion_charges, Game.data.potion_max], UITheme.TEXT_DIM]]
 	bottom.add_child(potion_box)
 	bottom.size = Vector2(x + 30, 20)
-	Game.data.leveled_up.connect(func(_lv): levelup_t = 2.0)
+	Game.data.leveled_up.connect(func(_lv):
+		levelup_t = 2.0
+		Audio.ui("ui_levelup"))
 	_apply_scale()
 	Settings.changed.connect(func(_s, _k): _apply_scale())
 	get_viewport().size_changed.connect(_apply_scale)
@@ -71,6 +78,7 @@ func toggle_minimap() -> void:
 
 func log_item(text: String, color: Color) -> void:
 	logs.push_front([text, color, 3.0])
+	Audio.ui("ui_pickup")
 	if logs.size() > 6: logs.pop_back()
 
 func _process(delta: float) -> void:
@@ -79,6 +87,18 @@ func _process(delta: float) -> void:
 	for l in logs: l[2] -= delta
 	logs = logs.filter(func(l): return l[2] > 0)
 	zone_title_t = maxf(0, zone_title_t - delta)
+	_t += delta
+	# 잔상 막대: 줄면 0.5초 기다렸다 천천히, 늘면 바로
+	var hr := pl.hp / maxf(1, pl.max_hp)
+	var sr := Game.data.stamina / maxf(1, Game.data.stamina_max())
+	var rs := [hr, sr]
+	var gs := [hp_ghost, st_ghost]
+	for i in 2:
+		if rs[i] >= gs[i]: gs[i] = rs[i]; _ghost_wait[i] = 0.5
+		else:
+			_ghost_wait[i] -= delta
+			if _ghost_wait[i] <= 0: gs[i] = move_toward(gs[i], rs[i], delta * 0.6)
+	hp_ghost = gs[0]; st_ghost = gs[1]
 	levelup_t = maxf(0, levelup_t - delta)
 	# 자동 흐려짐 (탐험 중)
 	var want := 1.0
@@ -125,12 +145,15 @@ func _draw() -> void:
 	var sm := Controls.safe_margins()     # position = 왼쪽·위 여백, end = 오른쪽·아래 여백
 	draw_set_transform(Vector2(4, 4) + sm.position, 0, Vector2(sc, sc))
 	# --- 좌상단: 레벨, HP, 기력, 상태이상
-	_text(f, Vector2(0, 10), "Lv %d" % pd.level, 12, UITheme.GOLD.lightened(0.35))
+	_text(f, Vector2(0, 10), "Lv %d" % pd.level, 12, UITheme.GOLD_HI)
 	var bx := 42.0
-	_bar(Rect2(bx, 1, 120, 8), pl.hp / maxf(1, pl.max_hp), Color(0.85, 0.2, 0.25), Color(0.25, 0.05, 0.08))
-	_text(fs, Vector2(bx + 3, 8), "%d / %d" % [pl.hp, pl.max_hp], 9, Color.WHITE)
-	_bar(Rect2(bx, 11, 120, 5), pd.stamina / pd.stamina_max(), UITheme.CRYSTAL, Color(0.08, 0.15, 0.2))
-	_text(fs, Vector2(bx + 124, 17), "%d" % pd.stamina, 9, UITheme.CRYSTAL)
+	var hr := pl.hp / maxf(1, pl.max_hp)
+	var low := hr < 0.25
+	var pulse := (0.5 + 0.5 * sin(_t * 6.0)) if low else 0.0
+	_fancy_bar(Rect2(bx, 1, 120, 8), hr, hp_ghost, Color(0.86, 0.2, 0.26).lerp(Color(1, 0.45, 0.4), pulse * 0.5), Color(0.22, 0.04, 0.08), Color(1, 0.9, 0.75))
+	_text_c(fs, Rect2(bx, 1, 120, 8), "%d / %d" % [pl.hp, pl.max_hp], 9, Color.WHITE)
+	_fancy_bar(Rect2(bx, 12, 120, 5), pd.stamina / pd.stamina_max(), st_ghost, UITheme.CRYSTAL.darkened(0.1), Color(0.06, 0.12, 0.18), Color(0.9, 1, 1))
+	_text(fs, Vector2(bx + 125, 18), "%d" % pd.stamina, 9, UITheme.CRYSTAL)
 	var buff_shield := pl.buff_data("mana_shield")
 	if not buff_shield.is_empty() and buff_shield.left_amount > 0:
 		_bar(Rect2(bx, -1, 120 * clampf(buff_shield.left_amount / pl.max_hp, 0, 1), 2), 1, Color(0.6, 0.8, 1), Color(0, 0, 0, 0))
@@ -153,9 +176,8 @@ func _draw() -> void:
 		var asp := bb.size.x / maxf(1, bb.size.y)
 		mm.y = clampf(mm.x / asp, 40, 110)
 	var mr := Rect2(Vector2(-mm.x, 0), mm)
-	draw_rect(mr, Color(0.03, 0.04, 0.08, 0.75))
+	draw_style_box(UITheme.tex_box("panel", 6, 0), mr.grow(3))
 	_draw_minimap(mr)
-	draw_rect(mr, UITheme.GOLD_DIM, false, 1)
 	var zn: String = Game.world.zone_name if Game.world else ""
 	var icon := "☾" if DayNight.is_night() else ("☀" if DayNight.phase == "day" else "◐")
 	_text_right(fs, Vector2(0, mm.y + 10), "%s %s · %s" % [icon, DayNight.label(), zn], 9, UITheme.TEXT)
@@ -163,7 +185,12 @@ func _draw() -> void:
 	var req := pd.region_requirement
 	var cm := pd.chrono_mults()
 	var ok := req <= 0 or cf >= req
-	_text_right(fs, Vector2(0, mm.y + 21), "크로노포스 %d / %d%s" % [cf, req, "" if ok else "  피해 ×%.1f" % cm[0]], 9, UITheme.CRYSTAL if ok else UITheme.RED)
+	var cft := "크로노포스 %d / %d%s" % [cf, req, "" if ok else "  피해 ×%.1f" % cm[0]]
+	_text_right(fs, Vector2(0, mm.y + 21), cft, 9, UITheme.CRYSTAL if ok else UITheme.RED)
+	# 결정 아이콘 (천천히 빛남)
+	var gw := fs.get_string_size(cft, HORIZONTAL_ALIGNMENT_LEFT, -1, 9).x
+	var gt := UITheme.ui_tex("gem")
+	draw_texture(gt, Vector2(-gw - 10, mm.y + 13), Color(1, 1, 1, 0.8 + 0.2 * sin(_t * 2.0)))
 	if Settings.get_value("graphics", "show_fps", false):
 		_text_right(fs, Vector2(0, mm.y + 32), "%d FPS" % Engine.get_frames_per_second(), 9, UITheme.GREEN)
 	# --- 상단 중앙: 보스·중간보스 HP
@@ -179,6 +206,10 @@ func _draw() -> void:
 		if boss.groggy_max > 0:
 			_bar(Rect2(x, 25, w, 2), boss.groggy_value / boss.groggy_max if not boss.statuses.has("groggy") else 1.0, Color(1, 0.85, 0.2), Color(0.1, 0.1, 0.05))
 	draw_set_transform(Vector2.ZERO)
+	# --- 하단 스킬 바 받침 (장식 패널)
+	if bottom.visible:
+		var br := Rect2(bottom.position - Vector2(6, 6), bottom.size * sc + Vector2(12, 10))
+		draw_style_box(UITheme.tex_box("panel", 6, 0), br)
 	# --- 하단: 대시 충전(PC), 경험치
 	var bpos := bottom.position + Vector2(bottom.size.x * sc + 4, 4)
 	var mx := pl.max_dash_charges()
@@ -188,23 +219,51 @@ func _draw() -> void:
 		draw_rect(Rect2(bpos + Vector2(i * 7, 12 - 12 * fill), Vector2(5, 12 * fill)), UITheme.CRYSTAL if fill >= 1 else UITheme.CRYSTAL.darkened(0.5))
 	var need := PlayerData.exp_to_next(pd.level)
 	var ratio := pd.exp / maxf(1, need)
-	draw_rect(Rect2(0, vs.y - 3, vs.x, 3), Color(0, 0, 0, 0.7))
-	draw_rect(Rect2(0, vs.y - 3, vs.x * ratio, 3), Color(0.95, 0.8, 0.35))
+	draw_rect(Rect2(0, vs.y - 3, vs.x, 3), Color(0.02, 0.02, 0.06, 0.8))
+	draw_rect(Rect2(0, vs.y - 3, vs.x * ratio, 3), Color(0.95, 0.78, 0.32))
+	draw_rect(Rect2(0, vs.y - 3, vs.x * ratio, 1), Color(1, 0.93, 0.62))
 	_text(fs, Vector2(4 + sm.position.x, vs.y - 6), "EXP %.1f%%" % (ratio * 100), 9, Color(0.95, 0.85, 0.5))
 	# --- 우측 중단: 획득 로그
 	var ly := vs.y * 0.42
 	for l in logs:
 		var col: Color = l[1]; col.a = clampf(l[2], 0, 1)
 		var tw := fs.get_string_size(l[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 9).x
-		_text(fs, Vector2(vs.x - 4 - sm.end.x - tw, ly), l[0], 9, col)
-		ly += 11
+		var slide := clampf((3.0 - l[2]) * 8.0, 0, 1)          # 오른쪽에서 미끄러져 들어옴
+		var x0 := vs.x - 6 - sm.end.x - tw + (1.0 - slide) * 30.0
+		draw_rect(Rect2(x0 - 6, ly - 8, tw + 10, 11), Color(0.03, 0.04, 0.1, 0.55 * col.a))
+		draw_rect(Rect2(x0 - 6, ly - 8, 2, 11), Color(col.r, col.g, col.b, col.a))
+		_text(fs, Vector2(x0, ly), l[0], 9, col)
+		ly += 13
 	# --- 화면 중앙: 구역 이름, 레벨업
 	if zone_title_t > 0:
-		var a := clampf(minf(zone_title_t, 4.0 - zone_title_t) * 1.5, 0, 1)
-		_center_text(f, 120, zn, 16, Color(1, 0.95, 0.85, a))
+		# 구역 이름: 큰 글자 + 양옆 금 구분선 + 결정, 천천히 떠오르며 나타났다 사라짐
+		var a := clampf(minf(zone_title_t, 4.0 - zone_title_t) * 1.2, 0, 1)
+		var rise := (1.0 - clampf((4.0 - zone_title_t) * 1.5, 0, 1)) * 6.0
+		var y := 112.0 + rise
+		var w := f.get_string_size(zn, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x
+		var cx := vs.x / 2
+		var line := clampf((4.0 - zone_title_t) * 0.8, 0, 1) * 70.0
+		var dv := UITheme.ui_tex("divider")
+		draw_texture_rect(dv, Rect2(cx - w / 2 - 12 - line, y - 8, line, 3), false, Color(1, 1, 1, a))
+		draw_texture_rect(dv, Rect2(cx + w / 2 + 12, y - 8, line, 3), false, Color(1, 1, 1, a))
+		_center_text(f, y, zn, 24, Color(1, 0.95, 0.85, a))
+		var sub := DayNight.label()
+		_center_text(fs, y + 13, sub, 9, Color(0.75, 0.95, 1.0, a * 0.8))
 	if levelup_t > 0:
-		_center_text(f, 100, "LEVEL UP  Lv %d" % pd.level, 16, Color(1, 0.9, 0.4, clampf(levelup_t, 0, 1)))
-		if pd.stat_points > 0: _center_text(fs, 114, "스탯 포인트 %d (T)" % pd.stat_points, 10, Color(1, 0.95, 0.7, clampf(levelup_t, 0, 1)))
+		# 레벨업: 금빛 띠 + 1.0 넘는 색(블룸) 글자, 처음에 살짝 커졌다 돌아옴
+		var a := clampf(levelup_t, 0, 1)
+		var k := 1.0 + 0.25 * clampf((levelup_t - 1.7) / 0.3, 0, 1)
+		var y := 92.0
+		draw_rect(Rect2(0, y - 22, vs.x, 30), Color(0.05, 0.04, 0.12, 0.45 * a))
+		draw_rect(Rect2(0, y - 22, vs.x, 1), Color(1, 0.85, 0.4, 0.6 * a))
+		draw_rect(Rect2(0, y + 7, vs.x, 1), Color(1, 0.85, 0.4, 0.6 * a))
+		var hdr := 1.6 if Gfx.on("glow") else 1.0
+		var txt := "LEVEL UP  Lv %d" % pd.level
+		var tw2 := f.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x * k
+		draw_set_transform(Vector2(vs.x / 2 - tw2 / 2, y), 0, Vector2(k, k))
+		_text(f, Vector2.ZERO, txt, 24, Color(1.0 * hdr, 0.88 * hdr, 0.45 * hdr, a))
+		draw_set_transform(Vector2.ZERO)
+		if pd.stat_points > 0: _center_text(fs, y + 18, "스탯 포인트 %d (T)" % pd.stat_points, 10, Color(1, 0.95, 0.7, a))
 
 func _boss_target(pl: Player) -> Enemy:
 	for e in Game.enemies():
@@ -243,9 +302,26 @@ func _bar(r: Rect2, ratio: float, fill: Color, bg: Color) -> void:
 	draw_rect(r, bg)
 	draw_rect(Rect2(r.position, Vector2(r.size.x * clampf(ratio, 0, 1), r.size.y)), fill)
 
+## 글자: 얇은 어두운 테두리 + 1px 그림자 (docs/ART_STYLE.md 8-2)
 func _text(font: Font, p: Vector2, s: String, size: int, col: Color) -> void:
-	draw_string_outline(font, p, s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, 3, Color(0, 0, 0, col.a * 0.85))
+	draw_string(font, p + Vector2(1, 1), s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color(0, 0, 0.04, col.a * 0.7))
+	draw_string_outline(font, p, s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, 2, Color(0.02, 0.02, 0.06, col.a * 0.55))
 	draw_string(font, p, s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, col)
+
+func _text_c(font: Font, r: Rect2, s: String, size: int, col: Color) -> void:
+	var w := font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+	_text(font, Vector2(r.position.x + r.size.x / 2 - w / 2, r.position.y + r.size.y - 1).round(), s, size, col)
+
+## 장식 틀 안 막대 + 잔상 + 윗줄 밝은 띠
+func _fancy_bar(r: Rect2, ratio: float, ghost: float, fill: Color, bg: Color, ghost_col: Color) -> void:
+	draw_style_box(UITheme.tex_box("bar", 4, 0), r.grow(2))
+	draw_rect(r, bg)
+	var gw := r.size.x * clampf(ghost, 0, 1)
+	var w := r.size.x * clampf(ratio, 0, 1)
+	if gw > w: draw_rect(Rect2(r.position + Vector2(w, 0), Vector2(gw - w, r.size.y)), Color(ghost_col.r, ghost_col.g, ghost_col.b, 0.75))
+	draw_rect(Rect2(r.position, Vector2(w, r.size.y)), fill)
+	draw_rect(Rect2(r.position, Vector2(w, 1)), fill.lightened(0.35))
+	draw_rect(Rect2(r.position + Vector2(0, r.size.y - 1), Vector2(w, 1)), fill.darkened(0.3))
 
 func _text_right(font: Font, p: Vector2, s: String, size: int, col: Color) -> void:
 	var w := font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x

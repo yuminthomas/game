@@ -89,7 +89,7 @@ func _equip_slot(i: int) -> SlotBox:
 	b.on_drop = func(d): _drop_on(i, d)
 	if it == null: return b
 	b.icon = SpriteFactory.item_icon(it.id)
-	b.border = Data.grade_color(it.grade).darkened(0.2)
+	b.set_grade(it.grade)
 	b.is_new = it.get("new", false)
 	b.locked = it.get("locked", false)
 	b.dim = pd.level < int(it.level)

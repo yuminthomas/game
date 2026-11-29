@@ -127,11 +127,17 @@ func _draw() -> void:
 	for n in numbers:
 		var t: float = n.life / n.max
 		var c: Color = n.col; c.a = clampf(t * 2.0, 0, 1)
+		if n.size >= 16 and Gfx.on("glow"): c = Color(c.r * 1.5, c.g * 1.5, c.b * 1.2, c.a)     # 치명타는 살짝 번짐
 		var f := font if n.size >= 11 else font_small
+		var age: float = n.max - n.life
+		var k := 1.0 + 0.6 * clampf(1.0 - age / 0.12, 0, 1)        # 처음 0.12초 크게 튀었다 줄어듦
 		var w := f.get_string_size(n.s, HORIZONTAL_ALIGNMENT_LEFT, -1, n.size).x
-		var p: Vector2 = (n.pos - Vector2(w / 2, 0)).round()
-		draw_string_outline(f, p, n.s, HORIZONTAL_ALIGNMENT_LEFT, -1, n.size, 3, Color(0, 0, 0, c.a))
+		draw_set_transform((n.pos).round(), 0, Vector2(k, k))
+		var p := Vector2(-w / 2, 0).round()
+		draw_string(f, p + Vector2(1, 1), n.s, HORIZONTAL_ALIGNMENT_LEFT, -1, n.size, Color(0, 0, 0.04, c.a * 0.8))
+		draw_string_outline(f, p, n.s, HORIZONTAL_ALIGNMENT_LEFT, -1, n.size, 2, Color(0.03, 0.02, 0.06, c.a * 0.8))
 		draw_string(f, p, n.s, HORIZONTAL_ALIGNMENT_LEFT, -1, n.size, c)
+		draw_set_transform(Vector2.ZERO)
 
 func _draw_shape(s: Dictionary, col: Color) -> void:
 	var fill := col; fill.a = 0.25

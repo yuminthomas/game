@@ -8,7 +8,7 @@ const DEFAULTS := {
 	"gameplay": {"shake": 1.0, "damage_numbers": true, "aim_assist": true, "hud_scale": 1.0, "hud_fade": false},
 	"control": {"input_buffer": 0.15, "wasd": false, "input_mode": "auto", "swap_mouse": false, "face_cursor": false, "cast_mode": "instant", "joystick": "floating"},
 	"debug": {"hitboxes": false},
-	"graphics": {"quality": "high", "show_fps": false, "auto_quality": false},
+	"graphics": {"quality": "high", "show_fps": false, "auto_quality": false, "weather": true, "tilt_strength": 1.0},
 	"sound": {"master": 0.8, "bgm": 0.7, "ambience": 0.7, "sfx": 0.7},
 }
 

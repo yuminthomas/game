@@ -76,7 +76,7 @@ func _ready() -> void:
 	pause_menu.ui = self
 	root.add_child(pause_menu)
 	tooltip = PanelContainer.new()
-	tooltip.add_theme_stylebox_override("panel", UITheme.box(Color(0.04, 0.05, 0.1, 0.96), UITheme.GOLD, 1, 4))
+	tooltip.add_theme_stylebox_override("panel", UITheme.tex_box("tip", 6, 5))
 	tooltip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	tooltip.visible = false
 	tooltip_box = VBoxContainer.new()
@@ -189,17 +189,61 @@ func _close_top_window() -> bool:
 		return true
 	return false
 
+## 툴팁: 등급색 제목 띠, 금 구분선, 비교 ▲(초록)·▼(빨강), 고유 효과(◆)는 금 테두리 상자 (docs/ART_STYLE.md 8-3)
 func show_tooltip(lines: Array) -> void:
-	for c in tooltip_box.get_children(): c.queue_free()
-	for i in lines.size():
-		var ln = lines[i]
-		var l = UITheme.label(ln[0], 12 if i == 0 else 10, ln[1])
-		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		l.custom_minimum_size.x = 150
-		tooltip_box.add_child(l)
+	_fill_tip(tooltip_box, lines, 150)
 	tooltip.size = Vector2.ZERO
 	tooltip.visible = true
 	tooltip.move_to_front()
+	tooltip.modulate.a = 0.0
+	create_tween().tween_property(tooltip, "modulate:a", 1.0, 0.08)
+
+static func _tip_text(t: String) -> String:
+	# 비교 표시 '(+12)' → '▲12', '(-3)' → '▼3'
+	var re := RegEx.create_from_string("\\(([+-])([0-9.]+%?)\\)")
+	var m := re.search(t)
+	if m: t = t.replace(m.get_string(0), ("▲" if m.get_string(1) == "+" else "▼") + m.get_string(2))
+	return t
+
+func _fill_tip(box: VBoxContainer, lines: Array, width: float) -> void:
+	for c in box.get_children(): c.queue_free()
+	for i in lines.size():
+		var ln = lines[i]
+		var text: String = _tip_text(str(ln[0]))
+		var col: Color = ln[1]
+		if i == 0:
+			# 제목 띠: 등급색으로 물든 어두운 띠 + 제목
+			var band := PanelContainer.new()
+			var sb := StyleBoxFlat.new()
+			sb.bg_color = Color(col.r * 0.28, col.g * 0.28, col.b * 0.32, 0.9)
+			sb.border_color = Color(col.r, col.g, col.b, 0.85)
+			sb.border_width_bottom = 1
+			sb.set_content_margin_all(3)
+			band.add_theme_stylebox_override("panel", sb)
+			var t := UITheme.label(text, 12, col.lightened(0.15))
+			t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			t.custom_minimum_size.x = width
+			band.add_child(t)
+			box.add_child(band)
+			continue
+		if i == 2 or text.begins_with("(현재 장착"): box.add_child(UITheme.divider())
+		var l := UITheme.label(text, 10, col)
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.custom_minimum_size.x = width
+		if text.begins_with("◆"):
+			# 고유 효과: 금 테두리 상자
+			var pc := PanelContainer.new()
+			var sb2 := StyleBoxFlat.new()
+			sb2.bg_color = Color(0.25, 0.18, 0.05, 0.5)
+			sb2.border_color = Color(1, 0.8, 0.4, 0.8)
+			sb2.set_border_width_all(1)
+			sb2.set_content_margin_all(3)
+			pc.add_theme_stylebox_override("panel", sb2)
+			l.custom_minimum_size.x = width - 6
+			pc.add_child(l)
+			box.add_child(pc)
+		else:
+			box.add_child(l)
 
 func hide_tooltip() -> void:
 	tooltip.visible = false
@@ -219,15 +263,14 @@ func show_detail(slot: SlotBox) -> void:
 	var lines: Array = slot.tooltip_fn.call()
 	if lines.is_empty(): return
 	detail = PanelContainer.new()
-	detail.add_theme_stylebox_override("panel", UITheme.box(Color(0.04, 0.05, 0.1, 0.97), UITheme.GOLD, 1, 6))
+	detail.add_theme_stylebox_override("panel", UITheme.tex_box("tip", 6, 7))
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 2)
 	detail.add_child(v)
-	for i in lines.size():
-		var l := UITheme.label(lines[i][0], 12 if i == 0 else 10, lines[i][1])
-		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		l.custom_minimum_size.x = 200
-		v.add_child(l)
+	var tv := VBoxContainer.new()
+	tv.add_theme_constant_override("separation", 1)
+	v.add_child(tv)
+	_fill_tip(tv, lines, 200)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 4)
 	v.add_child(row)

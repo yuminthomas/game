@@ -100,11 +100,16 @@ func _ui_shots() -> void:
 	ui.window("equipment").open_window()
 	await frames(30)
 	await shot("ui_inventory_equipment")
-	var inv = ui.window("inventory")
-	if inv.has_method("debug_hover"): inv.debug_hover(0)
-	elif ui.has_method("show_tooltip_for_inventory"): ui.show_tooltip_for_inventory(0)
-	await frames(10)
+	# 툴팁: 첫 장비 아이템 (지금 장착한 무기와 비교), 인벤토리 첫 칸 옆에 고정
+	var it = pd.inv_equip[0]
+	if it != null:
+		var cur = pd.equipment.get(pd.equip_slot_for(it))
+		ui.show_tooltip(Items.tooltip_lines(it, cur if cur != null else {}, pd))
+		var inv: Control = ui.window("inventory")
+		ui.anchor_tooltip(Rect2(inv.global_position + Vector2(10, 60), Vector2(20, 20)))
+	await frames(12)
 	await shot("ui_tooltip")
+	ui.hide_tooltip()
 	ui.window("inventory").close_window(); ui.window("equipment").close_window()
 	await frames(20)
 	for id in ["stats", "skills"]:
@@ -115,8 +120,14 @@ func _ui_shots() -> void:
 		await frames(20)
 	DebugConsole.run("book old sword 2")
 	await frames(10)
-	if ui.has_method("open_skillbook"):
-		pass
+	for k in pd.inv_books:
+		ui.read_skillbook(k)
+		break
+	for i in 50: await get_tree().process_frame
+	if ui.picker.visible:
+		await shot("ui_skillbook")
+		ui.picker.choose(0)
+		for i in 40: await get_tree().process_frame
 	ui.pause_menu.open()
 	await frames(30)
 	await shot("ui_pause")

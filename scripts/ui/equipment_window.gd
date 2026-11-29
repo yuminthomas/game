@@ -86,7 +86,8 @@ func refresh() -> void:
 		var b: SlotBox = slots[s]
 		var it = pd.equipment[s]
 		b.icon = SpriteFactory.item_icon(it.id) if it != null else null
-		b.border = Data.grade_color(it.grade).darkened(0.2) if it != null else UITheme.GOLD_DIM
+		if it != null: b.set_grade(it.grade)
+		else: b.border = UITheme.GOLD_DIM; b.glow = 0.0
 		b.payload = {"type": "equip", "slot": s} if it != null and s != "weapon" else null
 		b.queue_redraw()
 	for i in 6:
