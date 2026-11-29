@@ -133,3 +133,16 @@ func _ui_shots() -> void:
 	await shot("ui_pause")
 	ui.pause_menu.close()
 	await frames(10)
+	# 전환 연출 가운데 장면
+	Transition._setup(0)
+	Transition.mat.set_shader_parameter("progress", 0.45)
+	await frames(3)
+	await shot("transition_light")
+	Transition.rect.visible = false
+	await frames(3)
+	Transition.shatter(0.01)
+	await frames(4)
+	Transition.mat.set_shader_parameter("progress", 0.42)
+	await frames(3)
+	await shot("transition_shatter")
+	Transition.rect.visible = false

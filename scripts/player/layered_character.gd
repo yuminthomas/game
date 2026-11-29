@@ -133,8 +133,28 @@ func set_facing(v: Vector2) -> void:
 	dir8 = posmod(int(round(v.angle() / (PI / 4))), 8)
 	_apply_frame()
 
+var _cape_x := 0.0
+var _cape_v := 0.0
+var _cape_t := 0.0
+
+## 망토 흔들림: 움직이는 반대쪽으로 끌리는 스프링 (뒷망토·앞망토 기울기). 값은 data/graphics.json cape
+func _cape(dt: float) -> void:
+	var host := get_parent()
+	var v = host.get("velocity") if host else null
+	var c: Dictionary = Data.raw.graphics.cape
+	_cape_t += dt
+	var target := 0.0
+	if v != null: target = clampf(-(v as Vector2).x * float(c.k), -float(c.max), float(c.max))
+	target += sin(_cape_t * 1.7) * float(c.idle)
+	var acc := (target - _cape_x) * float(c.stiff) - _cape_v * float(c.damp)
+	_cape_v += acc * dt
+	_cape_x += _cape_v * dt
+	if layers.has("cape_back"): layers.cape_back.skew = _cape_x
+	if layers.has("cape_front"): layers.cape_front.skew = _cape_x * 0.7
+
 func _process(delta: float) -> void:
 	var dt := Clock.dt(delta, true)
+	_cape(minf(dt, 0.05))
 	frame_t += dt * 10.0 * anim_speed
 	while frame_t >= 1.0:
 		frame_t -= 1.0

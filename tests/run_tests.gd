@@ -128,8 +128,15 @@ func _run() -> void:
 	var killer := HitInfo.new(); killer.team = "enemy"; killer.base_attack = 9999; killer.ignore_defense = true
 	Game.player.invuln_time = 0
 	Game.player.take_hit(killer)
-	await frames(200)
-	check(Game.zones.current_id == "laila" and not Game.player.dead, "죽으면 마지막 쉼터에서 부활")
+	await frames(60)
+	for i in 300:
+		if Transition.covered: break
+		await get_tree().process_frame
+	check(Transition.covered, "사망: 결정이 부서지는 전환으로 화면이 덮임")
+	for i in 400:
+		if not Game.player.dead and not Transition.covered: break
+		await get_tree().process_frame
+	check(Game.zones.current_id == "laila" and not Game.player.dead and not Transition.covered, "죽으면 마지막 쉼터에서 부활 (빛이 걷히며)")
 	DayNight.set_phase("night")
 	await frames(3)
 	check(DayNight.is_night() and main.lighting.modulate_node.color.v < 0.6, "밤 환경광")

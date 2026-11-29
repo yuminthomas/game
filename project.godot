@@ -23,6 +23,7 @@ Game="*res://autoload/game.gd"
 Fx="*res://autoload/fx.gd"
 DebugConsole="*res://autoload/debug_console.gd"
 Audio="*res://autoload/audio.gd"
+Transition="*res://autoload/transition.gd"
 
 [display]
 

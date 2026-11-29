@@ -501,5 +501,29 @@
   "rest_fade": 8.0,
   "night_db": -3.0,
   "combat_db": -3.0
+ },
+ "transition": {
+  "_comment": "(decided) 전환 시간(초): 빛 페이드 한쪽, 결정 부서짐, 사망 후 부서지기 전 기다림",
+  "light": 0.5,
+  "shatter": 1.1,
+  "death_wait": 0.9
+ },
+ "loot": {
+  "_comment": "(decided) 아이템 드롭: 처음 튀어 오르는 속도·중력·튐 감쇠·옆으로 퍼짐",
+  "up": [
+   70,
+   95
+  ],
+  "gravity": 420,
+  "bounce": 0.42,
+  "spread": 34
+ },
+ "cape": {
+  "_comment": "(decided) 망토 흔들림 스프링: 세기(이동 속도당 기울기), 최대, 강성, 감쇠",
+  "k": 0.0022,
+  "max": 0.32,
+  "stiff": 90.0,
+  "damp": 9.0,
+  "idle": 0.025
  }
 }
