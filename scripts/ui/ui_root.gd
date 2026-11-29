@@ -14,6 +14,8 @@ var pause_menu: PauseMenu
 var notice: Label
 var _notice_t := 0.0
 var bars: Array[ColorRect] = []     # 레터박스 (보스 시네마틱)
+var backdrop: ColorRect             # 창 뒤 흐림·어둡게
+var _backdrop_k := 0.0
 
 func _ready() -> void:
 	layer = 10
@@ -30,6 +32,16 @@ func _ready() -> void:
 	touch = TouchControls.new()
 	touch.ui = self
 	root.add_child(touch)
+	# 창이 열리면 배경 게임 화면을 살짝 흐리고 어둡게 (중간·높음은 흐림, 낮음은 어둡게만)
+	backdrop = ColorRect.new()
+	backdrop.set_anchors_preset(Control.PRESET_FULL_RECT)
+	backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var bm := ShaderMaterial.new()
+	bm.shader = load("res://assets/shaders/ui_backdrop.gdshader")
+	backdrop.material = bm
+	backdrop.visible = false
+	root.add_child(backdrop)
+	root.move_child(backdrop, 0)        # HUD 아래 (HUD 는 또렷하게)
 	_add_window(InventoryWindow.new())
 	_add_window(EquipmentWindow.new())
 	_add_window(StatsWindow.new())
@@ -82,6 +94,16 @@ func _ready() -> void:
 		bars.append(b)
 	Game.message.connect(show_notice)
 	Game.data.item_logged.connect(func(t, c): hud.log_item(t, c))
+
+## 창(또는 일시정지)이 하나라도 열려 있으면 배경을 흐리고 어둡게
+func update_backdrop() -> void:
+	var any := false
+	for w in windows.values():
+		if w.visible and w.modulate.a > 0.01 and not w.get_meta("closing", false): any = true
+	if pause_menu and pause_menu.visible: any = false      # 일시정지 메뉴는 자체 어둡게
+	var target := 1.0 if any else 0.0
+	var tw := create_tween()
+	tw.tween_method(func(k): _backdrop_k = k; backdrop.visible = k > 0.01; backdrop.material.set_shader_parameter("amount", k); backdrop.material.set_shader_parameter("blur", 1.0 if Gfx.on("ui_blur") else 0.0), _backdrop_k, target, 0.2)
 
 ## 레터박스: 위아래 검은 띠가 천천히 들어오고 나간다 (h = 화면 높이 비율)
 func letterbox(on: bool, h := 0.11) -> void:

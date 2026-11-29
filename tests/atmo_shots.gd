@@ -39,6 +39,7 @@ func _run() -> void:
 	DayNight.paused = true
 	Game.data.flags["lantern_laila"] = true      # 밤 장면에서 쉼터 등불 빛을 보이게
 	var spots := [["laila", "", Vector2(47, 46)], ["laila", "", Vector2(31.5, 30)], ["awakening", "wake", Vector2(14, 26)]]
+	if OS.get_environment("ONLY_UI") != "": spots = []
 	for s in spots:
 		Game.zones.start(s[0], s[1])
 		await frames(30)
@@ -56,6 +57,11 @@ func _run() -> void:
 			DayNight.set_phase("night"); weather("clear"); await frames(90); await shot(tag + "_night_fireflies")
 			weather("clear")
 	# 물가: 걸을 수 있는 칸 중 발이 물에 잠기는 곳
+	if OS.get_environment("ONLY_UI") == "": await _water()
+	await _ui_shots()
+	get_tree().quit()
+
+func _water() -> void:
 	Game.zones.start("awakening", "wake")
 	await frames(20)
 	var wd = Game.player.get_node_or_null("Wading")
@@ -73,7 +79,8 @@ func _run() -> void:
 			DayNight.set_phase("day")
 			await frames(40)
 			await shot("awakening_water_day")
-	# UI
+
+func _ui_shots() -> void:
 	DayNight.set_phase("day")
 	Game.zones.start("laila", "")
 	await frames(30)
@@ -115,4 +122,3 @@ func _run() -> void:
 	await shot("ui_pause")
 	ui.pause_menu.close()
 	await frames(10)
-	get_tree().quit()

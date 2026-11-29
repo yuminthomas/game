@@ -25,17 +25,15 @@ func _init(id: String, title: String, pos := Vector2(40, 40)) -> void:
 	var bar := HBoxContainer.new()
 	bar.mouse_filter = Control.MOUSE_FILTER_PASS
 	v.add_child(bar)
-	title_label = UITheme.label(title, 12, UITheme.GOLD.lightened(0.3))
+	bar.add_child(UITheme.gem_rect())
+	title_label = UITheme.label(title, 12, UITheme.GOLD_HI)
 	title_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title_label.mouse_filter = Control.MOUSE_FILTER_PASS
 	bar.add_child(title_label)
 	close_btn = UITheme.button("×", close_window, 11)
 	close_btn.custom_minimum_size = Vector2(14, 14)
 	bar.add_child(close_btn)
-	var sep := ColorRect.new()
-	sep.color = UITheme.GOLD_DIM
-	sep.custom_minimum_size = Vector2(0, 1)
-	v.add_child(sep)
+	v.add_child(UITheme.divider())
 	scroll = ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
@@ -98,7 +96,7 @@ func _fit() -> void:
 	var m := Controls.safe_margins()
 	var avail := vs - Vector2(m.position.x + m.end.x, m.position.y + m.end.y) - Vector2(12, 12)
 	var k := clampf(minf(float(Data.bal("control.mobile_ui_scale", 2.0)), avail.x / maxf(1.0, body_min.x + 16)), 1.0, 2.5)
-	var header := 30.0
+	var header := 40.0    # 제목 줄 + 구분선 + 틀 여백
 	var h := minf(body_min.y, avail.y / k - header)
 	scroll.custom_minimum_size = Vector2(body_min.x + 8, h)
 	reset_size()
@@ -117,13 +115,16 @@ func open_window() -> void:
 	move_to_front()
 	refresh()
 	_fit()
+	Audio.ui("ui_open")
+	if ui: ui.update_backdrop()
+	# 열기: 0.18초 페이드 + 살짝 튀며 커짐 (docs/ART_STYLE.md 8-3)
 	modulate.a = 0.0
-	var tw := create_tween()
-	tw.tween_property(self, "modulate:a", 1.0, 0.12)
-	if not Controls.is_mobile():
-		pivot_offset = size / 2
-		scale = Vector2(0.96, 0.96)
-		tw.parallel().tween_property(self, "scale", Vector2.ONE, 0.12)
+	var tw := create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(self, "modulate:a", 1.0, 0.18).set_trans(Tween.TRANS_SINE)
+	var target := _open_scale
+	pivot_offset = size / 2 if not Controls.is_mobile() else Vector2.ZERO
+	scale = target * 0.92
+	tw.parallel().tween_property(self, "scale", target, 0.22)
 	# 모바일은 한 번에 창 하나 (화면 전체 패널)
 	if Controls.is_mobile() and ui:
 		for w in ui.windows.values():
@@ -132,9 +133,14 @@ func open_window() -> void:
 func close_window() -> void:
 	if not visible: return
 	if ui: ui.hide_tooltip()
-	var tw := create_tween()
-	tw.tween_property(self, "modulate:a", 0.0, 0.08)
-	tw.tween_callback(func(): visible = false)
+	Audio.ui("ui_close")
+	var tw := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	tw.tween_property(self, "modulate:a", 0.0, 0.12)
+	tw.parallel().tween_property(self, "scale", _open_scale * 0.95, 0.12)
+	tw.tween_callback(func():
+		visible = false
+		scale = _open_scale
+		if ui: ui.update_backdrop())
 
 func refresh() -> void:
 	pass

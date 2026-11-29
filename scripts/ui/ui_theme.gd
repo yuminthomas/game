@@ -11,9 +11,28 @@ const TEXT_DIM := Color(0.62, 0.62, 0.68)
 const RED := Color(0.95, 0.35, 0.35)
 const GREEN := Color(0.5, 1.0, 0.55)
 
+const GOLD_HI := Color(1.0, 0.85, 0.42)
+const SHADOW := Color(0.0, 0.0, 0.04, 0.6)
+
 static var font: Font
 static var font_small: Font
 static var _theme: Theme
+static var _tex := {}
+
+## 9-슬라이스 틀 (assets/sprites/ui/<이름>.png, docs/ART_STYLE.md 8장)
+static func tex_box(name: String, margin := 6, content := 5, tint := Color.WHITE) -> StyleBoxTexture:
+	var key := "%s/%d/%d/%s" % [name, margin, content, tint.to_html()]
+	if _tex.has(key): return _tex[key]
+	var s := StyleBoxTexture.new()
+	s.texture = load("res://assets/sprites/ui/%s.png" % name)
+	s.set_texture_margin_all(margin)
+	s.set_content_margin_all(content)
+	s.modulate_color = tint
+	_tex[key] = s
+	return s
+
+static func ui_tex(name: String) -> Texture2D:
+	return load("res://assets/sprites/ui/%s.png" % name)
 
 static func fonts() -> void:
 	if font == null:
@@ -35,26 +54,41 @@ static func theme() -> Theme:
 	var t := Theme.new()
 	t.default_font = font
 	t.default_font_size = 12
-	t.set_stylebox("panel", "PanelContainer", box())
-	t.set_stylebox("panel", "Panel", box())
+	t.set_stylebox("panel", "PanelContainer", tex_box("panel", 6, 6))
+	t.set_stylebox("panel", "Panel", tex_box("panel", 6, 6))
 	t.set_color("font_color", "Label", TEXT)
 	t.set_color("font_outline_color", "Label", Color(0, 0, 0, 0.8))
-	t.set_stylebox("normal", "Button", box(BG2, GOLD_DIM, 1, 3))
-	t.set_stylebox("hover", "Button", box(Color(0.18, 0.22, 0.38), GOLD, 1, 3))
-	t.set_stylebox("pressed", "Button", box(Color(0.25, 0.3, 0.48), CRYSTAL, 1, 3))
-	t.set_stylebox("focus", "Button", box(Color(0, 0, 0, 0), CRYSTAL, 1, 3))
-	t.set_stylebox("disabled", "Button", box(Color(0.08, 0.08, 0.12), Color(0.25, 0.25, 0.3), 1, 3))
+	# 글자: 두꺼운 테두리 대신 은은한 그림자 (1px 오른쪽 아래)
+	t.set_color("font_shadow_color", "Label", SHADOW)
+	t.set_constant("shadow_offset_x", "Label", 1)
+	t.set_constant("shadow_offset_y", "Label", 1)
+	t.set_constant("shadow_outline_size", "Label", 0)
+	var bn := tex_box("btn_normal", 4, 3).duplicate(); bn.content_margin_left = 5; bn.content_margin_right = 5
+	var bh := tex_box("btn_hover", 4, 3).duplicate(); bh.content_margin_left = 5; bh.content_margin_right = 5
+	var bp := tex_box("btn_pressed", 4, 3).duplicate(); bp.content_margin_left = 5; bp.content_margin_right = 5
+	bp.content_margin_top = 4; bp.content_margin_bottom = 2          # 눌리면 글자가 1px 내려간다
+	var bd := tex_box("btn_disabled", 4, 3).duplicate(); bd.content_margin_left = 5; bd.content_margin_right = 5
+	t.set_stylebox("normal", "Button", bn)
+	t.set_stylebox("hover", "Button", bh)
+	t.set_stylebox("pressed", "Button", bp)
+	t.set_stylebox("hover_pressed", "Button", bp)
+	t.set_stylebox("focus", "Button", StyleBoxEmpty.new())
+	t.set_stylebox("disabled", "Button", bd)
 	t.set_color("font_color", "Button", TEXT)
-	t.set_color("font_hover_color", "Button", CRYSTAL)
+	t.set_color("font_hover_color", "Button", GOLD_HI)
+	t.set_color("font_pressed_color", "Button", CRYSTAL)
 	t.set_color("font_disabled_color", "Button", TEXT_DIM)
+	t.set_color("font_shadow_color", "Button", SHADOW)
+	t.set_constant("shadow_offset_x", "Button", 1)
+	t.set_constant("shadow_offset_y", "Button", 1)
 	t.set_font_size("font_size", "Button", 12)
-	t.set_stylebox("tab_selected", "TabBar", box(Color(0.2, 0.24, 0.4), GOLD, 1, 3))
-	t.set_stylebox("tab_unselected", "TabBar", box(BG2, GOLD_DIM, 1, 3))
-	t.set_stylebox("tab_hovered", "TabBar", box(Color(0.16, 0.19, 0.33), GOLD, 1, 3))
+	t.set_stylebox("tab_selected", "TabBar", bp)
+	t.set_stylebox("tab_unselected", "TabBar", bn)
+	t.set_stylebox("tab_hovered", "TabBar", bh)
 	t.set_color("font_selected_color", "TabBar", CRYSTAL)
 	t.set_color("font_unselected_color", "TabBar", TEXT_DIM)
 	t.set_font_size("font_size", "TabBar", 11)
-	t.set_stylebox("panel", "TooltipPanel", box(Color(0.04, 0.05, 0.1, 0.96), GOLD))
+	t.set_stylebox("panel", "TooltipPanel", tex_box("tip", 6, 6))
 	t.set_stylebox("normal", "LineEdit", box(Color(0.03, 0.04, 0.08), GOLD_DIM, 1, 3))
 	t.set_stylebox("slider", "HSlider", box(Color(0.15, 0.17, 0.28), GOLD_DIM, 1, 1))
 	t.set_stylebox("grabber_area", "HSlider", box(CRYSTAL.darkened(0.3), CRYSTAL, 1, 1))
@@ -82,7 +116,27 @@ static func button(text: String, cb: Callable, size := 11) -> Button:
 		fonts(); b.add_theme_font_override("font", font_small)
 	b.focus_mode = Control.FOCUS_NONE
 	b.pressed.connect(cb)
+	# 올림·누름 소리 (UI 효과음)
+	b.mouse_entered.connect(func(): if not b.disabled and not Controls.is_mobile(): Audio.ui("ui_hover"))
+	b.button_down.connect(func(): Audio.ui("ui_click"))
 	return b
+
+## 제목 줄 장식: 결정 + 글자 + 결정
+static func gem_rect(big := false) -> TextureRect:
+	var r := TextureRect.new()
+	r.texture = ui_tex("gem_big" if big else "gem")
+	r.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return r
+
+## 금 구분선 (가운데 결정, 양 끝이 흐려짐)
+static func divider() -> NinePatchRect:
+	var n := NinePatchRect.new()
+	n.texture = ui_tex("divider")
+	n.patch_margin_left = 11; n.patch_margin_right = 11
+	n.custom_minimum_size = Vector2(24, 3)
+	n.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return n
 
 static func bar(fill: Color, bg := Color(0, 0, 0, 0.6)) -> ProgressBar:
 	var p := ProgressBar.new()
