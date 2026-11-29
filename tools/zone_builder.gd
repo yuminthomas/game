@@ -23,6 +23,8 @@ var decor: Node2D
 var placed: Array = []             # [pos, radius]
 var grid := {}                     # 공간 해시
 var stats := {}
+## 비워 둘 곳: [중심(px), 반지름(px)] — 포탈, 구역 입구, 마커 주변. 장애물이 여기 들어가지 않는다.
+var keepout: Array = []
 
 func _init(zone_id: String, width: int, height: int, s: int) -> void:
 	id = zone_id; w = width; h = height; seed = s
@@ -200,13 +202,52 @@ func reserve(p: Vector2, r: float) -> void:
 	if not grid.has(k): grid[k] = []
 	grid[k].append([p, r])
 
-## 오브젝트를 놓는다 (편집 가능한 Prop 노드)
-func prop(kind: String, pos: Vector2, solid := true, parent: Node = null, tint_amount := 0.04) -> Prop:
+# ---------- 길 위 배치 금지 (모든 구역 공통) ----------
+## 길(흙 2·돌 3 = 흙길, 돌길, 광장, 다리) 칸에서 margin 칸 안이면 true
+func near_path(p: Vector2, margin := 1) -> bool:
+	var c := Vector2i(floor(p.x / T), floor(p.y / T))
+	for dy in range(-margin, margin + 1):
+		for dx in range(-margin, margin + 1):
+			var cc := c + Vector2i(dx, dy)
+			if cc.x < 0 or cc.y < 0 or cc.x >= w or cc.y >= h: continue
+			var code := cell_code(cc.x, cc.y)
+			if code == 2 or code == 3: return true
+	return false
+
+func in_keepout(p: Vector2, extra := 0.0) -> bool:
+	for k in keepout:
+		if p.distance_to(k[0]) < k[1] + extra: return true
+	return false
+
+## 비울 곳 등록 (칸 좌표, 반지름 칸)
+func keep_clear(cell: Vector2, radius_cells: float) -> void:
+	keepout.append([cell * T, radius_cells * T])
+
+const NATURE_RE := "^(tree|bush|rock|log)_"
+## 배치 규칙: 나무·덤불·바위·통나무는 길에서 1칸 안 금지, 그 밖의 놓을 것(소품)은 길 칸 위 금지.
+## 포탈·입구 주변(keepout)은 모두 금지. 장식(꽃·풀·밭·작물)과 on_path=true 로 놓는 것(광장 동상·우물 등)은 예외.
+func placement_ok(kind: String, pos_in: Vector2) -> bool:
+	var pos := pos_in.round()          # Prop 은 반올림한 자리에 놓인다
+	var rule := Prop.rule_for(kind)
+	if rule.get("decor", false): return true
+	var nature := RegEx.create_from_string(NATURE_RE).search(kind) != null
+	if in_keepout(pos, 10.0 if nature else 0.0): return false
+	if nature: return not near_path(pos, 1)
+	# 소품: 발밑과 좌우 끝이 길 칸이 아니어야 한다
+	for dx in [-8.0, 0.0, 8.0]:
+		if near_path(pos + Vector2(dx, -2), 0): return false
+	return true
+
+## 오브젝트를 놓는다 (편집 가능한 Prop 노드). 배치 규칙에 걸리면 놓지 않고 null.
+func prop(kind: String, pos: Vector2, solid := true, parent: Node = null, tint_amount := 0.04, on_path := false) -> Prop:
+	if not on_path and not placement_ok(kind, pos):
+		stats["skip"] = stats.get("skip", 0) + 1
+		return null
 	var p := Prop.new()
 	p.kind = kind
 	p.position = pos.round()
 	p.solid = solid
-	p.flip = rng.randf() < 0.5 and not kind.begins_with("house") and not kind.begins_with("windmill") and not kind.begins_with("statue")
+	p.flip = rng.randf() < 0.5 and not kind.begins_with("house") and not kind.begins_with("bld_") and not kind.begins_with("windmill") and not kind.begins_with("statue") and not kind.begins_with("sign")
 	# 개체마다 아주 약한 색 보정: 명도 ±, 노랑/청록 치우침
 	var v := 1.0 + rng.randf_range(-tint_amount, tint_amount)
 	var hue := rng.randf_range(-1, 1) * tint_amount * 0.8
@@ -216,16 +257,53 @@ func prop(kind: String, pos: Vector2, solid := true, parent: Node = null, tint_a
 	add(p, parent if parent else entities)
 	return p
 
-const TREE_TYPES := ["broadleaf", "round", "conifer"]
+## 나무 종류: 노이즈로 숲마다 주종이 생기고, 단풍(색 3)은 드물게
+const TREE_COLORS := {"oak": 4, "round": 4, "pine": 2, "umbrella": 3}
 
 func tree_kind(at: Vector2, size: String) -> String:
 	var n := noise.get_noise_2d(at.x * 0.02, at.y * 0.02)
 	var t: String
-	if n > 0.2: t = "conifer"
-	elif n < -0.2: t = "round"
-	else: t = TREE_TYPES[rng.randi() % 3]
-	var col := rng.randi() % 3
+	var r := rng.randf()
+	if n > 0.22: t = "pine" if r < 0.75 else "oak"
+	elif n < -0.22: t = "round" if r < 0.6 else ("umbrella" if r < 0.85 else "oak")
+	else: t = "oak" if r < 0.55 else ("umbrella" if r < 0.75 else ("round" if r < 0.9 else "pine"))
+	var ncol: int = TREE_COLORS[t]
+	var col := rng.randi() % mini(ncol, 3)
+	if ncol == 4 and rng.randf() < 0.08: col = 3
 	return "tree_%s_%d_%s_%d" % [t, rng.randi() % 4, size, col]
+
+const BUSH_PASS := ["round_s", "shrub", "flower"]
+const BUSH_BLOCK := ["round_l", "hedge"]
+
+func bush_kind(blocking := false) -> String:
+	var k: String = (BUSH_BLOCK if blocking else BUSH_PASS)[rng.randi() % (2 if blocking else 3)]
+	return "bush_%s_%d_%d" % [k, rng.randi() % 4, rng.randi() % 3]
+
+## 덤불 무리: 숲 가장자리·나무 밑동 둘레에 3~6개씩. 큰(막는) 덤불은 숲 가장자리 1칸 안에서만.
+func scatter_bushes(clusters: int, avoid: Array = []) -> void:
+	var done := 0
+	for i in clusters * 30:
+		if done >= clusters: break
+		var p := Vector2(rng.randf_range(0, w * T), rng.randf_range(0, h * T))
+		var c := Vector2i(p / T)
+		if cell_code(c.x, c.y) != 1: continue
+		var df := dist_to_forest(c, 4)
+		if df > 3: continue
+		if avoid.any(func(r): return r.has_point(p / T)): continue
+		var n := 3 + rng.randi() % 4
+		var put := 0
+		for j in n * 3:
+			if put >= n: break
+			var q := p + Vector2(rng.randf_range(-22, 22), rng.randf_range(-12, 12))
+			var qc := Vector2i(q / T)
+			if qc.x < 0 or qc.y < 0 or qc.x >= w or qc.y >= h or cell_code(qc.x, qc.y) != 1: continue
+			var block := dist_to_forest(qc, 2) <= 1 and rng.randf() < 0.4
+			var rad := 16.0 if block else 11.0
+			if not free_at(q, rad): continue
+			if prop(bush_kind(block), q, block) != null:
+				reserve(q, rad)
+				put += 1
+		if put > 0: done += 1
 
 ## 숲: 막힌 칸과 가장자리에 나무를 빽빽하게, 안쪽으로 갈수록 듬성하게
 func scatter_forest(edge_spill := 3, density := 1.0) -> void:
@@ -244,13 +322,13 @@ func scatter_forest(edge_spill := 3, density := 1.0) -> void:
 		var size := "l" if rng.randf() < (0.55 if inside else 0.3) else ("m" if rng.randf() < 0.65 else "s")
 		var r: float = {"l": 30.0, "m": 24.0, "s": 17.0}[size]
 		if not free_at(p, r): continue
+		if prop(tree_kind(p, size), p, not inside) == null: continue
 		reserve(p, r)
-		prop(tree_kind(p, size), p, not inside)
 		if inside and rng.randf() < 0.35:
 			var bp := p + Vector2(rng.randf_range(-14, 14), rng.randf_range(6, 14))
 			if free_at(bp, 10):
 				reserve(bp, 10)
-				prop("bush_%d_%d" % [rng.randi() % 4, rng.randi() % 3], bp, false)
+				prop(bush_kind(false), bp, false)
 
 ## 들판 안쪽의 나무 무리 (노이즈가 높은 곳에 모여 서고, 나머지는 빈터)
 func scatter_groves(count: int, threshold := 0.35, avoid: Array = []) -> void:
@@ -266,8 +344,12 @@ func scatter_groves(count: int, threshold := 0.35, avoid: Array = []) -> void:
 		var size := "m" if rng.randf() < 0.6 else ("l" if rng.randf() < 0.5 else "s")
 		var r: float = {"l": 34.0, "m": 26.0, "s": 18.0}[size]
 		if not free_at(p, r): continue
+		if prop(tree_kind(p, size), p, true) == null: continue
 		reserve(p, r)
-		prop(tree_kind(p, size), p, true)
+		# 밑동 둘레 덤불
+		for j in rng.randi() % 3:
+			var bp := p + Vector2(rng.randf_range(-16, 16), rng.randf_range(4, 12))
+			if free_at(bp, 10) and prop(bush_kind(false), bp, false) != null: reserve(bp, 10)
 		placed_n += 1
 
 func scatter_small(kinds: Array, count: int, radius: float, where := [1], cluster_freq := 0.08, threshold := -0.1, parent: Node = null, solid := true, avoid: Array = []) -> void:
@@ -281,9 +363,9 @@ func scatter_small(kinds: Array, count: int, radius: float, where := [1], cluste
 		if n.get_noise_2d(p.x / T, p.y / T) < threshold: continue
 		if avoid.any(func(r): return r.has_point(p / T)): continue
 		if not free_at(p, radius): continue
-		reserve(p, radius)
 		var k: String = kinds[rng.randi() % kinds.size()]
-		prop(k, p, solid, parent)
+		if prop(k, p, solid, parent) == null: continue
+		reserve(p, radius)
 		done += 1
 
 func flowers(count: int, avoid: Array = []) -> void:
@@ -329,7 +411,7 @@ func foreground_branches(count: int) -> void:
 			1: pos = Vector2(-rng.randf_range(0, 20), along * h * T)
 			_: pos = Vector2(w * T + rng.randf_range(0, 20), along * h * T)
 		var s := Sprite2D.new()
-		s.texture = load("res://assets/sprites/nature/tree_%s_%d_l_%d.png" % [["broadleaf", "round", "conifer"][rng.randi() % 3], rng.randi() % 4, 2])
+		s.texture = load("res://assets/sprites/nature/tree_%s_%d_l_%d.png" % [["oak", "round", "pine", "umbrella"][rng.randi() % 4], rng.randi() % 4, 1])
 		s.position = pos.round()
 		s.offset = Vector2(-s.texture.get_width() / 2.0, -s.texture.get_height() + 10)
 		s.name = "Branch%d" % i

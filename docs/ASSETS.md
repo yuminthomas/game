@@ -87,8 +87,11 @@ GDD 11-3 의 레이어 목록에 장갑·신발 색 반영(GDD 9-2)을 위해 `f
 ## 5-1. 자연물·오브젝트
 | 경로 | 내용 |
 |---|---|
-| `nature/tree_<broadleaf\|round\|conifer>_<모양 0~3>_<s\|m\|l>_<색 0~2>.png` | 나무 108종. 밑동 가운데가 그림 아래 3px 위 |
-| `nature/bush_<0~3>_<색>.png`, `rock_<0~3>_<이끼 0/1>.png`, `log_<0/1>.png`, `tuft_<0~3>.png`, `flower_<색>_<0~2>.png` | 덤불, 바위, 쓰러진 나무, 풀, 들꽃 |
+| `nature/tree_<oak\|round\|pine\|umbrella>_<모양 0~3>_<s\|m\|l>_<색>.png` | 나무 156장 (`tools/art/trees.py`). 색: oak·round 0~3(3 단풍), pine 0~1, umbrella 0~2. 밑동 가운데가 그림 아래 3px 위 |
+| `nature/bush_<round_s\|shrub\|flower\|round_l\|hedge>_<변형 0~3>_<색 0~2>.png` | 덤불 60장. round_l·hedge 는 막고 나머지는 지나감(스치면 흔들림) |
+| `nature/rock_<0~3>_<이끼 0/1>.png`, `log_<0/1>.png`, `tuft_<0~3>.png`, `flower_<색>_<0~2>.png` | 바위, 쓰러진 나무, 풀, 들꽃 |
+| `props/bld_<이름>.png` + `bld_<이름>_roof.png` (+ `_full` 미리보기) | 건물 15종 (`tools/art/buildings.py`). 같은 크기 두 장: 벽(본체)과 지붕(굴뚝 포함). 지붕만 반투명해진다. 발밑 = 그림 아래 3px 위, 벽 가운데 |
+| `props/<barrel\|crate\|cart\|woodpile\|bench\|lamp_post\|signpost\|mailbox\|basket\|chicken_coop\|bucket\|haystack\|scarecrow\|fence_v\|flower_pot\|flowerbed\|field\|crop>_*.png` | 마을 소품·밭 (`tools/art/village_props.py`). field·crop 은 바닥 장식 |
 | `props/*.png` | 집 2종, 우물, 그네(틀 + 의자), 식탁, 빨래줄(기둥 + 빨래 3), 동상, 쉼터 등불(꺼짐/켜짐), 제작대, 창고, 상자(닫힘/열림), 풍차(몸통 + 날개), 땅에 꽂힌 검, 부서진 크로놀리스 |
 
 오브젝트의 충돌·흔들림·반투명·그림자·부속 애니메이션 규칙은 `data/props.json`.
