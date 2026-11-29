@@ -4,7 +4,10 @@ extends Interactable
 ## contents 예: "book:old:auto" (지금 무기군의 낡은 스킬서), "item:herb_bundle:3", "weapon:dg_hunting"
 
 @export var chest_id := "chest"
-@export var contents: PackedStringArray = []
+## 쉼표로 구분 (배열 대신 문자열: 웹 내보내기에서 배열 값이 사라지는 문제를 피함)
+@export var contents_list := ""
+var contents: PackedStringArray:
+	get: return contents_list.split(",", false)
 var sprite: Sprite2D
 
 func _ready() -> void:

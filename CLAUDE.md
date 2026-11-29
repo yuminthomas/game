@@ -6,6 +6,7 @@
 1. `docs/GDD.md` — 기획서 텍스트 사본. 수치가 애매하면 원본 `docs/GDD.pdf` 가 기준이다.
 2. `docs/PROGRESS.md` — 단계별 진행, **기획서에 없어서 정한 값(decided)**, 기획서와 다르게 한 부분, 남은 문제.
 3. `docs/ASSETS.md` — 스프라이트 규격과 교체 규칙.
+4. `docs/ART_STYLE.md` — 아트 스타일 가이드, 공통 팔레트 46색, 도트 규칙. 그래픽은 `tools/art/` 스크립트로 만든다.
 
 ## 규칙
 - **기획서 수치는 임의로 바꾸지 않는다.** 바꿔야 하면 이유를 `docs/PROGRESS.md` 에 적는다.
@@ -26,7 +27,14 @@ scripts/combat/ HitInfo, Combat(피해 공식·판정 도형), Combatant, Status
 scripts/player/ Player(상태 머신·방어·기력·고유 효과), PlayerAttacks(콤보·차지·대시 공격), LayeredCharacter(레이어 스프라이트)
 scripts/skills/ SkillExecutor(시전 조건·공용 연출), SkillRun(동작 유형 28종), GhostActor(크로노 '잔상')
 scripts/enemies/ Enemy(허수아비·테스트 몬스터 AI)
-scripts/world/ TestZone, ZoneGround, GameCamera, LootDrop
+scripts/world/ TestZone(1단계 테스트 구역, 디버그 `zone test`), ZoneGround, GameCamera, LootDrop
+scripts/zones/ GameZone(구역 장면 뿌리), ZoneManager(이동·페이드·미리 불러오기), Prop(편집 가능한 오브젝트), Portal, RestLantern, Workbench, StorageBox, TreasureChest, SwordPickup, MonsterSpawner, KeyHint, Butterfly, Prologue
+scripts/fx/    WorldLighting(낮밤 환경광·햇빛·그림자·점광원 예산·품질·후처리·입자)
+scenes/zones/  구역 장면 (tools/build_zones 가 생성, 에디터에서 편집 가능)
+assets/        sprites(생성 PNG + _n 노멀맵), tiles(타일셋), shaders, audio, fonts
+tools/art/     도트 생성 (python3 tools/art/build_all.py)
+tools/audio/   소리 합성 (python3 tools/audio/make_audio.py)
+tools/build_zones.tscn  구역 장면 생성 (godot --headless --path . res://tools/build_zones.tscn [-- 구역id])
 scripts/ui/    UIRoot, HUD, GameWindow(드래그·위치 저장), SlotBox, 각 창, SkillbookPicker, PauseMenu, UITheme
 tests/         run_tests(자동 테스트), screenshots(화면 캡처)
 play/          웹 빌드 결과물 (GitHub Pages 에서 /play/ 로 열림). Godot 가 읽지 않도록 .gdignore 가 있다
@@ -39,9 +47,14 @@ godot --path .                                         # 게임 실행
 godot --headless --path . res://tests/run_tests.tscn   # 자동 테스트 (끝에 "결과: N 통과, 0 실패")
 xvfb-run -a godot --path . --rendering-driver opengl3 --resolution 640x360 res://tests/screenshots.tscn -- /tmp/shots   # 화면 캡처
 godot --headless --export-release "Web" play/index.html  # 웹 빌드 (내보내기 템플릿 4.3 필요)
+xvfb-run -a godot --path . --rendering-driver opengl3 --resolution 640x360 res://tests/zone_shots.tscn -- docs/screenshots   # 구역 낮·노을·밤 캡처
 ```
 새 `class_name` 을 추가했으면 한 번 `godot --headless --import` 로 클래스 목록을 갱신한다.
 GDScript 는 `var x := dict.get(...)` 처럼 타입을 알 수 없는 값에 `:=` 를 쓰면 오류가 난다. `=` 를 쓴다.
+
+## 그래픽·구역을 고칠 때
+- 그림은 PNG 를 직접 고치지 말고 `tools/art/*.py` 를 고쳐 다시 만든다. 팔레트 밖 색은 생성 단계에서 오류가 난다.
+- 구역은 `tools/build_zones.gd` 에서 배치를 정한다. **다시 돌리면 그 구역 장면을 덮어쓴다.** 에디터에서 손으로 옮긴 구역은 인자로 다른 구역만 지정해 돌린다.
 
 ## 디버그
 게임 안에서 `` ` `` 또는 `F1` → 디버그 콘솔. `help` 로 명령 목록 (level, give, book, learn, god, hitbox, spawn, chrono …).

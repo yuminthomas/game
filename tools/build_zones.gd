@@ -69,7 +69,7 @@ func awakening(ts: TileSet) -> void:
 	var sword := SwordPickup.new(); sword.name = "OldSword"; sword.position = Vector2(22, 25) * 16
 	b.add(sword, b.entities); b.reserve(sword.position, 20)
 	for kh in [[["move"], Vector2(18.5, 30.2)], [["attack"], Vector2(23, 22.6)], [["dash"], Vector2(37, 27.2)]]:
-		var k := KeyHint.new(); k.actions = PackedStringArray(kh[0]); k.position = kh[1] * 16; k.name = "KeyHint_" + kh[0][0]
+		var k := KeyHint.new(); k.action_list = ",".join(kh[0]); k.position = kh[1] * 16; k.name = "KeyHint_" + kh[0][0]
 		b.add(k)
 	var portal := Portal.new(); portal.name = "PortalEast"; portal.portal_id = "east"; portal.target_zone = "wind_meadow"; portal.target_portal = "west"
 	portal.position = Vector2(59, 23.5) * 16; portal.spawn_offset = Vector2(-26, 0)
@@ -106,7 +106,7 @@ func wind_meadow(ts: TileSet) -> void:
 	b.reserve(Vector2(104, 16) * 16, 80)
 	b.prop("windmill_body", Vector2(104, 17) * 16, true)
 	var chest := TreasureChest.new(); chest.name = "FirstSkillbookChest"; chest.chest_id = "wind_first_book"
-	chest.contents = PackedStringArray(["book:old:auto"]); chest.position = Vector2(72, 30) * 16
+	chest.contents_list = "book:old:auto"; chest.position = Vector2(72, 30) * 16
 	b.add(chest, b.entities); b.reserve(chest.position, 30)
 	var pw := Portal.new(); pw.name = "PortalWest"; pw.portal_id = "west"; pw.target_zone = "awakening"; pw.target_portal = "east"
 	pw.position = Vector2(1, 44) * 16; pw.spawn_offset = Vector2(26, 0)

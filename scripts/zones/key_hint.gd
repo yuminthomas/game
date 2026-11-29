@@ -2,7 +2,10 @@ class_name KeyHint
 extends Node2D
 ## 바닥에 튼 키 아이콘 (GDD 10-4 깨어난 풀밭: 글 없이 아이콘만). 키 설정을 바꾸면 따라 바뀐다.
 
-@export var actions: PackedStringArray = ["move", "attack", "dash"]
+## 쉼표로 구분한 기능 이름 (예: "move" 또는 "attack,dash"). 배열 대신 문자열: 웹 내보내기에서 배열 값이 기본값으로 돌아가는 문제를 피함
+@export var action_list := "move"
+var actions: PackedStringArray:
+	get: return action_list.split(",", false)
 
 func _ready() -> void:
 	z_index = -7

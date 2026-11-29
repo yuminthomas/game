@@ -61,8 +61,48 @@ func _run() -> void:
 	check(InputManager.missing_required({KEY_X: "attack"}).size() == 2, "필수 키 누락 검출")
 
 	print("== 게임 실행")
+	Game.data.flags["prologue_done"] = true
 	main = load("res://scenes/main.tscn").instantiate()
 	get_tree().root.add_child(main)
+	await frames(10)
+	print("== 구역")
+	check(Game.zones.current_id == "awakening", "시작 구역: 깨어난 풀밭")
+	check(Game.world is GameZone and Game.world.entities.get_child_count() > 100, "구역 오브젝트 배치 (%d)" % Game.world.entities.get_child_count())
+	var portal: Portal = Game.world.find_portal("east")
+	check(portal != null, "빛의 통로 있음")
+	await Game.zones.travel("wind_meadow", "west")
+	await frames(5)
+	check(Game.zones.current_id == "wind_meadow", "포탈로 바람 초원 이동")
+	var slimes: Array = Game.enemies().filter(func(e): return e.kind == "dew_slime")
+	var rabbits: Array = Game.enemies().filter(func(e): return e.kind == "thorn_rabbit")
+	check(slimes.size() >= 10 and rabbits.size() >= 5, "몬스터 생성 (슬라임 %d, 토끼 %d)" % [slimes.size(), rabbits.size()])
+	var sp_pos: Vector2 = Game.world.find_portal("west").spawn_position()
+	check(Game.player.global_position.distance_to(sp_pos) < 12 and Game.world.is_walkable(sp_pos), "들어온 포탈 앞에 섬 (거리 %.1f)" % Game.player.global_position.distance_to(sp_pos))
+	var chest: TreasureChest = Game.world.find_children("*", "TreasureChest", true, false)[0]
+	chest.interact(Game.player)
+	await frames(2)
+	check(chest.opened() and get_tree().get_nodes_in_group("loot").any(func(l): return l.book_key != ""), "스킬서 상자 열림")
+	await Game.zones.travel("laila", "south")
+	await frames(5)
+	check(Game.zones.current_id == "laila" and Game.enemies().is_empty(), "라일라 마을 (안전 구역)")
+	var lantern: RestLantern = Game.world.find_children("*", "RestLantern", true, false)[0]
+	Game.player.hp = 10
+	lantern.interact(Game.player)
+	check(Game.player.hp == Game.player.max_hp and lantern.is_lit() and Game.data.respawn.zone == "laila", "쉼터 등불: 회복·부활 지점")
+	await Game.zones.travel("wind_meadow", "north")
+	await frames(5)
+	check(Game.enemies().filter(func(e): return e.kind == "dew_slime").size() >= 10, "재입장 시 몬스터 재생성")
+	Game.player.hp = 1
+	var killer := HitInfo.new(); killer.team = "enemy"; killer.base_attack = 9999; killer.ignore_defense = true
+	Game.player.invuln_time = 0
+	Game.player.take_hit(killer)
+	await frames(200)
+	check(Game.zones.current_id == "laila" and not Game.player.dead, "죽으면 마지막 쉼터에서 부활")
+	DayNight.set_phase("night")
+	await frames(3)
+	check(DayNight.is_night() and main.lighting.modulate_node.color.v < 0.6, "밤 환경광")
+	DayNight.set_phase("day")
+	Game.zones.start("test")
 	await frames(10)
 	var pl: Player = Game.player
 	check(pl != null, "플레이어 생성")
