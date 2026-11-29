@@ -1,0 +1,79 @@
+class_name GameZone
+extends Node2D
+## 구역 장면의 뿌리. tools/build_zones 가 만든 .tscn 에 붙어 있다.
+## 자식: Ground·Meadow·Dirt·Stone·Water (TileMapLayer), Decor, Entities (y 정렬: 오브젝트·스포너·포탈·물체), Blockers, Foreground.
+
+@export var zone_id := ""
+@export var size := Vector2i(60, 40)              # 칸
+@export var terrain := PackedByteArray()          # 칸마다 0 막힘(숲), 1 풀, 2 흙, 3 돌, 4 물
+@export var butterflies := 0
+
+const T := 16
+var entities: Node2D
+var zone_name := ""
+var _minimap: ImageTexture
+
+func _ready() -> void:
+	entities = get_node_or_null("Entities")
+	if entities == null:
+		entities = Node2D.new(); entities.name = "Entities"; entities.y_sort_enabled = true
+		add_child(entities)
+	zone_name = Data.raw.get("zones", {}).get("zones", {}).get(zone_id, {}).get("name", zone_id) if Data.raw.has("zones") else zone_id
+	var water := get_node_or_null("Water")
+	if water:
+		var m := ShaderMaterial.new()
+		m.shader = load("res://assets/shaders/water.gdshader")
+		water.material = m
+		water.add_to_group("water_layer")
+	for n in ["Ground", "Meadow", "Dirt", "Stone", "Water"]:
+		var l := get_node_or_null(n)
+		if l: l.z_index = -20; l.z_as_relative = false
+
+## 구역에 들어올 때 ZoneManager 가 부른다: 몬스터 생성, 나비
+func populate() -> void:
+	for s in find_children("*", "MonsterSpawner", true, false):
+		s.spawn_all(self)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(zone_id)
+	for i in butterflies:
+		for tries in 20:
+			var c := Vector2i(rng.randi_range(0, size.x - 1), rng.randi_range(0, size.y - 1))
+			if cell(c) in [1, 2]:
+				var b := Butterfly.new()
+				b.color_index = i
+				b.position = Vector2(c) * T + Vector2(8, 8)
+				entities.add_child(b)
+				break
+
+func bounds() -> Rect2:
+	return Rect2(Vector2.ZERO, Vector2(size) * T)
+
+func cell(c: Vector2i) -> int:
+	if c.x < 0 or c.y < 0 or c.x >= size.x or c.y >= size.y or terrain.is_empty(): return 0
+	return terrain[c.y * size.x + c.x]
+
+func is_walkable(p: Vector2) -> bool:
+	var v := cell(Vector2i(floor(p.x / T), floor(p.y / T)))
+	return v != 0 and v != 4
+
+func spawn_enemy(kind: String, pos: Vector2, lv := -1, rank := "") -> Enemy:
+	var e := Enemy.create(kind, lv, rank)
+	e.global_position = pos
+	entities.add_child(e)
+	e.spawn_pos = pos
+	return e
+
+func find_portal(id: String) -> Portal:
+	for p in find_children("*", "Portal", true, false):
+		if p.portal_id == id: return p
+	return null
+
+func minimap_texture() -> Texture2D:
+	if _minimap: return _minimap
+	var img := Image.create(size.x, size.y, false, Image.FORMAT_RGBA8)
+	var cols := [Color(0.08, 0.16, 0.12, 0.9), Color(0.3, 0.5, 0.28, 0.9), Color(0.55, 0.42, 0.28, 0.9), Color(0.55, 0.55, 0.6, 0.9), Color(0.2, 0.45, 0.6, 0.9)]
+	for y in size.y:
+		for x in size.x:
+			img.set_pixel(x, y, cols[cell(Vector2i(x, y))])
+	_minimap = ImageTexture.create_from_image(img)
+	return _minimap

@@ -1,0 +1,366 @@
+{
+ "_comment": "구역 오브젝트 규칙. kind(파일 이름)를 match 정규식으로 찾아 처음 맞는 항목을 쓴다. collider: circle 반지름 또는 rect [w,h] (발밑 기준). sway: 바람 흔들림 세기(0=없음). occlude: 플레이어가 뒤로 가면 반투명. bottom: 그림 아래 여백(px). light: 점광원 [반지름, r,g,b, 세기]. (decided) 값은 docs/PROGRESS.md",
+ "rules": [
+  {
+   "match": "^tree_.*_l_",
+   "dir": "nature",
+   "collider": {
+    "circle": 5
+   },
+   "sway": 1.4,
+   "occlude": true,
+   "shadow": true,
+   "bottom": 3
+  },
+  {
+   "match": "^tree_.*_m_",
+   "dir": "nature",
+   "collider": {
+    "circle": 4
+   },
+   "sway": 1.1,
+   "occlude": true,
+   "shadow": true,
+   "bottom": 3
+  },
+  {
+   "match": "^tree_",
+   "dir": "nature",
+   "collider": {
+    "circle": 3
+   },
+   "sway": 0.9,
+   "shadow": true,
+   "bottom": 3
+  },
+  {
+   "match": "^bush_",
+   "dir": "nature",
+   "sway": 0.6,
+   "shadow": true,
+   "bottom": 2
+  },
+  {
+   "match": "^rock_3",
+   "dir": "nature",
+   "collider": {
+    "rect": [
+     24,
+     8
+    ]
+   },
+   "shadow": true,
+   "bottom": 2
+  },
+  {
+   "match": "^rock_1",
+   "dir": "nature",
+   "collider": {
+    "rect": [
+     18,
+     7
+    ]
+   },
+   "shadow": true,
+   "bottom": 2
+  },
+  {
+   "match": "^rock_",
+   "dir": "nature",
+   "collider": {
+    "rect": [
+     11,
+     5
+    ]
+   },
+   "shadow": true,
+   "bottom": 2
+  },
+  {
+   "match": "^log_",
+   "dir": "nature",
+   "collider": {
+    "rect": [
+     36,
+     6
+    ]
+   },
+   "shadow": true,
+   "bottom": 3
+  },
+  {
+   "match": "^(tuft|flower)_",
+   "dir": "nature",
+   "sway": 0.5,
+   "decor": true,
+   "bottom": 0
+  },
+  {
+   "match": "^house_0",
+   "dir": "props",
+   "collider": {
+    "rect": [
+     66,
+     22
+    ]
+   },
+   "occlude": true,
+   "shadow": true,
+   "bottom": 1,
+   "collider_offset": [
+    0,
+    -10
+   ]
+  },
+  {
+   "match": "^house_1",
+   "dir": "props",
+   "collider": {
+    "rect": [
+     54,
+     20
+    ]
+   },
+   "occlude": true,
+   "shadow": true,
+   "bottom": 1,
+   "collider_offset": [
+    0,
+    -9
+   ]
+  },
+  {
+   "match": "^well",
+   "dir": "props",
+   "collider": {
+    "rect": [
+     26,
+     10
+    ]
+   },
+   "shadow": true,
+   "bottom": 2
+  },
+  {
+   "match": "^swing_frame",
+   "dir": "props",
+   "collider": {
+    "rect": [
+     34,
+     4
+    ]
+   },
+   "shadow": true,
+   "bottom": 1,
+   "parts": [
+    {
+     "tex": "props/swing_seat",
+     "pos": [
+      -6,
+      -37
+     ],
+     "pivot": [
+      6,
+      0
+     ],
+     "anim": "swing"
+    }
+   ]
+  },
+  {
+   "match": "^dining_table",
+   "dir": "props",
+   "collider": {
+    "rect": [
+     38,
+     8
+    ]
+   },
+   "shadow": true,
+   "bottom": 1
+  },
+  {
+   "match": "^laundry_posts",
+   "dir": "props",
+   "collider": {
+    "rect": [
+     60,
+     3
+    ]
+   },
+   "shadow": true,
+   "bottom": 1,
+   "parts": [
+    {
+     "tex": "props/cloth_0",
+     "pos": [
+      -24,
+      -28
+     ],
+     "pivot": [
+      6,
+      0
+     ],
+     "anim": "cloth"
+    },
+    {
+     "tex": "props/cloth_1",
+     "pos": [
+      -8,
+      -26
+     ],
+     "pivot": [
+      6,
+      0
+     ],
+     "anim": "cloth"
+    },
+    {
+     "tex": "props/cloth_2",
+     "pos": [
+      8,
+      -27
+     ],
+     "pivot": [
+      6,
+      0
+     ],
+     "anim": "cloth"
+    }
+   ]
+  },
+  {
+   "match": "^statue",
+   "dir": "props",
+   "collider": {
+    "rect": [
+     26,
+     8
+    ]
+   },
+   "shadow": true,
+   "occlude": true,
+   "bottom": 1
+  },
+  {
+   "match": "^lantern",
+   "dir": "props",
+   "collider": {
+    "circle": 3
+   },
+   "shadow": true,
+   "bottom": 1
+  },
+  {
+   "match": "^workbench",
+   "dir": "props",
+   "collider": {
+    "rect": [
+     38,
+     8
+    ]
+   },
+   "shadow": true,
+   "bottom": 1
+  },
+  {
+   "match": "^storage",
+   "dir": "props",
+   "collider": {
+    "rect": [
+     22,
+     8
+    ]
+   },
+   "shadow": true,
+   "bottom": 1
+  },
+  {
+   "match": "^chest",
+   "dir": "props",
+   "collider": {
+    "rect": [
+     16,
+     6
+    ]
+   },
+   "shadow": true,
+   "bottom": 1
+  },
+  {
+   "match": "^windmill_body",
+   "dir": "props",
+   "collider": {
+    "rect": [
+     28,
+     10
+    ]
+   },
+   "shadow": true,
+   "occlude": true,
+   "bottom": 2,
+   "parts": [
+    {
+     "tex": "props/windmill_blades",
+     "pos": [
+      -32,
+      -80
+     ],
+     "pivot": [
+      32,
+      32
+     ],
+     "anim": "spin"
+    }
+   ]
+  },
+  {
+   "match": "^fence_h",
+   "dir": "props",
+   "collider": {
+    "rect": [
+     16,
+     3
+    ]
+   },
+   "shadow": true,
+   "bottom": 1
+  },
+  {
+   "match": "^fence_post",
+   "dir": "props",
+   "collider": {
+    "circle": 2
+   },
+   "shadow": true,
+   "bottom": 1
+  },
+  {
+   "match": "^sword_in_ground",
+   "dir": "props",
+   "bottom": 2
+  },
+  {
+   "match": "^chronolith_broken",
+   "dir": "props",
+   "collider": {
+    "rect": [
+     20,
+     8
+    ]
+   },
+   "shadow": true,
+   "occlude": true,
+   "bottom": 2,
+   "light": [
+    60,
+    0.75,
+    0.95,
+    1.0,
+    0.6
+   ]
+  }
+ ],
+ "sway_speed": 1.6,
+ "occlude_alpha": 0.45
+}

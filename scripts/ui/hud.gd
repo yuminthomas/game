@@ -103,7 +103,9 @@ func _process(delta: float) -> void:
 	potion_box.dim = pd.potion_charges <= 0
 	potion_box.queue_redraw()
 	# 방문 기록 (미니맵 안개)
-	visited[Vector2i(pl.global_position / 64.0)] = true
+	var vc := Vector2i(pl.global_position / 64.0)
+	for dy in range(-2, 3):
+		for dx in range(-3, 4): visited[vc + Vector2i(dx, dy)] = true
 	queue_redraw()
 
 func _draw() -> void:
@@ -139,17 +141,24 @@ func _draw() -> void:
 	# --- 우상단: 미니맵, 구역 이름, 시간, 크로노포스
 	draw_set_transform(Vector2(640 - 4, 4), 0, Vector2(sc, sc))
 	var mm := Vector2(150, 100) if big_minimap else Vector2(96, 64)
+	if Game.world and Game.world.has_method("bounds"):
+		var bb: Rect2 = Game.world.bounds()
+		var asp := bb.size.x / maxf(1, bb.size.y)
+		mm.y = clampf(mm.x / asp, 40, 110)
 	var mr := Rect2(Vector2(-mm.x, 0), mm)
 	draw_rect(mr, Color(0.03, 0.04, 0.08, 0.75))
 	_draw_minimap(mr)
 	draw_rect(mr, UITheme.GOLD_DIM, false, 1)
 	var zn: String = Game.world.zone_name if Game.world else ""
-	_text_right(fs, Vector2(0, mm.y + 10), "☀ " + zn, 9, UITheme.TEXT)
+	var icon := "☾" if DayNight.is_night() else ("☀" if DayNight.phase == "day" else "◐")
+	_text_right(fs, Vector2(0, mm.y + 10), "%s %s · %s" % [icon, DayNight.label(), zn], 9, UITheme.TEXT)
 	var cf := pd.chronoforce()
 	var req := pd.region_requirement
 	var cm := pd.chrono_mults()
 	var ok := req <= 0 or cf >= req
 	_text_right(fs, Vector2(0, mm.y + 21), "크로노포스 %d / %d%s" % [cf, req, "" if ok else "  피해 ×%.1f" % cm[0]], 9, UITheme.CRYSTAL if ok else UITheme.RED)
+	if Settings.get_value("graphics", "show_fps", false):
+		_text_right(fs, Vector2(0, mm.y + 32), "%d FPS" % Engine.get_frames_per_second(), 9, UITheme.GREEN)
 	# --- 상단 중앙: 보스·중간보스 HP
 	draw_set_transform(Vector2.ZERO)
 	var boss := _boss_target(pl)
@@ -193,22 +202,31 @@ func _boss_target(pl: Player) -> Enemy:
 	return null
 
 func _draw_minimap(r: Rect2) -> void:
-	var w: TestZone = Game.world
-	if w == null: return
-	var sx := r.size.x / (w.W * w.T)
-	var sy := r.size.y / (w.H * w.T)
-	for cell in visited:
-		var rr := Rect2(r.position + Vector2(cell.x * 64 * sx, cell.y * 64 * sy), Vector2(64 * sx + 1, 64 * sy + 1)).intersection(r)
-		draw_rect(rr, Color(0.25, 0.4, 0.25, 0.7))
-	for c in w.solid:
-		var cell := Vector2i(c.x * w.T / 64, c.y * w.T / 64)
-		if visited.has(cell):
-			draw_rect(Rect2(r.position + Vector2(c.x * w.T * sx, c.y * w.T * sy), Vector2(maxf(1, w.T * sx), maxf(1, w.T * sy))), Color(0.1, 0.2, 0.1, 0.9))
+	var w = Game.world
+	if w == null or not w.has_method("minimap_texture"): return
+	var b: Rect2 = w.bounds()
+	var tex: Texture2D = w.minimap_texture()
+	draw_texture_rect(tex, r, false)
+	var sx := r.size.x / b.size.x
+	var sy := r.size.y / b.size.y
+	# 방문하지 않은 곳은 가린다 (GDD 12-2 "방문한 곳만 보임")
+	var cells := Vector2i(ceil(b.size.x / 64.0), ceil(b.size.y / 64.0))
+	for cy in cells.y:
+		for cx in cells.x:
+			if not visited.has(Vector2i(cx, cy)):
+				draw_rect(Rect2(r.position + Vector2(cx * 64 * sx, cy * 64 * sy), Vector2(64 * sx + 1, 64 * sy + 1)).intersection(r), Color(0.03, 0.04, 0.08, 1.0))
+	for p in w.find_children("*", "Portal", true, false):
+		if visited.has(Vector2i(p.global_position / 64.0)):
+			draw_rect(Rect2(r.position + p.global_position * Vector2(sx, sy) - Vector2(1.5, 1.5), Vector2(3, 3)), Color(0.85, 0.97, 1.0))
 	for e in Game.enemies():
 		if not e.dead and visited.has(Vector2i(e.global_position / 64.0)):
 			draw_rect(Rect2(r.position + e.global_position * Vector2(sx, sy) - Vector2(1, 1), Vector2(2, 2)), Color(1, 0.4, 0.4) if not e.def.get("infinite", false) else Color(0.9, 0.8, 0.5))
 	var pp: Vector2 = r.position + Game.player.global_position * Vector2(sx, sy)
 	draw_rect(Rect2(pp - Vector2(1.5, 1.5), Vector2(3, 3)), UITheme.CRYSTAL)
+
+func on_zone_changed() -> void:
+	visited.clear()
+	zone_title_t = 4.0
 
 func _bar(r: Rect2, ratio: float, fill: Color, bg: Color) -> void:
 	draw_rect(r.grow(1), Color(0, 0, 0, 0.7))

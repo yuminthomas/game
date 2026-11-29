@@ -87,10 +87,14 @@ func _build_borders() -> void:
 		entities.add_child(s)
 
 func _spawn_player() -> void:
-	player = Player.new()
+	player = get_meta("external_player") if has_meta("external_player") else Player.new()
 	player.global_position = Vector2(14 * T, 18 * T)
 	entities.add_child(player)
 	player.spawn_point = player.global_position
+	Game.player = player
+	if Game.data.equipment.weapon == null:
+		Game.data.equipment.weapon = Items.make_weapon("sword_old_meridian")
+		Game.data.changed.emit("equipment")
 
 func _spawn_enemies() -> void:
 	spawn_enemy("dummy", Vector2(20 * T, 14 * T), 1)
@@ -104,6 +108,30 @@ func spawn_enemy(kind: String, pos: Vector2, lv := -1, rank := "") -> Enemy:
 	entities.add_child(e)
 	e.spawn_pos = pos
 	return e
+
+# ---------- GameZone 과 같은 질의 (HUD 미니맵, 스포너) ----------
+func bounds() -> Rect2:
+	return Rect2(0, 0, W * T, H * T)
+
+func is_walkable(p: Vector2) -> bool:
+	return not solid.has(Vector2i(p / T))
+
+func find_portal(_id: String) -> Node:
+	return null
+
+func populate() -> void:
+	pass
+
+var _minimap: ImageTexture
+func minimap_texture() -> Texture2D:
+	if _minimap: return _minimap
+	var img := Image.create(W, H, false, Image.FORMAT_RGBA8)
+	for y in H:
+		for x in W:
+			var c := Vector2i(x, y)
+			img.set_pixel(x, y, Color(0.08, 0.16, 0.12, 0.9) if solid.has(c) else (Color(0.55, 0.55, 0.6, 0.9) if is_stone(c) else Color(0.3, 0.5, 0.28, 0.9)))
+	_minimap = ImageTexture.create_from_image(img)
+	return _minimap
 
 func is_solid(cell: Vector2i) -> bool:
 	return solid.has(cell)

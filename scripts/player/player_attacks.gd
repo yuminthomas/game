@@ -145,7 +145,7 @@ func _start(d: Dictionary) -> void:
 	_swoosh_done = false
 	p.set_state(Player.S.ATTACK)
 	p.begin_action(d.kind)
-	p.look.play(d.get("anim", "attack"), 4.0 / maxf(0.1, d.dur) / 10.0, false)
+	p.look.play_for(d.get("anim", "attack"), d.dur)
 	if bool(cd().traits.get("swing_superarmor", false)) and d.kind != "dash": p.superarmor += 1; d["_sa"] = true
 	p.velocity = Vector2.ZERO
 

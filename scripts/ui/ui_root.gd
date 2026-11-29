@@ -29,6 +29,8 @@ func _ready() -> void:
 	_add_window(StatsWindow.new())
 	_add_window(SkillsWindow.new())
 	_add_window(KeyConfigWindow.new())
+	_add_window(CraftWindow.new())
+	_add_window(StorageWindow.new())
 	notice = UITheme.label("", 12, Color.WHITE)
 	notice.add_theme_color_override("font_outline_color", Color.BLACK)
 	notice.add_theme_constant_override("outline_size", 4)

@@ -8,14 +8,15 @@ var data: PlayerData
 var player: Node2D
 var world: Node2D
 var ui: CanvasLayer
+var zones: Node
 var god_mode := false
 
 func _ready() -> void:
 	new_game()
 
-func new_game() -> void:
+func new_game(with_weapon := false) -> void:
 	data = PlayerData.new()
-	data.new_game()
+	data.new_game(with_weapon)
 
 func enemies() -> Array:
 	return get_tree().get_nodes_in_group("enemy")

@@ -8,6 +8,8 @@ const DEFAULTS := {
 	"gameplay": {"shake": 1.0, "damage_numbers": true, "aim_assist": true, "hud_scale": 1.0, "hud_fade": false},
 	"control": {"input_buffer": 0.15, "wasd": false},
 	"debug": {"hitboxes": false},
+	"graphics": {"quality": "high", "show_fps": false, "particles": 1.0},
+	"sound": {"master": 0.8, "bgm": 0.7, "ambience": 0.7},
 }
 
 var cfg := ConfigFile.new()
