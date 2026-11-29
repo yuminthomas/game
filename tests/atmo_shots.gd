@@ -1,0 +1,96 @@
+extends Node
+## 분위기·UI 전후 비교 캡처: xvfb-run -a godot --path . --rendering-driver opengl3 --resolution 1280x720 res://tests/atmo_shots.tscn -- <폴더> [접두어]
+## 라일라 마을·숲 가장자리(깨어난 풀밭)의 낮·노을·밤(+ 비, 반딧불 밤), 주요 UI 창을 찍는다.
+## 날씨·연출 기능이 없던 시절 코드에서도 돌도록 새 기능은 이름으로만 찾는다.
+
+var out := "user://atmo"
+var prefix := ""
+
+func _ready() -> void:
+	var args := OS.get_cmdline_user_args()
+	if args.size() > 0: out = args[0]
+	if args.size() > 1: prefix = args[1] + "_"
+	DirAccess.make_dir_recursive_absolute(out)
+	Game.data.flags["prologue_done"] = true
+	Game.data.equipment.weapon = Items.make_weapon("sword_old_meridian")
+	_run.call_deferred()
+
+func frames(n: int) -> void:
+	for i in n: await get_tree().process_frame
+
+func shot(name: String) -> void:
+	await RenderingServer.frame_post_draw
+	var img := get_viewport().get_texture().get_image()
+	img.convert(Image.FORMAT_RGBA8)
+	img.save_png(out + "/" + prefix + name + ".png")
+	print("saved ", prefix + name)
+
+func weather(kind: String) -> void:
+	var w = Game.get("weather")
+	if w != null and w.has_method("set_weather"): w.set_weather(kind, true)
+
+func _run() -> void:
+	var main = load("res://scenes/main.tscn").instantiate()
+	get_tree().root.add_child(main)
+	await frames(10)
+	DayNight.paused = true
+	var spots := [["laila", "", Vector2(50, 44)], ["laila", "", Vector2(31.5, 30)], ["awakening", "wake", Vector2(14, 26)]]
+	for s in spots:
+		Game.zones.start(s[0], s[1])
+		await frames(30)
+		Game.player.global_position = s[2] * 16
+		var cam: Camera2D = get_viewport().get_camera_2d()
+		if cam: cam.reset_smoothing()
+		var tag: String = "%s_%d_%d" % [s[0], int(s[2].x), int(s[2].y)]
+		for ph in ["day", "sunset", "night"]:
+			weather("clear")
+			DayNight.set_phase(ph)
+			await frames(40)
+			await shot("%s_%s" % [tag, ph])
+		if Game.get("weather") != null:
+			DayNight.set_phase("day"); weather("rain"); await frames(90); await shot(tag + "_rain")
+			DayNight.set_phase("night"); weather("clear"); await frames(90); await shot(tag + "_night_fireflies")
+			weather("clear")
+	# UI
+	DayNight.set_phase("day")
+	Game.zones.start("laila", "")
+	await frames(30)
+	var pd: PlayerData = Game.data
+	DebugConsole.run("give sword_aurelian_royal")
+	DebugConsole.run("give gs_doomsday_hand")
+	DebugConsole.run("give ar_patrol_helm")
+	DebugConsole.run("give potion")
+	DebugConsole.run("give slime_goo 12")
+	DebugConsole.run("learn sword 1")
+	DebugConsole.run("chrono 120")
+	pd.level = 12; pd.stat_points = 20; pd.changed.emit("stats")
+	await frames(10)
+	await shot("ui_hud")
+	var ui = Game.ui
+	ui.window("inventory").open_window()
+	ui.window("equipment").open_window()
+	await frames(30)
+	await shot("ui_inventory_equipment")
+	var inv = ui.window("inventory")
+	if inv.has_method("debug_hover"): inv.debug_hover(0)
+	elif ui.has_method("show_tooltip_for_inventory"): ui.show_tooltip_for_inventory(0)
+	await frames(10)
+	await shot("ui_tooltip")
+	ui.window("inventory").close_window(); ui.window("equipment").close_window()
+	await frames(20)
+	for id in ["stats", "skills"]:
+		ui.window(id).open_window()
+		await frames(30)
+		await shot("ui_" + id)
+		ui.window(id).close_window()
+		await frames(20)
+	DebugConsole.run("book old sword 2")
+	await frames(10)
+	if ui.has_method("open_skillbook"):
+		pass
+	ui.pause_menu.open()
+	await frames(30)
+	await shot("ui_pause")
+	ui.pause_menu.close()
+	await frames(10)
+	get_tree().quit()
