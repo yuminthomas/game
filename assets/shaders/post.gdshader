@@ -1,12 +1,12 @@
-// 화면 후처리: 구역 색보정(색 곱·채도·대비), 구름 그림자(월드 고정), 블룸(밝은 곳만), 비네팅.
+// 화면 후처리: 구역 색보정(색 곱·채도·대비), 구름 그림자(월드 고정), 비네팅.
+// 블룸은 WorldEnvironment 글로우가 맡는다. HDR 2D 에서는 화면이 선형 색이라 보정 전 sRGB 로 바꿨다가 되돌린다.
 shader_type canvas_item;
 uniform sampler2D screen_tex : hint_screen_texture, filter_nearest;
 uniform vec3 tint = vec3(1.0);
 uniform float saturation = 1.0;
 uniform float contrast = 1.0;
 uniform float vignette = 0.35;
-uniform float bloom = 1.0;
-uniform float bloom_strength = 0.35;
+uniform float linear_in = 0.0;
 uniform float clouds = 1.0;
 uniform float cloud_strength = 0.12;
 uniform vec2 cam_origin = vec2(0.0);   // 화면 왼쪽 위의 월드 좌표
@@ -21,18 +21,7 @@ float noise(vec2 p) {
 
 void fragment() {
 	vec3 c = texture(screen_tex, SCREEN_UV).rgb;
-	if (bloom > 0.5) {
-		vec2 px = SCREEN_PIXEL_SIZE * 2.0;
-		vec3 acc = vec3(0.0);
-		for (int x = -2; x <= 2; x++) {
-			for (int y = -2; y <= 2; y++) {
-				vec3 s = texture(screen_tex, SCREEN_UV + vec2(float(x), float(y)) * px).rgb;
-				float l = dot(s, vec3(0.299, 0.587, 0.114));
-				acc += s * smoothstep(0.72, 0.95, l);
-			}
-		}
-		c += acc / 25.0 * bloom_strength;
-	}
+	if (linear_in > 0.5) c = pow(max(c, vec3(0.0)), vec3(1.0 / 2.2));
 	if (clouds > 0.5) {
 		vec2 w = cam_origin + SCREEN_UV * view_size;
 		float n = noise(w * 0.006 + vec2(TIME * 0.025, TIME * 0.01)) * 0.65 + noise(w * 0.013 - vec2(TIME * 0.015, 0.0)) * 0.35;
@@ -44,5 +33,6 @@ void fragment() {
 	c = (c - 0.5) * contrast + 0.5;
 	vec2 d = SCREEN_UV - 0.5;
 	c *= 1.0 - smoothstep(0.35, 0.85, length(d * vec2(1.0, 0.8))) * vignette;
+	if (linear_in > 0.5) c = pow(max(c, vec3(0.0)), vec3(2.2));
 	COLOR = vec4(c, 1.0);
 }

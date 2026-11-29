@@ -11,6 +11,8 @@ var post_mat: ShaderMaterial
 var particles: Array = []
 var player_light: PointLight2D
 var quality := "high"
+var env: Environment
+var world_env: WorldEnvironment
 var _budget_t := 0.0
 var grade := [1.0, 1.0, 1.0, 1.0, 1.0]
 
@@ -31,9 +33,10 @@ func _ready() -> void:
 	post_mat.shader = load("res://assets/shaders/post.gdshader")
 	post.material = post_mat
 	post_layer.add_child(post)
+	_make_env()
 	_make_particles()
-	apply_quality(Settings.get_value("graphics", "quality", "high"))
-	Settings.changed.connect(func(s, k): if s == "graphics" and k == "quality": apply_quality(Settings.get_value("graphics", "quality", "high")))
+	apply_quality()
+	Gfx.changed.connect(apply_quality)
 	if Game.zones: Game.zones.zone_changed.connect(_on_zone)
 
 func _on_zone(id: String) -> void:
@@ -47,16 +50,32 @@ func _on_zone(id: String) -> void:
 	if Game.player:
 		player_light = ZoneObjects.light(Game.player, 48, Color(0.75, 0.95, 1.0), 0.0, Vector2(0, -12))
 
-func apply_quality(q: String) -> void:
-	quality = q
-	var p: Dictionary = Data.raw.zones.quality.get(q, Data.raw.zones.quality.high)
-	post_mat.set_shader_parameter("bloom", 1.0 if p.bloom else 0.0)
-	Prop.set_sway_enabled(p.sway)
-	Settings.set_value("graphics", "particles", float(p.particles), false)
-	for pt in particles: pt.amount = maxi(2, int(pt.get_meta("base") * float(p.particles)))
-	for s in get_tree().get_nodes_in_group("sun_shadow"): s.visible = p.shadows
+## 글로우(블룸): HDR 2D 에서 1.0 을 넘는 색만 번진다 (data/graphics.json glow)
+func _make_env() -> void:
+	var g: Dictionary = Data.raw.graphics.glow
+	env = Environment.new()
+	env.background_mode = Environment.BG_CANVAS
+	env.glow_hdr_threshold = float(g.threshold)
+	env.glow_intensity = float(g.intensity)
+	env.glow_strength = float(g.strength)
+	env.glow_bloom = float(g.bloom)
+	env.glow_hdr_scale = float(g.hdr_scale)
+	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_ADDITIVE
+	for i in 7: env.set_glow_level(i, float(g.levels[i]))
+	world_env = WorldEnvironment.new()
+	world_env.environment = env
+	add_child(world_env)
+
+func apply_quality() -> void:
+	quality = Gfx.quality
+	env.glow_enabled = Gfx.on("glow") and Gfx.on("hdr")
+	post_mat.set_shader_parameter("linear_in", 1.0 if Gfx.on("hdr") else 0.0)
+	Prop.set_sway_enabled(Gfx.on("sway"))
+	var pk := Gfx.num("particles", 1.0)
+	for pt in particles: pt.amount = maxi(2, int(pt.get_meta("base") * pk))
+	for s in get_tree().get_nodes_in_group("sun_shadow"): s.visible = Gfx.on("shadows")
 	for w in get_tree().get_nodes_in_group("water_layer"):
-		if w.material: w.material.set_shader_parameter("quality", float(p.water))
+		if w.material: w.material.set_shader_parameter("quality", Gfx.num("water"))
 
 func _make_particles() -> void:
 	# 꽃가루(낮), 먼지, 반딧불(밤). 카메라를 따라다니는 넓은 영역에서 생긴다.
@@ -104,7 +123,7 @@ func _process(delta: float) -> void:
 	# 해 방향 그림자: 해가 낮을수록 길고, 밤에는 사라진다
 	var night := DayNight.is_night()
 	var shadow_a := 0.0 if night else clampf(s[1] * 0.95, 0, 0.34)
-	var show_shadows: bool = Data.raw.zones.quality.get(quality, {}).get("shadows", true)
+	var show_shadows := Gfx.on("shadows")
 	for sh in get_tree().get_nodes_in_group("sun_shadow"):
 		sh.visible = show_shadows and shadow_a > 0.02
 		sh.skew = clampf(-sd.x * 1.1, -1.1, 1.1)
@@ -130,7 +149,7 @@ func _process(delta: float) -> void:
 
 ## 동적 점광원은 화면 가까운 것부터 품질별 최대 개수만 켠다 (GDD 12-6)
 func _light_budget() -> void:
-	var n := int(Data.raw.zones.quality.get(quality, {}).get("lights", 16))
+	var n := int(Gfx.num("lights", 16))
 	var cam := get_viewport().get_camera_2d()
 	if cam == null: return
 	var c := cam.get_screen_center_position()

@@ -37,7 +37,7 @@ func add_text(pos: Vector2, s: String, col: Color) -> void:
 	numbers.append({"pos": pos + Vector2(0, -14), "s": s, "col": col, "size": 11, "life": 0.9, "max": 0.9, "vy": -22.0})
 
 func add_burst(pos: Vector2, col: Color, count: int, speed: float, life: float, size: float) -> void:
-	var q: float = float(Settings.get_value("graphics", "particles", 1.0))
+	var q: float = Gfx.num("particles", 1.0)
 	count = int(ceil(count * q))
 	for i in count:
 		if particles.size() >= MAX_PARTICLES: particles.pop_front()

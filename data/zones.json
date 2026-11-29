@@ -220,32 +220,5 @@
   ],
   "_keys": "[시각, 환경광(CanvasModulate), 햇빛 세기, 햇빛 색]"
  },
- "quality": {
-  "low": {
-   "lights": 4,
-   "shadows": false,
-   "bloom": false,
-   "water": 0,
-   "particles": 0.3,
-   "sway": false
-  },
-  "mid": {
-   "lights": 10,
-   "shadows": true,
-   "bloom": true,
-   "water": 1,
-   "particles": 0.7,
-   "sway": true
-  },
-  "high": {
-   "lights": 16,
-   "shadows": true,
-   "bloom": true,
-   "water": 2,
-   "particles": 1.0,
-   "sway": true
-  },
-  "_comment": "GDD 12-6 품질 프리셋. '그림자'는 해 방향 가짜 그림자, '물'은 물결 셰이더 단계"
- },
  "elite_respawn": 300
 }

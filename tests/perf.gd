@@ -22,6 +22,7 @@ func _run() -> void:
 	Engine.max_fps = 0
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	Game.data.flags["prologue_done"] = true
+	Settings.set_value("graphics", "auto_quality", false, false)
 	Game.data.equipment.weapon = Items.make_weapon("sword_old_meridian")
 	Settings.set_value("graphics", "quality", q, false)
 	var main = load("res://scenes/main.tscn").instantiate()
