@@ -97,7 +97,22 @@ GDD 11-3 의 레이어 목록에 장갑·신발 색 반영(GDD 9-2)을 위해 `f
 오브젝트의 충돌·흔들림·반투명·그림자·부속 애니메이션 규칙은 `data/props.json`.
 
 ## 5-2. 소리
-`assets/audio/*.wav` — `tools/audio/make_audio.py` 가 합성 (22050Hz 모노). 배경음 `bgm_*`, 전투 타악기 레이어 `bgm_*_perc` (배경음과 길이가 같아야 함), 환경음 `amb_*`. 끝이 시작에 섞여 있어 반복해도 이음매가 없다.
+모든 소리는 외부 음원 없이 이 저장소의 스크립트가 합성한다 → 출처: 프로젝트 자체 제작, 라이선스: 이 프로젝트 소유(외부 배포 시 CC0 로 둬도 문제없음). 22050Hz 모노 16비트 WAV, 가져올 때 QOA 압축.
+반복 소리(`bgm_* amb_* lyr_* src_*`)는 끝이 시작에 섞여 있어 이음매가 없고 가져오기 설정 `edit/loop_mode=2`(정방향 반복), 한 번 소리는 `0`.
+
+| 파일 | 만드는 곳 | 쓰임 |
+|---|---|---|
+| `bgm_*`, `bgm_*_perc` | `tools/audio/make_audio.py` (8. 배경음악에서 `make_music.py`) | 배경음, 전투 타악기·현악 층 (배경음과 길이가 같아야 함) |
+| `amb_meadow`, `amb_village` | `make_audio.py` | 구역 바탕 환경음 (바람·벌레 / 바람·그네 삐걱임) |
+| `lyr_birds` `lyr_crickets` `lyr_rain` `lyr_wind` | `tools/audio/make_sfx.py` | 환경음 층: 시간대·날씨 표(`data/graphics.json sound.layers`)로 섞임 |
+| `src_stream` `src_windmill` `src_hum` `src_fire` | `make_sfx.py` | 위치 소리(거리·좌우): 시냇물(물 칸 묶음마다), 풍차, 크로놀리스 울림, 켜진 등불 불 |
+| `step_<dirt\|grass\|stone\|water>_<0~2>` | `make_sfx.py` | 발소리 (바닥별 3변형, 높낮이 무작위) |
+| `ui_hover` `ui_click` `ui_open` `ui_close` `ui_ready` `ui_levelup` `ui_pickup` | `make_sfx.py` | UI 효과음 |
+
+**나중에 실제 녹음·작곡 음원으로 바꿀 자리** (같은 파일 이름으로 넣으면 그대로 쓰인다):
+- 폭포(`src_waterfall`, 12. 안개 폭포), 강(`src_river`, 10. 은빛 강), 동굴 물방울(`src_drip`, 13. 폭포 뒤 동굴) — 거리 표 `sound.sources` 에 줄만 추가
+- 무기군별 타격음(GDD 5-6), 몬스터 소리, 스킬 시전음 — 아직 없음
+- CC0 음원을 쓸 때는 이 표에 출처 URL·작성자·라이선스를 적는다
 
 ## 6. 글꼴
 `assets/fonts/Galmuri11.ttf`, `Galmuri9.ttf` — Galmuri (SIL OFL 1.1, `assets/fonts/OFL.md`). 한글 비트맵 픽셀 폰트 (GDD 12-1).

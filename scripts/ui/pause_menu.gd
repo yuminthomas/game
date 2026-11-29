@@ -59,6 +59,7 @@ func _ready() -> void:
 	_slider("전체 음량", "sound", "master", 0.0, 1.0, 0.05, 0.8)
 	_slider("배경음", "sound", "bgm", 0.0, 1.0, 0.05, 0.7)
 	_slider("환경음", "sound", "ambience", 0.0, 1.0, 0.05, 0.7)
+	_slider("효과음", "sound", "sfx", 0.0, 1.0, 0.05, 0.7)
 	_check("FPS 표시", "graphics", "show_fps")
 	_check("데미지 숫자 표시", "gameplay", "damage_numbers")
 	_check("조준 보정", "gameplay", "aim_assist")

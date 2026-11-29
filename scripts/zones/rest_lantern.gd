@@ -14,11 +14,14 @@ func _ready() -> void:
 	light_node = ZoneObjects.light(self, 96, Color(1.0, 0.6, 0.28), 0.0, Vector2(0, -24), 1.4)
 	_refresh()
 
+var _fire_snd: AudioStreamPlayer2D
 func is_lit() -> bool:
 	return Game.data.flags.get("lantern_" + lantern_id, false)
 
 func _refresh() -> void:
 	sprite.texture = SpriteFactory.sprite("props/lantern_on" if is_lit() else "props/lantern_off")
+	# 켜진 등불: 작게 타닥이는 불 소리
+	if is_lit() and _fire_snd == null: _fire_snd = Audio.make_source(self, "fire", Vector2(0, -24))
 
 func interact(p: Node) -> void:
 	var first := not is_lit()

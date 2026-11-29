@@ -9,7 +9,7 @@ const DEFAULTS := {
 	"control": {"input_buffer": 0.15, "wasd": false, "input_mode": "auto", "swap_mouse": false, "face_cursor": false, "cast_mode": "instant", "joystick": "floating"},
 	"debug": {"hitboxes": false},
 	"graphics": {"quality": "high", "show_fps": false, "auto_quality": false},
-	"sound": {"master": 0.8, "bgm": 0.7, "ambience": 0.7},
+	"sound": {"master": 0.8, "bgm": 0.7, "ambience": 0.7, "sfx": 0.7},
 }
 
 var cfg := ConfigFile.new()

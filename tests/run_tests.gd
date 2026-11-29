@@ -135,7 +135,8 @@ func _run() -> void:
 	check(DayNight.is_night() and main.lighting.modulate_node.color.v < 0.6, "밤 환경광")
 	# 날씨: 비가 오면 빗줄기·젖은 바닥·흐린 햇빛·비 LUT, 맑음으로 돌아온다
 	Game.weather.set_weather("rain", true)
-	await frames(10)
+	for i in 240: await get_tree().process_frame
+	check(AudioServer.get_bus_index("Ambience") != -1 and Audio.layers.lyr_rain.volume_db > -50.0, "소리: 비 환경음 층이 커진다 (%.0f dB)" % Audio.layers.lyr_rain.volume_db)
 	check(Game.weather.rain.emitting and main.lighting.weather_sun < 0.5 and main.lighting.weather_name == "rain", "날씨: 비 (빗줄기·햇빛 줄어듦·비 색보정)")
 	Game.weather.set_weather("clear", true)
 	await frames(3)
