@@ -37,7 +37,8 @@ func _run() -> void:
 	get_tree().root.add_child(main)
 	await frames(10)
 	DayNight.paused = true
-	var spots := [["laila", "", Vector2(50, 44)], ["laila", "", Vector2(31.5, 30)], ["awakening", "wake", Vector2(14, 26)]]
+	Game.data.flags["lantern_laila"] = true      # 밤 장면에서 쉼터 등불 빛을 보이게
+	var spots := [["laila", "", Vector2(47, 46)], ["laila", "", Vector2(31.5, 30)], ["awakening", "wake", Vector2(14, 26)]]
 	for s in spots:
 		Game.zones.start(s[0], s[1])
 		await frames(30)

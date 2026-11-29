@@ -4,14 +4,14 @@ extends Interactable
 
 @export var lantern_id := "laila"
 var sprite: Sprite2D
-var light_node: PointLight2D
+var light_node: GlowLight
 var _t := 0.0
 
 func _ready() -> void:
 	prompt = "쉬기"
 	sprite = ZoneObjects.prop_sprite(self, "props/lantern_off")
 	ZoneObjects.solid_rect(self, Vector2(6, 4))
-	light_node = ZoneObjects.light(self, 70, Color(1.0, 0.72, 0.4), 0.0, Vector2(0, -30))
+	light_node = ZoneObjects.light(self, 96, Color(1.0, 0.6, 0.28), 0.0, Vector2(0, -24), 1.4)
 	_refresh()
 
 func is_lit() -> bool:
@@ -34,7 +34,7 @@ func interact(p: Node) -> void:
 
 func _process(delta: float) -> void:
 	_t += delta
-	var target := 0.75 + 0.08 * sin(_t * 7.0) + 0.05 * sin(_t * 13.0) if is_lit() else 0.0
+	var target := 1.2 + 0.08 * sin(_t * 7.0) + 0.05 * sin(_t * 13.0) if is_lit() else 0.0
 	light_node.energy = move_toward(light_node.energy, target, delta * 2.0)
 	queue_redraw()
 

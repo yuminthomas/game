@@ -90,30 +90,36 @@ func _physics_process(delta: float) -> void:
 	debug = debug.filter(func(e): return e.life > 0)
 	queue_redraw()
 
+## HDR 일 때 연출 색을 1.0 넘게 올려 글로우가 걸리게 한다 (data/graphics.json fx_emissive)
+func _emit(c: Color) -> Color:
+	if not Gfx.on("glow"): return c
+	var k := float(Data.raw.graphics.fx_emissive)
+	return Color(c.r * k, c.g * k, c.b * k, c.a)
+
 func _draw() -> void:
 	for g in glows:
 		var t: float = g.life / g.max
-		var c: Color = g.col; c.a *= t * 0.5
+		var c: Color = _emit(g.col); c.a *= t * 0.5
 		draw_circle(g.p, g.r, c)
 		c.a *= 1.5
 		draw_circle(g.p, g.r * 0.5, c)
 	for a in arcs:
 		var t: float = a.life / a.max
-		var c: Color = a.col; c.a *= t
+		var c: Color = _emit(a.col); c.a *= t
 		draw_arc(a.c, a.r, a.a0, a.a1, 12, c, a.w * (0.5 + t * 0.5))
 		var c2 := Color(1, 1, 1, c.a * 0.8)
 		draw_arc(a.c, a.r, lerp(a.a0, a.a1, 0.5), a.a1, 8, c2, 1.0)
 	for r in rings:
 		var t: float = 1.0 - r.life / r.max
-		var c: Color = r.col; c.a *= 1.0 - t
+		var c: Color = _emit(r.col); c.a *= 1.0 - t
 		draw_arc(r.c, r.r * (0.4 + 0.6 * t), 0, TAU, 32, c, r.w)
 	for l in lines:
 		var t: float = l.life / l.max
-		var c: Color = l.col; c.a *= t
+		var c: Color = _emit(l.col); c.a *= t
 		draw_line(l.a, l.b, c, l.w * t + 1)
 		draw_line(l.a, l.b, Color(1, 1, 1, c.a), maxf(1.0, l.w * 0.3 * t))
 	for p in particles:
-		var c: Color = p[4]; c.a *= clampf(p[2] / p[3] * 1.5, 0, 1)
+		var c: Color = _emit(p[4]); c.a *= clampf(p[2] / p[3] * 1.5, 0, 1)
 		var s: float = p[5]
 		draw_rect(Rect2(p[0].round(), Vector2(s, s)), c)
 	for d in debug:

@@ -9,12 +9,13 @@ var post_layer: CanvasLayer
 var post: ColorRect
 var post_mat: ShaderMaterial
 var particles: Array = []
-var player_light: PointLight2D
+var player_light: GlowLight
 var quality := "high"
 var env: Environment
 var world_env: WorldEnvironment
 var _budget_t := 0.0
 var grade := [1.0, 1.0, 1.0, 1.0, 1.0]
+var shade: Sprite2D          # 숲 그늘 (곱하기)
 
 func _ready() -> void:
 	modulate_node = CanvasModulate.new()
@@ -45,6 +46,7 @@ func _on_zone(id: String) -> void:
 	post_mat.set_shader_parameter("tint", Vector3(grade[0], grade[1], grade[2]))
 	post_mat.set_shader_parameter("saturation", float(grade[3]))
 	post_mat.set_shader_parameter("contrast", float(grade[4]))
+	_make_shade()
 	# 크로노포스 결정 무늬 4단계: 캐릭터 자체가 약한 광원
 	if player_light and is_instance_valid(player_light): player_light.queue_free()
 	if Game.player:
@@ -66,8 +68,44 @@ func _make_env() -> void:
 	world_env.environment = env
 	add_child(world_env)
 
+## 숲 그늘: 막힌 칸(숲)을 흐릿한 저해상도 그림으로 만들어 곱하기로 덮는다. 낮에도 숲 속은 어둡고 가장자리는 밝다
+func _make_shade() -> void:
+	if shade and is_instance_valid(shade): shade.queue_free()
+	shade = null
+	var z = Game.world
+	if z == null or not (z is GameZone) or z.terrain.is_empty() or not Gfx.on("forest_shade"): return
+	var sz: Vector2i = z.size
+	var cfg: Dictionary = Data.raw.graphics.forest_shade
+	var pad := 4
+	var img := Image.create(sz.x + pad * 2, sz.y + pad * 2, false, Image.FORMAT_L8)
+	img.fill(Color(0, 0, 0))
+	for y in sz.y:
+		for x in sz.x:
+			if z.terrain[y * sz.x + x] == 0: img.set_pixel(x + pad, y + pad, Color(1, 1, 1))
+	# 바깥(구역 밖)도 숲
+	for y in img.get_height():
+		for x in img.get_width():
+			if x < pad or y < pad or x >= sz.x + pad or y >= sz.y + pad: img.set_pixel(x, y, Color(1, 1, 1))
+	var b := int(cfg.blur)
+	img.resize(maxi(4, img.get_width() / 2), maxi(4, img.get_height() / 2), Image.INTERPOLATE_BILINEAR)
+	for i in b: img.resize(img.get_width(), img.get_height(), Image.INTERPOLATE_BILINEAR)
+	shade = Sprite2D.new()
+	shade.texture = ImageTexture.create_from_image(img)
+	shade.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	shade.centered = false
+	shade.scale = Vector2(32, 32)
+	shade.position = Vector2(-pad * 16, -pad * 16)
+	var m := ShaderMaterial.new()
+	m.shader = load("res://assets/shaders/shade.gdshader")
+	shade.material = m
+	shade.z_index = 40
+	shade.z_as_relative = false
+	z.add_child(shade)
+
 func apply_quality() -> void:
 	quality = Gfx.quality
+	if (shade != null and is_instance_valid(shade)) != Gfx.on("forest_shade"): _make_shade()
+	Prop.shadow_material().set_shader_parameter("blur", float(Data.raw.graphics.shadow.blur[["low", "mid", "high"].find(quality) if quality in ["low", "mid", "high"] else 2]))
 	env.glow_enabled = Gfx.on("glow") and Gfx.on("hdr")
 	post_mat.set_shader_parameter("linear_in", 1.0 if Gfx.on("hdr") else 0.0)
 	Prop.set_sway_enabled(Gfx.on("sway"))
@@ -122,7 +160,16 @@ func _process(delta: float) -> void:
 	sun.rotation = (-sd).angle() + PI / 2
 	# 해 방향 그림자: 해가 낮을수록 길고, 밤에는 사라진다
 	var night := DayNight.is_night()
-	var shadow_a := 0.0 if night else clampf(s[1] * 0.95, 0, 0.34)
+	var shadow_a := 0.0 if night else clampf(s[1] * 0.85, 0, 0.36)
+	# 전역 셰이더 값: 해 방향·림라이트 (나무 sway, 캐릭터 rim 셰이더)
+	RenderingServer.global_shader_parameter_set("sun_dir", sd)
+	var rc: Dictionary = Data.raw.graphics.rim
+	var sun_k := clampf(s[1] / 0.46, 0.0, 1.0)
+	RenderingServer.global_shader_parameter_set("rim_color", s[2])
+	RenderingServer.global_shader_parameter_set("rim_strength", (lerpf(float(rc.night), float(rc.day), sun_k) if Gfx.on("rim") else 0.0))
+	if shade and is_instance_valid(shade):
+		var fc: Dictionary = Data.raw.graphics.forest_shade
+		shade.material.set_shader_parameter("amount", 1.0 - lerpf(float(fc.night), float(fc.day), sun_k))
 	var show_shadows := Gfx.on("shadows")
 	for sh in get_tree().get_nodes_in_group("sun_shadow"):
 		sh.visible = show_shadows and shadow_a > 0.02

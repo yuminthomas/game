@@ -24,7 +24,8 @@
    "footsteps": true,
    "chroma": true,
    "camera_motion": true,
-   "ui_blur": false
+   "ui_blur": false,
+   "forest_shade": false
   },
   "mid": {
    "render": "smooth",
@@ -49,7 +50,8 @@
    "footsteps": true,
    "chroma": true,
    "camera_motion": true,
-   "ui_blur": true
+   "ui_blur": true,
+   "forest_shade": true
   },
   "high": {
    "render": "smooth",
@@ -69,12 +71,13 @@
    "vignette": true,
    "rim": true,
    "heat_haze": true,
-   "gi": true,
+   "gi": false,
    "weather_fx": 1.0,
    "footsteps": true,
    "chroma": true,
    "camera_motion": true,
-   "ui_blur": true
+   "ui_blur": true,
+   "forest_shade": true
   }
  },
  "_presets": "render: pixel = 640×360 화면을 그대로 정수배 확대(가장 가벼움), smooth = 화면 해상도로 그리고 후처리도 화면 해상도(canvas_items). light_layers: 광원 겹 수",
@@ -94,5 +97,63 @@
    0.0
   ],
   "_comment": "(decided) 1.0 넘는 색만 번진다. levels 는 1~7단계 번짐 크기별 세기"
- }
+ },
+ "lights": {
+  "_comment": "(decided) 광원 겹: [반지름 배율, 세기 배율, 감쇠 지수]. 1겹=가운데, 2겹=퍼지는 빛, 3겹=공기 속 아주 희미한 바깥. 숨쉬기는 아주 느리게",
+  "layers": [
+   [
+    0.45,
+    1.25,
+    2.2
+   ],
+   [
+    1.0,
+    0.55,
+    1.6
+   ],
+   [
+    2.4,
+    0.16,
+    1.2
+   ]
+  ],
+  "breath_speed": [
+   0.35,
+   0.7
+  ],
+  "breath_amount": 0.12,
+  "emissive": 1.9,
+  "emissive_size": 6,
+  "gi_layer": [
+   4.0,
+   0.07,
+   1.0
+  ],
+  "gi_desat": 0.5,
+  "height": 0.6,
+  "_height": "(decided) 광원 높이 = 겹 반지름 × 이 값. 노멀맵이 있는 바닥은 높이 0 광원을 받지 못한다"
+ },
+ "fx_emissive": 1.7,
+ "_fx_emissive": "(decided) 스킬·타격 연출 색에 곱하는 값. 1.0 을 넘어 글로우가 걸린다 (HDR 일 때만)",
+ "forest_shade": {
+  "day": 0.62,
+  "night": 0.85,
+  "blur": 3,
+  "_comment": "(decided) 숲(막힌 칸) 위를 곱하기로 어둡게: 낮 0.62배, 밤 0.85배. 가장자리는 blur 칸만큼 부드럽게"
+ },
+ "shadow": {
+  "blur": [
+   0,
+   1.0,
+   1.6
+  ],
+  "_comment": "(decided) 해 그림자 흐림 반경(텍셀) 낮음/중간/높음"
+ },
+ "rim": {
+  "day": 0.5,
+  "night": 0.18,
+  "character": 0.7,
+  "_comment": "(decided) 해(달) 쪽 가장자리 테두리 빛 세기. 캐릭터는 이 값을 더 곱한다"
+ },
+ "_gi": "'높음' 전역 조명(4번째 아주 넓은 겹) 실험: 비용이 커서(소프트웨어 렌더 기준 +14ms/프레임) 기본 꺼 둠. 설정 graphics/fx_gi=true 로 켤 수 있다"
 }

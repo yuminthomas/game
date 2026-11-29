@@ -11,7 +11,7 @@ extends Interactable
 var _t := 0.0
 var _glow := 0.0
 var motes: Array = []
-var light_node: PointLight2D
+var light_node: GlowLight
 
 func _ready() -> void:
 	prompt = ""
@@ -21,7 +21,7 @@ func _ready() -> void:
 	rng.seed = hash(portal_id + target_zone)
 	for i in 18:
 		motes.append([Vector2(rng.randf_range(-size.x / 2, size.x / 2), rng.randf_range(-size.y, 0)), rng.randf_range(0.0, TAU), rng.randf_range(0.4, 1.0)])
-	light_node = ZoneObjects.light(self, 40, Color(0.85, 0.97, 1.0), 0.35, Vector2(0, -size.y / 2))
+	light_node = ZoneObjects.light(self, 40, Color(0.85, 0.97, 1.0), 0.35, Vector2(0, -size.y / 2), 0.8)
 
 func can_interact(_p: Node) -> bool:
 	return target_zone != ""

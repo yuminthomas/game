@@ -30,7 +30,7 @@ var _rustle := 0.0
 static var _rules: Array = []
 static var _cfg := {}
 static var _mats := {}
-static var _shadow_mat: CanvasItemMaterial
+static var _shadow_mat: ShaderMaterial
 
 static func rules() -> Array:
 	if _rules.is_empty():
@@ -49,14 +49,24 @@ static func sway_material(strength: float) -> ShaderMaterial:
 	var key := snappedf(strength, 0.1)
 	if not _mats.has(key):
 		var m := ShaderMaterial.new()
-		m.shader = load("res://assets/shaders/sway.gdshader")
+		m.shader = load("res://assets/shaders/sway.gdshader" if Gfx.on("rim") else "res://assets/shaders/sway_basic.gdshader")
 		m.set_shader_parameter("strength", key)
 		m.set_shader_parameter("speed", float(_cfg.get("sway_speed", 1.6)))
 		_mats[key] = m
 	return _mats[key]
 
+## 해 그림자 공용 재질 (가장자리 흐림, 흐림 반경은 품질별로 WorldLighting 이 정한다)
+static func shadow_material() -> ShaderMaterial:
+	if _shadow_mat == null:
+		_shadow_mat = ShaderMaterial.new()
+		_shadow_mat.shader = load("res://assets/shaders/soft_shadow.gdshader")
+	return _shadow_mat
+
 static func set_sway_enabled(on: bool) -> void:
-	for k in _mats: _mats[k].set_shader_parameter("enabled", 1.0 if on else 0.0)
+	var sh: Shader = load("res://assets/shaders/sway.gdshader" if Gfx.on("rim") else "res://assets/shaders/sway_basic.gdshader")
+	for k in _mats:
+		if _mats[k].shader != sh: _mats[k].shader = sh
+		_mats[k].set_shader_parameter("enabled", 1.0 if on else 0.0)
 
 static func texture_for(k: String, dir: String, lit := true) -> Texture2D:
 	var path := "res://assets/sprites/%s/%s.png" % [dir, k]
@@ -97,10 +107,7 @@ func _build() -> void:
 		shadow.flip_h = flip
 		shadow.z_index = -9
 		shadow.z_as_relative = false
-		if _shadow_mat == null:
-			_shadow_mat = CanvasItemMaterial.new()
-			_shadow_mat.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED
-		shadow.material = _shadow_mat
+		shadow.material = shadow_material()
 		shadow.add_to_group("sun_shadow")
 		add_child(shadow)
 	sprite = Sprite2D.new()
@@ -132,13 +139,13 @@ func _build() -> void:
 	# 점광원
 	if rule.has("light") and not Engine.is_editor_hint():
 		var L: Array = rule.light
-		var pl := PointLight2D.new()
+		var pl := GlowLight.new()
 		pl.set_meta("prop_part", true)
-		pl.texture = SpriteFactory.soft_light(int(L[0]))
+		pl.radius = float(L[0])
 		pl.color = Color(L[1], L[2], L[3])
 		pl.energy = float(L[4])
+		pl.emissive = float(L[5]) if L.size() > 5 else 0.0
 		pl.position = Vector2(0, -h * 0.5)
-		pl.add_to_group("dyn_light")
 		add_child(pl)
 	# 충돌
 	if rule.has("collider") and solid:

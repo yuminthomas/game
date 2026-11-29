@@ -31,7 +31,15 @@ var weapon_extend := 0.0
 var weapon_class := "sword"
 var weapon_id := ""
 
+static var _rim_mat: ShaderMaterial
+
 func _ready() -> void:
+	# 림라이트: 레이어들이 부모 재질을 쓴다 (assets/shaders/rim.gdshader)
+	if _rim_mat == null:
+		_rim_mat = ShaderMaterial.new()
+		_rim_mat.shader = load("res://assets/shaders/rim.gdshader")
+		_rim_mat.set_shader_parameter("rim", float(Data.raw.graphics.rim.character))
+	if material == null and Gfx.on("rim"): material = _rim_mat
 	shadow = Sprite2D.new()
 	shadow.texture = _shadow_tex()
 	shadow.position = Vector2(0, -1)

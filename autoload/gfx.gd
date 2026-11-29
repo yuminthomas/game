@@ -7,6 +7,7 @@ signal changed
 
 var quality := "high"
 var preset := {}
+var eff := {}                # 계산해 둔 효과 값 (매 프레임 설정 파일을 읽지 않도록)
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -17,6 +18,8 @@ func apply() -> void:
 	quality = Settings.get_value("graphics", "quality", "high")
 	var ps: Dictionary = Data.raw.graphics.presets
 	preset = ps.get(quality, ps.high)
+	eff.clear()
+	for k in preset: eff[k] = _resolve(k, preset[k])
 	var root := get_tree().root
 	if val("render", "smooth") == "smooth":
 		root.content_scale_mode = Window.CONTENT_SCALE_MODE_CANVAS_ITEMS
@@ -28,9 +31,13 @@ func apply() -> void:
 
 ## 설정이 'auto' 가 아니면 설정 값, 아니면 프리셋 값
 func val(key: String, default = null):
+	if eff.has(key): return eff[key]
+	return _resolve(key, preset.get(key, default))
+
+func _resolve(key: String, pv):
 	var o = Settings.get_value("graphics", "fx_" + key, "auto")
 	if not (o is String and o == "auto"): return o
-	return preset.get(key, default)
+	return pv
 
 func on(key: String) -> bool:
 	var v = val(key, false)

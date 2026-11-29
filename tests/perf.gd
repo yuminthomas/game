@@ -25,6 +25,14 @@ func _run() -> void:
 	Settings.set_value("graphics", "auto_quality", false, false)
 	Game.data.equipment.weapon = Items.make_weapon("sword_old_meridian")
 	Settings.set_value("graphics", "quality", q, false)
+	# 4번째부터: fx_<키>=값 (예: fx_gi=false) 으로 효과 하나만 바꿔 비교
+	for kv in a.slice(3):
+		var p: PackedStringArray = kv.split("=")
+		var v = p[1]
+		if v == "true": v = true
+		elif v == "false": v = false
+		elif v.is_valid_float(): v = float(v)
+		Settings.set_value("graphics", p[0], v, false)
 	var main = load("res://scenes/main.tscn").instantiate()
 	get_tree().root.add_child(main)
 	await frames(10)
@@ -32,6 +40,7 @@ func _run() -> void:
 	DayNight.paused = true
 	Game.zones.start(zone, "")
 	await frames(30)
+	Game.data.flags["lantern_laila"] = true
 	Game.player.global_position = {"laila": Vector2(50, 44), "awakening": Vector2(16, 26), "wind_meadow": Vector2(40, 40)}.get(zone, Vector2(30, 30)) * 16
 	DayNight.set_phase("day")
 	var d := await _measure(n)
