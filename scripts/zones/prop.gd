@@ -25,6 +25,7 @@ var rule := {}
 var parts: Array = []
 var _t := 0.0
 var _phase := 0.0
+var _rustle := 0.0
 
 static var _rules: Array = []
 static var _cfg := {}
@@ -72,7 +73,7 @@ static func texture_for(k: String, dir: String, lit := true) -> Texture2D:
 func _ready() -> void:
 	_build()
 	_phase = fmod(global_position.x * 0.013 + global_position.y * 0.007, TAU)
-	set_process(not Engine.is_editor_hint() and (not parts.is_empty() or rule.get("occlude", false)))
+	set_process(not Engine.is_editor_hint() and (not parts.is_empty() or rule.get("occlude", false) or rule.get("rustle", false)))
 
 func _build() -> void:
 	for c in get_children():
@@ -113,7 +114,7 @@ func _build() -> void:
 		rules()
 		sprite.material = sway_material(float(rule.sway))
 	if rule.get("decor", false):
-		z_index = -8
+		z_index = int(rule.get("z", -8))
 		z_as_relative = false
 	add_child(sprite)
 	# 부속 (그네 의자, 빨래, 풍차 날개)
@@ -159,6 +160,13 @@ func _build() -> void:
 
 func _process(delta: float) -> void:
 	_t += delta
+	if rule.get("rustle", false) and sprite and Game.player:
+		# 지나갈 수 있는 덤불: 캐릭터가 스치면 잠깐 흔들린다 (세기·거리 data/props.json rustle_*)
+		var d: float = Game.player.global_position.distance_to(global_position)
+		var near := d < float(Prop._cfg.get("rustle_radius", 12.0)) + sprite.texture.get_width() * 0.3
+		if near and Game.player.velocity.length() > 10.0: _rustle = 1.0
+		_rustle = maxf(0.0, _rustle - delta * float(Prop._cfg.get("rustle_decay", 2.5)))
+		sprite.skew = sin(_t * 26.0) * float(Prop._cfg.get("rustle_skew", 0.12)) * _rustle
 	for ps in parts:
 		match ps.get_meta("anim"):
 			"swing": ps.rotation = sin(_t * 1.7 + _phase) * 0.32       # 아무도 없는데 혼자 흔들리는 그네
@@ -169,5 +177,10 @@ func _process(delta: float) -> void:
 		var r := Rect2(global_position + sprite.offset, sprite.texture.get_size())
 		var behind := r.has_point(pp + Vector2(0, -10)) and pp.y < global_position.y - 2
 		var target := float(Prop._cfg.get("occlude_alpha", 0.45)) if behind else 1.0
-		sprite.modulate.a = move_toward(sprite.modulate.a, target, delta * 4.0)
-		for ps in parts: ps.modulate.a = sprite.modulate.a
+		if str(rule.occlude) == "roof":
+			# 건물: 지붕(굴뚝 포함)만 반투명, 벽은 그대로
+			for ps in parts:
+				if ps.get_meta("anim") == "roof": ps.modulate.a = move_toward(ps.modulate.a, target, delta * 4.0)
+		else:
+			sprite.modulate.a = move_toward(sprite.modulate.a, target, delta * 4.0)
+			for ps in parts: ps.modulate.a = sprite.modulate.a

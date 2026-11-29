@@ -5,12 +5,14 @@ import sys
 import time
 
 sys.path.insert(0, os.path.dirname(__file__))
-import character, icons, nature, props, tiles  # noqa: E402
+import buildings, character, icons, nature, props, tiles, village_props  # noqa: E402
 
 t = time.time()
 print("타일", tiles.build())
 print("자연물", nature.build())
 print("오브젝트", props.build())
+print("건물", buildings.build())
+print("마을 소품·밭", village_props.build())
 print("기사 시트", character.build_knight())
 print("무기", character.build_weapons())
 print("몬스터", character.build_monsters())

@@ -1,5 +1,5 @@
 {
- "_comment": "구역 오브젝트 규칙. kind(파일 이름)를 match 정규식으로 찾아 처음 맞는 항목을 쓴다. collider: circle 반지름 또는 rect [w,h] (발밑 기준). sway: 바람 흔들림 세기(0=없음). occlude: 플레이어가 뒤로 가면 반투명. bottom: 그림 아래 여백(px). light: 점광원 [반지름, r,g,b, 세기]. (decided) 값은 docs/PROGRESS.md",
+ "_comment": "구역 오브젝트 규칙. kind(파일 이름)를 match 정규식으로 찾아 처음 맞는 항목을 쓴다. collider: circle 반지름 또는 rect [w,h] (발밑 기준). sway: 바람 흔들림 세기(0=없음). occlude: 플레이어가 뒤로 가면 반투명. bottom: 그림 아래 여백(px). light: 점광원 [반지름, r,g,b, 세기]. (decided) 값은 docs/PROGRESS.md rustle: 지나갈 수 있는 덤불(스치면 흔들림, rustle_* 값). occlude:\"roof\" 는 지붕 부속만 반투명. field_/crop_ 는 바닥 장식.",
  "rules": [
   {
    "match": "^tree_.*_l_",
@@ -34,11 +34,25 @@
    "bottom": 3
   },
   {
+   "match": "^bush_(round_l|hedge)_",
+   "dir": "nature",
+   "collider": {
+    "rect": [
+     18,
+     7
+    ]
+   },
+   "sway": 0.4,
+   "shadow": true,
+   "bottom": 3
+  },
+  {
    "match": "^bush_",
    "dir": "nature",
-   "sway": 0.6,
+   "sway": 0.5,
+   "rustle": true,
    "shadow": true,
-   "bottom": 2
+   "bottom": 3
   },
   {
    "match": "^rock_3",
@@ -359,8 +373,725 @@
     1.0,
     0.6
    ]
+  },
+  {
+   "match": "^barrel_",
+   "dir": "props",
+   "collider": {
+    "rect": [
+     11,
+     5
+    ]
+   },
+   "shadow": true,
+   "bottom": 1
+  },
+  {
+   "match": "^crate_",
+   "dir": "props",
+   "collider": {
+    "rect": [
+     14,
+     5
+    ]
+   },
+   "shadow": true,
+   "bottom": 1
+  },
+  {
+   "match": "^cart$",
+   "dir": "props",
+   "collider": {
+    "rect": [
+     30,
+     6
+    ]
+   },
+   "shadow": true,
+   "bottom": 1,
+   "collider_offset": [
+    -3,
+    -4
+   ]
+  },
+  {
+   "match": "^woodpile$",
+   "dir": "props",
+   "collider": {
+    "rect": [
+     26,
+     5
+    ]
+   },
+   "shadow": true,
+   "bottom": 1
+  },
+  {
+   "match": "^bench$",
+   "dir": "props",
+   "collider": {
+    "rect": [
+     26,
+     4
+    ]
+   },
+   "shadow": true,
+   "bottom": 1
+  },
+  {
+   "match": "^lamp_post$",
+   "dir": "props",
+   "collider": {
+    "circle": 2
+   },
+   "shadow": true,
+   "bottom": 1
+  },
+  {
+   "match": "^signpost_",
+   "dir": "props",
+   "collider": {
+    "circle": 2
+   },
+   "shadow": true,
+   "bottom": 1
+  },
+  {
+   "match": "^mailbox$",
+   "dir": "props",
+   "collider": {
+    "circle": 2
+   },
+   "shadow": true,
+   "bottom": 1
+  },
+  {
+   "match": "^basket_",
+   "dir": "props",
+   "shadow": true,
+   "bottom": 1
+  },
+  {
+   "match": "^chicken_coop$",
+   "dir": "props",
+   "collider": {
+    "rect": [
+     28,
+     8
+    ]
+   },
+   "shadow": true,
+   "bottom": 1,
+   "occlude": true
+  },
+  {
+   "match": "^bucket$",
+   "dir": "props",
+   "shadow": true,
+   "bottom": 1
+  },
+  {
+   "match": "^haystack_",
+   "dir": "props",
+   "collider": {
+    "rect": [
+     26,
+     8
+    ]
+   },
+   "shadow": true,
+   "bottom": 2,
+   "collider_offset": [
+    0,
+    -5
+   ]
+  },
+  {
+   "match": "^scarecrow$",
+   "dir": "props",
+   "collider": {
+    "circle": 2
+   },
+   "shadow": true,
+   "bottom": 1
+  },
+  {
+   "match": "^fence_v$",
+   "dir": "props",
+   "collider": {
+    "rect": [
+     3,
+     18
+    ]
+   },
+   "shadow": true,
+   "bottom": 1,
+   "collider_offset": [
+    0,
+    -9
+   ]
+  },
+  {
+   "match": "^flower_pot_",
+   "dir": "props",
+   "shadow": true,
+   "bottom": 1
+  },
+  {
+   "match": "^flowerbed_",
+   "dir": "props",
+   "collider": {
+    "rect": [
+     30,
+     6
+    ]
+   },
+   "shadow": true,
+   "bottom": 1
+  },
+  {
+   "match": "^field_",
+   "dir": "props",
+   "decor": true,
+   "bottom": 0,
+   "z": -12
+  },
+  {
+   "match": "^crop_",
+   "dir": "props",
+   "decor": true,
+   "sway": 0.5,
+   "bottom": 0
+  },
+  {
+   "match": "^bld_small_0$",
+   "dir": "props",
+   "collider": {
+    "rect": [
+     48,
+     15
+    ]
+   },
+   "collider_offset": [
+    0,
+    -9
+   ],
+   "occlude": "roof",
+   "shadow": true,
+   "bottom": 3,
+   "parts": [
+    {
+     "tex": "props/bld_small_0_roof",
+     "pos": [
+      -29,
+      -64
+     ],
+     "pivot": [
+      0,
+      0
+     ],
+     "anim": "roof"
+    }
+   ],
+   "footprint": [
+    48,
+    52
+   ]
+  },
+  {
+   "match": "^bld_small_1$",
+   "dir": "props",
+   "collider": {
+    "rect": [
+     44,
+     16
+    ]
+   },
+   "collider_offset": [
+    0,
+    -9
+   ],
+   "occlude": "roof",
+   "shadow": true,
+   "bottom": 3,
+   "parts": [
+    {
+     "tex": "props/bld_small_1_roof",
+     "pos": [
+      -27,
+      -66
+     ],
+     "pivot": [
+      0,
+      0
+     ],
+     "anim": "roof"
+    }
+   ],
+   "footprint": [
+    44,
+    54
+   ]
+  },
+  {
+   "match": "^bld_small_2$",
+   "dir": "props",
+   "collider": {
+    "rect": [
+     52,
+     14
+    ]
+   },
+   "collider_offset": [
+    0,
+    -8
+   ],
+   "occlude": "roof",
+   "shadow": true,
+   "bottom": 3,
+   "parts": [
+    {
+     "tex": "props/bld_small_2_roof",
+     "pos": [
+      -31,
+      -60
+     ],
+     "pivot": [
+      0,
+      0
+     ],
+     "anim": "roof"
+    }
+   ],
+   "footprint": [
+    52,
+    48
+   ]
+  },
+  {
+   "match": "^bld_small_3$",
+   "dir": "props",
+   "collider": {
+    "rect": [
+     46,
+     18
+    ]
+   },
+   "collider_offset": [
+    0,
+    -10
+   ],
+   "occlude": "roof",
+   "shadow": true,
+   "bottom": 3,
+   "parts": [
+    {
+     "tex": "props/bld_small_3_roof",
+     "pos": [
+      -28,
+      -70
+     ],
+     "pivot": [
+      0,
+      0
+     ],
+     "anim": "roof"
+    }
+   ],
+   "footprint": [
+    46,
+    58
+   ]
+  },
+  {
+   "match": "^bld_small_4$",
+   "dir": "props",
+   "collider": {
+    "rect": [
+     50,
+     15
+    ]
+   },
+   "collider_offset": [
+    0,
+    -9
+   ],
+   "occlude": "roof",
+   "shadow": true,
+   "bottom": 3,
+   "parts": [
+    {
+     "tex": "props/bld_small_4_roof",
+     "pos": [
+      -30,
+      -64
+     ],
+     "pivot": [
+      0,
+      0
+     ],
+     "anim": "roof"
+    }
+   ],
+   "footprint": [
+    50,
+    52
+   ]
+  },
+  {
+   "match": "^bld_small_5$",
+   "dir": "props",
+   "collider": {
+    "rect": [
+     44,
+     16
+    ]
+   },
+   "collider_offset": [
+    0,
+    -9
+   ],
+   "occlude": "roof",
+   "shadow": true,
+   "bottom": 3,
+   "parts": [
+    {
+     "tex": "props/bld_small_5_roof",
+     "pos": [
+      -27,
+      -66
+     ],
+     "pivot": [
+      0,
+      0
+     ],
+     "anim": "roof"
+    }
+   ],
+   "footprint": [
+    44,
+    54
+   ]
+  },
+  {
+   "match": "^bld_tall_0$",
+   "dir": "props",
+   "collider": {
+    "rect": [
+     56,
+     18
+    ]
+   },
+   "collider_offset": [
+    0,
+    -10
+   ],
+   "occlude": "roof",
+   "shadow": true,
+   "bottom": 3,
+   "parts": [
+    {
+     "tex": "props/bld_tall_0_roof",
+     "pos": [
+      -33,
+      -88
+     ],
+     "pivot": [
+      0,
+      0
+     ],
+     "anim": "roof"
+    }
+   ],
+   "footprint": [
+    56,
+    76
+   ]
+  },
+  {
+   "match": "^bld_tall_1$",
+   "dir": "props",
+   "collider": {
+    "rect": [
+     60,
+     19
+    ]
+   },
+   "collider_offset": [
+    0,
+    -11
+   ],
+   "occlude": "roof",
+   "shadow": true,
+   "bottom": 3,
+   "parts": [
+    {
+     "tex": "props/bld_tall_1_roof",
+     "pos": [
+      -35,
+      -88
+     ],
+     "pivot": [
+      0,
+      0
+     ],
+     "anim": "roof"
+    }
+   ],
+   "footprint": [
+    60,
+    76
+   ]
+  },
+  {
+   "match": "^bld_tall_2$",
+   "dir": "props",
+   "collider": {
+    "rect": [
+     52,
+     18
+    ]
+   },
+   "collider_offset": [
+    0,
+    -10
+   ],
+   "occlude": "roof",
+   "shadow": true,
+   "bottom": 3,
+   "parts": [
+    {
+     "tex": "props/bld_tall_2_roof",
+     "pos": [
+      -31,
+      -86
+     ],
+     "pivot": [
+      0,
+      0
+     ],
+     "anim": "roof"
+    }
+   ],
+   "footprint": [
+    52,
+    74
+   ]
+  },
+  {
+   "match": "^bld_tall_3$",
+   "dir": "props",
+   "collider": {
+    "rect": [
+     58,
+     18
+    ]
+   },
+   "collider_offset": [
+    0,
+    -10
+   ],
+   "occlude": "roof",
+   "shadow": true,
+   "bottom": 3,
+   "parts": [
+    {
+     "tex": "props/bld_tall_3_roof",
+     "pos": [
+      -34,
+      -88
+     ],
+     "pivot": [
+      0,
+      0
+     ],
+     "anim": "roof"
+    }
+   ],
+   "footprint": [
+    58,
+    76
+   ]
+  },
+  {
+   "match": "^bld_tall_4$",
+   "dir": "props",
+   "collider": {
+    "rect": [
+     54,
+     19
+    ]
+   },
+   "collider_offset": [
+    0,
+    -11
+   ],
+   "occlude": "roof",
+   "shadow": true,
+   "bottom": 3,
+   "parts": [
+    {
+     "tex": "props/bld_tall_4_roof",
+     "pos": [
+      -32,
+      -88
+     ],
+     "pivot": [
+      0,
+      0
+     ],
+     "anim": "roof"
+    }
+   ],
+   "footprint": [
+    54,
+    76
+   ]
+  },
+  {
+   "match": "^bld_inn$",
+   "dir": "props",
+   "collider": {
+    "rect": [
+     104,
+     21
+    ]
+   },
+   "collider_offset": [
+    0,
+    -12
+   ],
+   "occlude": "roof",
+   "shadow": true,
+   "bottom": 3,
+   "parts": [
+    {
+     "tex": "props/bld_inn_roof",
+     "pos": [
+      -57,
+      -96
+     ],
+     "pivot": [
+      0,
+      0
+     ],
+     "anim": "roof"
+    }
+   ],
+   "footprint": [
+    104,
+    84
+   ]
+  },
+  {
+   "match": "^bld_smithy$",
+   "dir": "props",
+   "collider": {
+    "rect": [
+     80,
+     18
+    ]
+   },
+   "collider_offset": [
+    0,
+    -10
+   ],
+   "occlude": "roof",
+   "shadow": true,
+   "bottom": 3,
+   "parts": [
+    {
+     "tex": "props/bld_smithy_roof",
+     "pos": [
+      -45,
+      -74
+     ],
+     "pivot": [
+      0,
+      0
+     ],
+     "anim": "roof"
+    }
+   ],
+   "footprint": [
+    80,
+    62
+   ]
+  },
+  {
+   "match": "^bld_barn_0$",
+   "dir": "props",
+   "collider": {
+    "rect": [
+     84,
+     22
+    ]
+   },
+   "collider_offset": [
+    0,
+    -12
+   ],
+   "occlude": "roof",
+   "shadow": true,
+   "bottom": 3,
+   "parts": [
+    {
+     "tex": "props/bld_barn_0_roof",
+     "pos": [
+      -47,
+      -88
+     ],
+     "pivot": [
+      0,
+      0
+     ],
+     "anim": "roof"
+    }
+   ],
+   "footprint": [
+    84,
+    76
+   ]
+  },
+  {
+   "match": "^bld_barn_1$",
+   "dir": "props",
+   "collider": {
+    "rect": [
+     76,
+     19
+    ]
+   },
+   "collider_offset": [
+    0,
+    -11
+   ],
+   "occlude": "roof",
+   "shadow": true,
+   "bottom": 3,
+   "parts": [
+    {
+     "tex": "props/bld_barn_1_roof",
+     "pos": [
+      -43,
+      -78
+     ],
+     "pivot": [
+      0,
+      0
+     ],
+     "anim": "roof"
+    }
+   ],
+   "footprint": [
+    76,
+    66
+   ]
   }
  ],
  "sway_speed": 1.6,
- "occlude_alpha": 0.45
+ "occlude_alpha": 0.45,
+ "rustle_radius": 10.0,
+ "rustle_decay": 2.5,
+ "rustle_skew": 0.12
 }
