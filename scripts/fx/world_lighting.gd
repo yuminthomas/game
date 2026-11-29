@@ -68,7 +68,7 @@ func _make_particles() -> void:
 		pt.lifetime = 8.0 if d[0] != "firefly" else 6.0
 		pt.preprocess = 8.0
 		pt.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
-		pt.emission_rect_extents = Vector2(360, 220)
+		pt.emission_rect_extents = Vector2(460, 260)
 		pt.gravity = Vector2(d[3].x, d[3].y)
 		pt.initial_velocity_min = 2; pt.initial_velocity_max = 8
 		pt.direction = Vector2(1, -0.3); pt.spread = 60

@@ -43,6 +43,31 @@ func _web_is_mobile() -> bool:
 	var ua = JavaScriptBridge.eval("navigator.userAgent", true)
 	return ua is String and (ua.contains("Android") or ua.contains("iPhone") or ua.contains("iPad") or ua.contains("Mobile"))
 
+## 노치·둥근 모서리를 피할 화면 여백 (뷰포트 픽셀). position = 왼쪽·위, end = 오른쪽·아래.
+var _safe_cache := Rect2()
+var _safe_t := -1.0
+func safe_margins() -> Rect2:
+	var now := Time.get_ticks_msec() / 1000.0
+	if now - _safe_t < 1.0: return _safe_cache
+	_safe_t = now
+	var vs := get_viewport().get_visible_rect().size
+	var r := Rect2()
+	if OS.has_feature("web"):
+		var js = JavaScriptBridge.eval("(function(){var d=document.createElement('div');d.style.cssText='position:fixed;left:0;top:0;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)';document.body.appendChild(d);var c=getComputedStyle(d);var v=[c.paddingLeft,c.paddingTop,c.paddingRight,c.paddingBottom].map(parseFloat);d.remove();return v.join(',')+','+window.innerWidth;})()", true)
+		if js is String:
+			var a: PackedStringArray = js.split(",")
+			if a.size() == 5 and float(a[4]) > 0:
+				var k := vs.x / float(a[4])
+				r = Rect2(float(a[0]) * k, float(a[1]) * k, float(a[2]) * k, float(a[3]) * k)
+	elif OS.has_feature("mobile"):
+		var safe := DisplayServer.get_display_safe_area()
+		var scr := DisplayServer.screen_get_size()
+		if scr.x > 0:
+			var k := vs.x / float(scr.x)
+			r = Rect2(safe.position.x * k, safe.position.y * k, (scr.x - safe.end.x) * k, (scr.y - safe.end.y) * k)
+	_safe_cache = r
+	return r
+
 func is_mobile() -> bool:
 	return mode == "mobile"
 

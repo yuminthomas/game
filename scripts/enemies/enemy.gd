@@ -66,6 +66,7 @@ func _ready() -> void:
 	if def.get("immovable", false):
 		superarmor = 999
 	spawn_pos = global_position
+	Game.data.flags["seen_" + kind] = true
 	if home == Vector2.ZERO: home = global_position
 	wander_to = global_position
 	recalc_stats()

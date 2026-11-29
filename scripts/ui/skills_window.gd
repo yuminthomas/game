@@ -7,6 +7,13 @@ var tabs: TabBar
 var list: VBoxContainer
 var tab_classes := Data.CLASSES + ["chrono"]
 var tab := 0
+var slot_boxes: Array = []
+var inner_scroll: ScrollContainer
+
+func _slot_ok(slot: String, sid: String) -> bool:
+	var s: Dictionary = Data.skills.get(sid, {})
+	if s.is_empty() or Game.data.skill_level(sid) <= 0: return false
+	return s.cls == "chrono" if slot.begins_with("slot_chrono") else s.cls == Game.data.weapon_class()
 
 func _init() -> void:
 	super._init("skills", "스킬", Vector2(180, 24))
@@ -19,6 +26,7 @@ func _ready() -> void:
 	tabs.tab_changed.connect(func(i): tab = i; refresh())
 	body.add_child(tabs)
 	var sc := ScrollContainer.new()
+	inner_scroll = sc
 	sc.custom_minimum_size = Vector2(270, 230)
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	body.add_child(sc)
@@ -26,7 +34,24 @@ func _ready() -> void:
 	list.add_theme_constant_override("separation", 2)
 	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sc.add_child(list)
-	body.add_child(UITheme.label("아이콘을 끌어 퀵슬롯·키보드에 놓기", 9, UITheme.TEXT_DIM))
+	# 버튼 칸: 스킬을 끌어다 놓으면 그 슬롯(PC 키 A S D F/Q W, 모바일 스킬 버튼)에 배치
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 3)
+	row.add_child(UITheme.label("버튼 칸", 10, UITheme.GOLD.lightened(0.3)))
+	for sl in HUD.SLOTS:
+		var b := SlotBox.new(Vector2(22, 22))
+		b.ui = ui
+		var slot: String = sl
+		b.accept = func(d): return d is Dictionary and d.get("type") == "skill" and _slot_ok(slot, d.id)
+		b.on_drop = func(d): Game.data.set_slot_skill(slot, d.id)
+		b.tooltip_fn = func(): var sid := Game.data.slot_skill(slot); return SkillsWindow.skill_tooltip(sid) if sid != "" else [["빈 칸", UITheme.TEXT_DIM]]
+		b.on_click = func(btn, _dbl): if btn == MOUSE_BUTTON_RIGHT: Game.data.set_slot_skill(slot, "")
+		b.action_label = "비우기"
+		b.set_meta("slot", slot)
+		row.add_child(b)
+		slot_boxes.append(b)
+	body.add_child(row)
+	body.add_child(UITheme.label("아이콘을 끌어 버튼 칸·퀵슬롯·키보드에 놓기", 9, UITheme.TEXT_DIM))
 	Game.data.changed.connect(func(w): if visible and w in ["skills", "equipment"]: refresh())
 
 func open_window() -> void:
@@ -57,6 +82,13 @@ static func skill_tooltip(id: String) -> Array:
 
 func refresh() -> void:
 	if list == null: return
+	inner_scroll.custom_minimum_size.y = 120.0 if Controls.is_mobile() else 230.0   # 모바일: 아래 버튼 칸이 보이게
+	for b in slot_boxes:
+		var sid := Game.data.slot_skill(b.get_meta("slot"))
+		b.icon = SpriteFactory.skill_icon(sid) if sid != "" else null
+		b.key_text = InputManager.key_label(InputManager.key_for(b.get_meta("slot"))) if not Controls.is_mobile() else ""
+		b.payload = {"type": "skill", "id": sid} if sid != "" else null
+		b.queue_redraw()
 	for c in list.get_children(): c.queue_free()
 	var cls: String = tab_classes[tab]
 	var pd := Game.data

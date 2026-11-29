@@ -133,6 +133,13 @@ func _add_key(action: String, keycode: int) -> void:
 	ev.physical_keycode = keycode
 	InputMap.action_add_event(action, ev)
 
+## 설정에서 WASD 이동 켜기/끄기 (켜면 W A S D 에 있던 기능을 빈 키로 옮긴다)
+func set_wasd(on: bool) -> void:
+	wasd = on
+	if on: _strip_move_keys(keymap)
+	_apply()
+	save_bindings()
+
 func key_for(action: String) -> int:
 	for k in keymap:
 		if keymap[k] == action: return k

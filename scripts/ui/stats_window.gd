@@ -15,6 +15,18 @@ func _init() -> void:
 
 func _ready() -> void:
 	super._ready()
+	var nrow := HBoxContainer.new()
+	nrow.add_child(UITheme.label("이름", 11))
+	var name_edit := LineEdit.new()
+	name_edit.text = Game.data.name
+	name_edit.max_length = 12
+	name_edit.custom_minimum_size = Vector2(110, 18)
+	name_edit.virtual_keyboard_enabled = true        # 모바일: 화면 키보드
+	name_edit.virtual_keyboard_type = LineEdit.KEYBOARD_TYPE_DEFAULT
+	name_edit.text_changed.connect(func(t): Game.data.name = t)
+	name_edit.text_submitted.connect(func(_t): name_edit.release_focus())
+	nrow.add_child(name_edit)
+	body.add_child(nrow)
 	points_label = UITheme.label("", 11, UITheme.GOLD.lightened(0.3))
 	body.add_child(points_label)
 	for s in PlayerData.STATS:
@@ -105,7 +117,14 @@ func refresh() -> void:
 			dot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			dot.color = UITheme.GREEN if on else Color(0.3, 0.3, 0.35)
 			row.add_child(dot)
-		row.tooltip_text = tip.strip_edges()
+		var tip_text := tip.strip_edges()
+		var cname := Data.class_name_ko(c)
 		row.mouse_filter = Control.MOUSE_FILTER_STOP
+		# 마우스 올리기·탭 모두 패시브 설명 (호버에만 의존하지 않게)
+		row.mouse_entered.connect(func(): if not Controls.is_mobile(): ui.show_tooltip([[cname + " 숙련도 패시브", UITheme.GOLD]] + Array(tip_text.split("\n")).map(func(t): return [t, UITheme.TEXT])))
+		row.mouse_exited.connect(func(): if not Controls.is_mobile(): ui.hide_tooltip())
+		row.gui_input.connect(func(e): if e is InputEventMouseButton and e.pressed and Controls.is_mobile():
+			ui.show_tooltip([[cname + " 숙련도 패시브", UITheme.GOLD]] + Array(tip_text.split("\n")).map(func(t): return [t, UITheme.TEXT]))
+			ui.anchor_tooltip(row.get_global_rect()))
 		mastery_box.add_child(row)
-	mastery_box.add_child(UITheme.label("점: Lv5·Lv10 패시브 (마우스를 올리면 설명)", 9, UITheme.TEXT_DIM))
+	mastery_box.add_child(UITheme.label("점: Lv5·Lv10 패시브 (올리거나 탭하면 설명)", 9, UITheme.TEXT_DIM))

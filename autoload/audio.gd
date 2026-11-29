@@ -27,10 +27,12 @@ func _stream(name: String) -> AudioStream:
 	var path := "res://assets/audio/%s.wav" % name
 	if not ResourceLoader.exists(path): return null
 	var s: AudioStreamWAV = load(path)
-	s = s.duplicate()
-	s.loop_mode = AudioStreamWAV.LOOP_FORWARD
-	s.loop_begin = 0
-	s.loop_end = s.data.size() / 2
+	# 반복은 가져오기 설정(edit/loop_mode=정방향, 전체)에서 켠다. 압축(QOA) 형식이라 길이를 직접 계산하지 않는다.
+	if s.loop_mode == AudioStreamWAV.LOOP_DISABLED and s.format == AudioStreamWAV.FORMAT_16_BITS:
+		s = s.duplicate()
+		s.loop_mode = AudioStreamWAV.LOOP_FORWARD
+		s.loop_begin = 0
+		s.loop_end = s.data.size() / 2
 	return s
 
 func vol(kind: String) -> float:

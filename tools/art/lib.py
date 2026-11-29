@@ -157,12 +157,12 @@ def check_palette(img, name):
         raise ValueError(f"{name}: 팔레트 밖의 색 {list(bad)[:5]}")
 
 
-def save(sprite_or_img, rel, normal=None):
-    """assets/sprites/<rel>.png 과 _n.png 저장. 팔레트 검사."""
+def save(sprite_or_img, rel, normal=None, with_normal=True):
+    """assets/sprites/<rel>.png 과 _n.png 저장. 팔레트 검사. with_normal=False 면 노멀맵 없음 (UI 아이콘: 광원을 받지 않음)."""
     path = os.path.join(OUT_ROOT, rel + ".png")
     os.makedirs(os.path.dirname(path), exist_ok=True)
     if isinstance(sprite_or_img, Sprite):
-        img, nimg = sprite_or_img.image(), sprite_or_img.normal_image()
+        img, nimg = sprite_or_img.image(), (sprite_or_img.normal_image() if with_normal else None)
     else:
         img, nimg = sprite_or_img, normal
     check_palette(img, rel)

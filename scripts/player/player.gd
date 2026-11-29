@@ -594,22 +594,27 @@ func use_consumable(id: String) -> void:
 	data.inv_consume[id] -= 1
 	data.changed.emit("inventory")
 
-func _interact() -> void:
+## 가까이 있는 상호작용 대상 (줍기 우선, 그다음 포탈·상자·등불·제작대 …). 모바일 상호작용 버튼도 이걸 쓴다.
+func find_interact_target() -> Node:
 	var best: Node = null
 	var bd := 22.0
 	for d in get_tree().get_nodes_in_group("loot"):
 		var dd := global_position.distance_to(d.global_position)
 		if dd < bd and d.needs_interact(): best = d; bd = dd
-	if best:
-		best.pickup(self); return
-	var obj: Node = null
+	if best: return best
 	var od := 999.0
 	for it in get_tree().get_nodes_in_group("interactable"):
 		var dd := global_position.distance_to(it.global_position)
-		if dd <= it.radius and dd < od and it.can_interact(self): obj = it; od = dd
-	if obj:
-		look.play("interact", 1.2, false)
-		obj.interact(self)
+		if dd <= it.radius and dd < od and it.can_interact(self): best = it; od = dd
+	return best
+
+func _interact() -> void:
+	var t := find_interact_target()
+	if t == null: return
+	if t.is_in_group("loot"):
+		t.pickup(self); return
+	look.play("interact", 1.2, false)
+	t.interact(self)
 
 # ---------- 스킬 (SkillRun 이 쓰는 행위자 인터페이스) ----------
 var is_ghost := false

@@ -229,5 +229,68 @@ func _run() -> void:
 	check(dc.run("spawn test_brute 3 elite").begins_with("소환"), "spawn 명령")
 	check(dc.run("chrono 160").contains("2단계"), "크로노포스 → 결정 무늬 단계")
 	await frames(30)
+	for cm in ["pc", "mobile"]:
+		await _controls_check(cm)
 	print("\n결과: %d 통과, %d 실패" % [passes, fails])
 	get_tree().quit(1 if fails > 0 else 0)
+
+
+## PC·모바일 각각: 1·2·4 구역에서 전투, 모든 창 열기(화면 안에 들어오는지), 버튼 배치 편집
+func _controls_check(m: String) -> void:
+	print("== 조작 점검: " + m)
+	Controls._set_mode(m, false)
+	Game.god_mode = true
+	Game.data.equipment.weapon = Items.make_weapon("sword_old_meridian"); Game.data.changed.emit("equipment")
+	var ui: UIRoot = Game.ui
+	for z in [["awakening", "wake"], ["wind_meadow", "west"], ["laila", "south"]]:
+		Game.zones.start(z[0], z[1])
+		await frames(8)
+		var pl: Player = Game.player
+		# 전투: 앞에 슬라임을 소환하고 PC 는 마우스(가상) 공격, 모바일은 공격 버튼(가상)
+		var e: Enemy = Game.world.spawn_enemy("dew_slime", pl.global_position + Vector2(18, 0), 1)
+		e.respawn = false
+		var hp0 := e.hp
+		if m == "pc":
+			Controls.target_enemy = e      # 몬스터 우클릭 (머리 없는 실행엔 커서가 없어 우클릭 흐름으로 시험)
+			for i in 120:
+				await get_tree().physics_frame
+				if e.dead or e.hp < hp0: break
+			Controls.clear_path()
+		else:
+			for i in 6:
+				InputManager.virtual_press("attack"); await frames(2); InputManager.virtual_release("attack"); await frames(12)
+		check(e.dead or e.hp < hp0, "%s %s: 기본 공격 적중" % [m, z[0]])
+		# 모든 창
+		for id in ui.windows:
+			if id == "keyconfig" and m == "mobile": continue
+			var w: GameWindow = ui.windows[id]
+			w.open_window()
+			await frames(4)
+			var vs := ui.root.get_viewport_rect().size
+			var r := Rect2(w.position, w.size * w.scale)
+			check(r.position.x >= -1 and r.position.y >= -1 and r.end.x <= vs.x + 1 and r.end.y <= vs.y + 1, "%s %s: '%s' 창이 화면 안 (%s / %s)" % [m, z[0], id, str(r), str(vs)])
+			w.close_window()
+			await frames(3)
+		ui.pause_menu.open(); await frames(3)
+		check(get_tree().paused, "%s %s: 일시정지" % [m, z[0]])
+		ui.pause_menu.close(); await frames(2)
+		if is_instance_valid(e) and not e.dead: e.queue_free()
+	# 버튼 배치 편집 (모바일) / 키 설정 (PC)
+	if m == "mobile":
+		var tc: TouchControls = ui.touch
+		ui.open_controls_config()
+		check(tc.editing, "모바일: 버튼 배치 편집 열림")
+		var before: Vector2 = tc.layout.attack.offset
+		tc.edit_sel = "attack"
+		tc._move_sel(tc.center_of("attack") + Vector2(-30, -10))
+		tc.layout.attack.scale = 1.3
+		tc.close_editor(true)
+		var saved: Dictionary = Settings.get_value("touch", "layout", {})
+		check(saved.has("attack") and absf(float(saved.attack.scale) - 1.3) < 0.01 and Vector2(saved.attack.offset[0], saved.attack.offset[1]) != before, "모바일: 배치·크기 저장")
+		tc.layout = TouchControls.default_layout(); tc.save_layout()
+	else:
+		ui.open_controls_config()
+		await frames(3)
+		check(ui.windows.keyconfig.visible, "PC: 키 설정창 열림")
+		ui.windows.keyconfig.close_window()
+	Game.god_mode = false

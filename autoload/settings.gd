@@ -6,9 +6,9 @@ signal changed(section: String, key: String)
 const PATH := "user://settings.cfg"
 const DEFAULTS := {
 	"gameplay": {"shake": 1.0, "damage_numbers": true, "aim_assist": true, "hud_scale": 1.0, "hud_fade": false},
-	"control": {"input_buffer": 0.15, "wasd": false},
+	"control": {"input_buffer": 0.15, "wasd": false, "input_mode": "auto", "swap_mouse": false, "face_cursor": false, "cast_mode": "instant", "joystick": "floating"},
 	"debug": {"hitboxes": false},
-	"graphics": {"quality": "high", "show_fps": false, "particles": 1.0},
+	"graphics": {"quality": "high", "show_fps": false, "particles": 1.0, "auto_quality": false},
 	"sound": {"master": 0.8, "bgm": 0.7, "ambience": 0.7},
 }
 
