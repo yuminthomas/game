@@ -369,5 +369,21 @@
    0.78,
    0.4
   ]
+ },
+ "camera": {
+  "_comment": "(decided) 카메라: 숨쉬기 흔들림(px, 주기 초), 앞서 보기(속도×초, 최대 px, 따라가는 빠르기), 구역 진입 줌(시작 배율, 초), 보스 시네마틱(배율, 초, 레터박스 높이 비율)",
+  "breathe_px": 0.7,
+  "breathe_period": [
+   7.0,
+   11.0
+  ],
+  "lookahead_time": 0.32,
+  "lookahead_max": 28,
+  "lookahead_speed": 2.2,
+  "enter_zoom": 1.12,
+  "enter_time": 2.4,
+  "cine_zoom": 1.3,
+  "cine_time": 2.6,
+  "letterbox": 0.11
  }
 }

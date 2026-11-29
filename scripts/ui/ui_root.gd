@@ -13,6 +13,7 @@ var picker: SkillbookPicker
 var pause_menu: PauseMenu
 var notice: Label
 var _notice_t := 0.0
+var bars: Array[ColorRect] = []     # 레터박스 (보스 시네마틱)
 
 func _ready() -> void:
 	layer = 10
@@ -70,8 +71,32 @@ func _ready() -> void:
 	tooltip_box.add_theme_constant_override("separation", 1)
 	tooltip.add_child(tooltip_box)
 	root.add_child(tooltip)
+	for i in 2:
+		var b := ColorRect.new()
+		b.color = Color(0.0, 0.0, 0.02)
+		b.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		b.anchor_left = 0.0; b.anchor_right = 1.0
+		b.anchor_top = 0.0 if i == 0 else 1.0; b.anchor_bottom = b.anchor_top
+		b.visible = false
+		root.add_child(b)
+		bars.append(b)
 	Game.message.connect(show_notice)
 	Game.data.item_logged.connect(func(t, c): hud.log_item(t, c))
+
+## 레터박스: 위아래 검은 띠가 천천히 들어오고 나간다 (h = 화면 높이 비율)
+func letterbox(on: bool, h := 0.11) -> void:
+	var px := root.get_viewport_rect().size.y * h
+	for i in 2:
+		var b := bars[i]
+		b.visible = true
+		var tw := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		if i == 0:
+			tw.tween_property(b, "offset_bottom", px if on else 0.0, 0.8)
+		else:
+			tw.tween_property(b, "offset_top", -px if on else 0.0, 0.8)
+		if not on: tw.tween_callback(func(): b.visible = false)
+	hud.modulate.a = 1.0
+	create_tween().tween_property(hud, "modulate:a", 0.0 if on else 1.0, 0.5)
 
 func _add_window(w: GameWindow) -> void:
 	w.ui = self

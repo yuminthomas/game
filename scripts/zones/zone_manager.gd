@@ -99,6 +99,7 @@ func _setup_camera(r: Rect2) -> void:
 		cam.limit_rect = r
 		current.add_child(cam)
 	cam.make_current()
+	cam.enter_zoom.call_deferred()
 
 func _preload_neighbors(id: String) -> void:
 	for p in current.find_children("*", "Portal", true, false):

@@ -139,6 +139,16 @@ func _run() -> void:
 	check(Game.weather.rain.emitting and main.lighting.weather_sun < 0.5 and main.lighting.weather_name == "rain", "날씨: 비 (빗줄기·햇빛 줄어듦·비 색보정)")
 	Game.weather.set_weather("clear", true)
 	await frames(3)
+	# 카메라: 구역 진입 줌인, 시네마틱 레터박스
+	var cam: GameCamera = get_viewport().get_camera_2d()
+	cam.enter_zoom()
+	await frames(2)
+	check(cam.zoom.x < 0.99, "카메라: 구역 진입 줌 (넓게 시작)")
+	cam.cinematic(Game.player.global_position + Vector2(50, 0), 0.2)
+	await frames(30)
+	check(Game.ui.bars[0].visible and Game.ui.bars[0].offset_bottom > 5, "카메라: 보스 시네마틱 레터박스")
+	for i in 260: await get_tree().process_frame
+	check(cam.cine_focus == null and absf(cam.zoom.x - 1.0) < 0.02, "카메라: 시네마틱 뒤 원래대로")
 	check(not Game.weather.rain.emitting and main.lighting.weather_sun > 0.95, "날씨: 맑음으로")
 	DayNight.set_phase("day")
 	Game.zones.start("test")
