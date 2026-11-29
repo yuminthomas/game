@@ -50,6 +50,7 @@ func _on_zone(id: String) -> void:
 	_make_shade()
 	if Game.player and Game.player.get_node_or_null("Wading") == null:
 		var wd := Wading.new(); wd.name = "Wading"; Game.player.add_child(wd)
+		var fs := Footsteps.new(); fs.name = "Footsteps"; Game.player.add_child(fs)
 	# 크로노포스 결정 무늬 4단계: 캐릭터 자체가 약한 광원
 	if player_light and is_instance_valid(player_light): player_light.queue_free()
 	if Game.player:
@@ -125,32 +126,47 @@ func apply_quality() -> void:
 	for w in get_tree().get_nodes_in_group("water_layer"):
 		if w.material: w.material.set_shader_parameter("quality", Gfx.num("water"))
 
+## 시간대별 대기 입자: 새벽 물안개, 낮 꽃가루, 노을 금빛 먼지, 밤 반딧불, 광원 근처에서만 보이는 먼지(빛만 받는 재질).
+## 카메라를 따라다니는 넓은 영역에서 생기고, 입자는 월드에 남는다. 값은 data/graphics.json particles
 func _make_particles() -> void:
-	# 꽃가루(낮), 먼지, 반딧불(밤). 카메라를 따라다니는 넓은 영역에서 생긴다.
-	var defs := [["pollen", 40, Color(1.0, 0.95, 0.7, 0.8), Vector2(6, -2)], ["dust", 24, Color(0.95, 0.9, 0.8, 0.45), Vector2(2, -1)], ["firefly", 26, Color(0.85, 1.0, 0.55, 1.0), Vector2(0, -3)]]
-	for d in defs:
+	var cfg: Dictionary = Data.raw.graphics.particles
+	for k in ["mist", "pollen", "gold", "firefly", "dust"]:
+		var d: Array = cfg[k]
 		var pt := CPUParticles2D.new()
-		pt.set_meta("kind", d[0]); pt.set_meta("base", d[1])
-		pt.amount = d[1]
-		pt.lifetime = 8.0 if d[0] != "firefly" else 6.0
-		pt.preprocess = 8.0
+		pt.set_meta("kind", k); pt.set_meta("base", int(d[0]))
+		pt.amount = int(d[0])
+		pt.lifetime = float(d[2])
+		pt.preprocess = float(d[2])
 		pt.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
 		pt.emission_rect_extents = Vector2(460, 260)
-		pt.gravity = Vector2(d[3].x, d[3].y)
-		pt.initial_velocity_min = 2; pt.initial_velocity_max = 8
+		pt.gravity = Vector2(6, -2) if k == "pollen" else (Vector2(3, -1) if k != "firefly" else Vector2(0, -2))
+		pt.initial_velocity_min = 2; pt.initial_velocity_max = 8 if k != "mist" else 4
 		pt.direction = Vector2(1, -0.3); pt.spread = 60
-		pt.scale_amount_min = 1.0; pt.scale_amount_max = 1.0
-		pt.color = d[2]
+		var sz := float(d[3])
+		pt.color = Color(d[1][0], d[1][1], d[1][2], d[1][3])
 		var g := Gradient.new()
-		g.set_color(0, Color(1, 1, 1, 0)); g.add_point(0.2, Color(1, 1, 1, 1)); g.add_point(0.8, Color(1, 1, 1, 1)); g.set_color(g.get_point_count() - 1, Color(1, 1, 1, 0))
+		if k == "firefly":
+			# 깜박임: 켜졌다 꺼졌다를 두세 번
+			g.set_color(0, Color(1, 1, 1, 0))
+			for q in [[0.15, 1.0], [0.3, 0.15], [0.45, 1.0], [0.6, 0.2], [0.75, 0.9]]: g.add_point(q[0], Color(1, 1, 1, q[1]))
+			g.set_color(g.get_point_count() - 1, Color(1, 1, 1, 0))
+		else:
+			g.set_color(0, Color(1, 1, 1, 0)); g.add_point(0.25, Color(1, 1, 1, 1)); g.add_point(0.75, Color(1, 1, 1, 1)); g.set_color(g.get_point_count() - 1, Color(1, 1, 1, 0))
 		pt.color_ramp = g
 		pt.z_index = 40
 		var mat := CanvasItemMaterial.new()
-		mat.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED if d[0] == "firefly" else CanvasItemMaterial.LIGHT_MODE_NORMAL
+		match k:
+			"firefly", "gold": mat.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED; mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+			"dust": mat.light_mode = CanvasItemMaterial.LIGHT_MODE_LIGHT_ONLY; mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+			_: mat.light_mode = CanvasItemMaterial.LIGHT_MODE_NORMAL
 		pt.material = mat
-		var img := Image.create(1, 1, false, Image.FORMAT_RGBA8); img.fill(Color.WHITE)
-		pt.texture = ImageTexture.create_from_image(img)
-		if d[0] == "firefly":
+		if sz <= 1.0:
+			var img := Image.create(1, 1, false, Image.FORMAT_RGBA8); img.fill(Color.WHITE)
+			pt.texture = ImageTexture.create_from_image(img)
+		else:
+			pt.texture = GlowLight.soft_tex(1.6 if k == "mist" else 2.5)
+			pt.scale_amount_min = sz / 128.0 * 1.6; pt.scale_amount_max = sz / 128.0 * 2.4
+		if k == "firefly":
 			# 반딧불은 밤의 환경광(CanvasModulate)에 어두워지지 않도록 월드를 따라가는 별도 층에 둔다
 			var cl := CanvasLayer.new()
 			cl.layer = 1
@@ -163,8 +179,8 @@ func _make_particles() -> void:
 
 func _process(delta: float) -> void:
 	var s := DayNight.sample()
-	modulate_node.color = s[0]
-	sun.energy = s[1]
+	modulate_node.color = s[0] * (0.82 + 0.18 * weather_sun)
+	sun.energy = s[1] * weather_sun
 	sun.color = s[2]
 	var sd := DayNight.shadow_dir()
 	sun.rotation = (-sd).angle() + PI / 2
@@ -192,7 +208,14 @@ func _process(delta: float) -> void:
 		for pt in particles:
 			pt.global_position = center
 			var k: String = pt.get_meta("kind")
-			pt.emitting = (k == "firefly" and (night or DayNight.phase == "sunset")) or (k == "pollen" and not night) or k == "dust"
+			var wk: String = Game.weather.kind if Game.weather else "clear"
+			var wet := wk == "rain"
+			match k:
+				"mist": pt.emitting = DayNight.phase == "dawn" or wk == "fog"
+				"pollen": pt.emitting = DayNight.phase == "day" and not wet
+				"gold": pt.emitting = DayNight.phase == "sunset" and not wet
+				"firefly": pt.emitting = (night or (DayNight.phase == "sunset" and DayNight.time > 1160)) and not wet
+				_: pt.emitting = true
 		var vs := get_viewport().get_visible_rect().size
 		post_mat.set_shader_parameter("cam_origin", center - vs / 2)
 		post_mat.set_shader_parameter("view_size", vs)
@@ -276,7 +299,8 @@ func _air(origin: Vector2, vs: Vector2, s: Array) -> void:
 	post_mat.set_shader_parameter("fog", f)
 	post_mat.set_shader_parameter("fog_color", _pv(air.fog_color, pb))
 	post_mat.set_shader_parameter("fog_light", float(air.fog_light))
-	if f > 0.001:
+	var wet_now := float(post_mat.get_shader_parameter("wet")) if post_mat.get_shader_parameter("wet") != null else 0.0
+	if f > 0.001 or wet_now > 0.001:
 		var cnt := 0
 		var lp := PackedVector4Array()
 		var lc := PackedVector3Array()

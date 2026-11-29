@@ -239,5 +239,135 @@
   "amount": 1.0,
   "weather_fade": 6.0,
   "_comment": "(decided) LUT 세기, 날씨가 바뀔 때 LUT 가 넘어가는 시간(초). 스타일은 zones.json 의 lut_style (없으면 default)"
+ },
+ "weather": {
+  "_comment": "(decided) 날씨: 맑음·흐림·비·안개가 무작위로 바뀐다(min~max 초마다, weights 확률). 바뀔 때 fade 초 동안 넘어간다. sun: 햇빛·빛줄기 배율, fog: 더하는 안개, clouds: 구름 그림자 세기, wet: 젖은 바닥",
+  "min_time": 150,
+  "max_time": 360,
+  "fade": 8.0,
+  "weights": {
+   "clear": 0.5,
+   "overcast": 0.2,
+   "rain": 0.17,
+   "fog": 0.13
+  },
+  "kinds": {
+   "clear": {
+    "sun": 1.0,
+    "fog": 0.0,
+    "clouds": 0.12,
+    "wet": 0.0,
+    "rain": 0
+   },
+   "overcast": {
+    "sun": 0.55,
+    "fog": 0.05,
+    "clouds": 0.2,
+    "wet": 0.0,
+    "rain": 0
+   },
+   "rain": {
+    "sun": 0.35,
+    "fog": 0.12,
+    "clouds": 0.18,
+    "wet": 1.0,
+    "rain": 300
+   },
+   "fog": {
+    "sun": 0.6,
+    "fog": 0.38,
+    "clouds": 0.1,
+    "wet": 0.25,
+    "rain": 0
+   }
+  },
+  "ripples": 28,
+  "rain_speed": 420,
+  "wind": [
+   60,
+   0
+  ]
+ },
+ "particles": {
+  "_comment": "(decided) 시간대별 대기 입자 [종류, 개수, 색(1.0 넘으면 번짐), 수명, 크기]. 낮음은 개수 × particles",
+  "mist": [
+   22,
+   [
+    0.9,
+    0.92,
+    1.0,
+    0.16
+   ],
+   9.0,
+   22
+  ],
+  "pollen": [
+   40,
+   [
+    1.0,
+    0.95,
+    0.7,
+    0.8
+   ],
+   8.0,
+   1
+  ],
+  "gold": [
+   34,
+   [
+    1.9,
+    1.4,
+    0.6,
+    0.9
+   ],
+   7.0,
+   2
+  ],
+  "firefly": [
+   30,
+   [
+    1.8,
+    2.4,
+    1.0,
+    1.0
+   ],
+   6.0,
+   5
+  ],
+  "dust": [
+   30,
+   [
+    1.0,
+    0.95,
+    0.85,
+    0.6
+   ],
+   9.0,
+   1
+  ]
+ },
+ "footsteps": {
+  "_comment": "(decided) 발걸음 입자: 몇 px 마다, 바닥별 색",
+  "every": 14,
+  "dirt": [
+   0.62,
+   0.48,
+   0.34
+  ],
+  "stone": [
+   0.7,
+   0.7,
+   0.72
+  ],
+  "grass": [
+   0.45,
+   0.7,
+   0.35
+  ],
+  "meadow": [
+   0.55,
+   0.78,
+   0.4
+  ]
  }
 }

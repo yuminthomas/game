@@ -133,6 +133,13 @@ func _run() -> void:
 	DayNight.set_phase("night")
 	await frames(3)
 	check(DayNight.is_night() and main.lighting.modulate_node.color.v < 0.6, "밤 환경광")
+	# 날씨: 비가 오면 빗줄기·젖은 바닥·흐린 햇빛·비 LUT, 맑음으로 돌아온다
+	Game.weather.set_weather("rain", true)
+	await frames(10)
+	check(Game.weather.rain.emitting and main.lighting.weather_sun < 0.5 and main.lighting.weather_name == "rain", "날씨: 비 (빗줄기·햇빛 줄어듦·비 색보정)")
+	Game.weather.set_weather("clear", true)
+	await frames(3)
+	check(not Game.weather.rain.emitting and main.lighting.weather_sun > 0.95, "날씨: 맑음으로")
 	DayNight.set_phase("day")
 	Game.zones.start("test")
 	await frames(10)

@@ -1,5 +1,5 @@
 {
- "_comment": "구역 오브젝트 규칙. kind(파일 이름)를 match 정규식으로 찾아 처음 맞는 항목을 쓴다. collider: circle 반지름 또는 rect [w,h] (발밑 기준). sway: 바람 흔들림 세기(0=없음). occlude: 플레이어가 뒤로 가면 반투명. bottom: 그림 아래 여백(px). light: 점광원 [반지름, r,g,b, 세기]. (decided) 값은 docs/PROGRESS.md rustle: 지나갈 수 있는 덤불(스치면 흔들림, rustle_* 값 (decided)). ^bld_ 항목은 tools/art/buildings.py 가 다시 쓴다 (충돌 깊이 = 지붕 깊이×0.6 (decided)). occlude:\"roof\" 는 지붕 부속만 반투명. field_/crop_ 는 바닥 장식. light 6번째 값: 가운데 빛 점 세기(블룸).",
+ "_comment": "구역 오브젝트 규칙. kind(파일 이름)를 match 정규식으로 찾아 처음 맞는 항목을 쓴다. collider: circle 반지름 또는 rect [w,h] (발밑 기준). sway: 바람 흔들림 세기(0=없음). occlude: 플레이어가 뒤로 가면 반투명. bottom: 그림 아래 여백(px). light: 점광원 [반지름, r,g,b, 세기]. (decided) 값은 docs/PROGRESS.md rustle: 지나갈 수 있는 덤불(스치면 흔들림, rustle_* 값 (decided)). ^bld_ 항목은 tools/art/buildings.py 가 다시 쓴다 (충돌 깊이 = 지붕 깊이×0.6 (decided)). occlude:\"roof\" 는 지붕 부속만 반투명. field_/crop_ 는 바닥 장식. light 6번째 값: 가운데 빛 점 세기(블룸). aura: 주변 연출 노드(chronolith = 도는 결정 조각·빛 알갱이).",
  "rules": [
   {
    "match": "^tree_.*_l_",
@@ -373,7 +373,8 @@
     1.0,
     0.6,
     1.2
-   ]
+   ],
+   "aura": "chronolith"
   },
   {
    "match": "^barrel_",

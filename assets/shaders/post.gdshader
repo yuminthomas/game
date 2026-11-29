@@ -26,6 +26,7 @@ uniform int light_count = 0;
 uniform vec4 lights[8];        // xy 화면 UV, z 반지름(화면 높이 비율), w 세기
 uniform vec3 light_cols[8];
 uniform float fog_light = 0.6;
+uniform float wet = 0.0;       // 젖은 바닥: 어둡게 + 웅덩이 윤기 + 광원 반사
 // 빛줄기·나뭇잎 그림자
 uniform float rays = 0.0;
 uniform vec3 ray_color = vec3(1.0, 0.95, 0.75);
@@ -138,6 +139,20 @@ void fragment() {
 		}
 		c = mix(c, fog_color, clamp(d, 0.0, 0.85));
 		c += glow * (0.3 + d) * fog_light;
+	}
+	if (wet > 0.001) {
+		float pd = smoothstep(0.58, 0.72, noise(w * 0.025) * 0.7 + noise(w * 0.07) * 0.3);
+		c *= 1.0 - 0.12 * wet;
+		c = mix(c, c * 1.12 + fog_color * 0.06, pd * wet * 0.6);
+		vec3 refl = vec3(0.0);
+		for (int i = 0; i < 8; i++) {
+			if (i >= light_count) break;
+			vec2 dv = (uv - lights[i].xy - vec2(0.0, lights[i].z * 0.35)) * vec2(aspect * 3.0, 0.9);
+			float f = 1.0 - smoothstep(0.0, lights[i].z, length(dv));
+			refl += light_cols[i] * f * lights[i].w;
+		}
+		float shimmer = 0.75 + 0.25 * sin(w.y * 0.9 + TIME * 3.0);
+		c += refl * (0.25 + pd * 0.6) * wet * shimmer;
 	}
 	if (clouds > 0.5) {
 		float n = noise(w * 0.006 + vec2(TIME * 0.025, TIME * 0.01)) * 0.65 + noise(w * 0.013 - vec2(TIME * 0.015, 0.0)) * 0.35;

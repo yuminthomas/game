@@ -147,6 +147,10 @@ func _build() -> void:
 		pl.emissive = float(L[5]) if L.size() > 5 else 0.0
 		pl.position = Vector2(0, -h * 0.5)
 		add_child(pl)
+	if rule.get("aura", "") == "chronolith" and not Engine.is_editor_hint():
+		var au := ChronolithAura.new()
+		au.set_meta("prop_part", true)
+		add_child(au)
 	# 충돌
 	if rule.has("collider") and solid:
 		var body := StaticBody2D.new()
