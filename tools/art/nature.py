@@ -222,16 +222,8 @@ def flower(color, variant):
 
 
 def build():
-    count = 0
-    for ttype, fn in (("broadleaf", broadleaf), ("round", round_tree), ("conifer", conifer)):
-        for shape in range(4):
-            for size in ("s", "m", "l"):
-                for ci, col in enumerate(LEAF_COLORS[ttype]):
-                    save(fn(shape, size, col, shape * 7 + ci), f"nature/tree_{ttype}_{shape}_{size}_{ci}")
-                    count += 1
-    for v in range(4):
-        for ci, col in enumerate(["leaf", "leaf_yellow", "leaf_teal"]):
-            save(bush(v, col), f"nature/bush_{v}_{ci}"); count += 1
+    import trees
+    count = trees.build()      # 4단계: 나무·덤불은 trees.py
     for v in range(4):
         for moss in (0, 1):
             save(rock(v, moss), f"nature/rock_{v}_{moss}"); count += 1
