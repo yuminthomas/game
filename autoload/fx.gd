@@ -4,9 +4,16 @@ extends Node
 
 var layer: FxLayer
 var shake_strength := 0.0
+## 짧은 화면 충격(색수차·방사 블러). WorldLighting 이 후처리 셰이더에 넣는다
+var impact_chroma := 0.0
+var impact_radial := 0.0
+var impact_focus := Vector2(0.5, 0.5)
 
 func _physics_process(delta: float) -> void:
 	shake_strength = move_toward(shake_strength, 0.0, float(Data.bal("shake.decay", 12.0)) * delta)
+	var it := float(Data.raw.graphics.impact.time)
+	impact_chroma = move_toward(impact_chroma, 0.0, delta / it * 1.6)
+	impact_radial = move_toward(impact_radial, 0.0, delta / it * 0.6)
 
 func hitstop(kind: String) -> void:
 	Clock.hitstop(int(Data.bal("hitstop_frames." + kind, 3)))
@@ -15,6 +22,21 @@ func shake(kind_or_amount) -> void:
 	var a: float = float(kind_or_amount) if (kind_or_amount is float or kind_or_amount is int) else float(Data.bal("shake." + str(kind_or_amount), 2.0))
 	a *= float(Settings.get_value("gameplay", "shake", 1.0))
 	shake_strength = maxf(shake_strength, a)
+	var ic: Dictionary = Data.raw.graphics.impact
+	if a >= float(ic.shake_min): impact(a / 4.0)
+
+## 스킬·보스 순간 연출: 짧은 색수차 + 방사 블러 (설정 fx_chroma 로 끔). world_pos 를 주면 그곳을 중심으로
+func impact(strength := 1.0, world_pos = null) -> void:
+	if not Gfx.on("chroma"): return
+	var ic: Dictionary = Data.raw.graphics.impact
+	impact_chroma = maxf(impact_chroma, float(ic.chroma) * strength)
+	impact_radial = maxf(impact_radial, float(ic.radial) * strength)
+	impact_focus = Vector2(0.5, 0.5)
+	var vp := get_viewport()
+	if world_pos != null and vp and vp.get_camera_2d():
+		var cam := vp.get_camera_2d()
+		var vs := vp.get_visible_rect().size
+		impact_focus = ((world_pos as Vector2) - (cam.get_screen_center_position() - vs / 2)) / vs
 
 func number(pos: Vector2, value: float, kind := "normal") -> void:
 	if layer == null: return

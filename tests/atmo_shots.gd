@@ -55,6 +55,24 @@ func _run() -> void:
 			DayNight.set_phase("day"); weather("rain"); await frames(90); await shot(tag + "_rain")
 			DayNight.set_phase("night"); weather("clear"); await frames(90); await shot(tag + "_night_fireflies")
 			weather("clear")
+	# 물가: 걸을 수 있는 칸 중 발이 물에 잠기는 곳
+	Game.zones.start("awakening", "wake")
+	await frames(20)
+	var wd = Game.player.get_node_or_null("Wading")
+	if wd:
+		var z: GameZone = Game.world
+		var found := Vector2.ZERO
+		for y in range(30, 45):
+			for x in range(40, 60):
+				var p := Vector2(x * 16 + 4, y * 16 + 12)
+				if z.is_walkable(p) and wd.in_water(p): found = p; break
+			if found != Vector2.ZERO: break
+		if found != Vector2.ZERO:
+			Game.player.global_position = found
+			get_viewport().get_camera_2d().reset_smoothing()
+			DayNight.set_phase("day")
+			await frames(40)
+			await shot("awakening_water_day")
 	# UI
 	DayNight.set_phase("day")
 	Game.zones.start("laila", "")

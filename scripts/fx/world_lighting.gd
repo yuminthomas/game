@@ -16,6 +16,7 @@ var world_env: WorldEnvironment
 var _budget_t := 0.0
 var grade := [1.0, 1.0, 1.0, 1.0, 1.0]
 var shade: Sprite2D          # 숲 그늘 (곱하기)
+var mask_tex: ImageTexture   # 숲 마스크 (후처리: 빛줄기·나뭇잎 그림자)
 
 func _ready() -> void:
 	modulate_node = CanvasModulate.new()
@@ -47,6 +48,8 @@ func _on_zone(id: String) -> void:
 	post_mat.set_shader_parameter("saturation", float(grade[3]))
 	post_mat.set_shader_parameter("contrast", float(grade[4]))
 	_make_shade()
+	if Game.player and Game.player.get_node_or_null("Wading") == null:
+		var wd := Wading.new(); wd.name = "Wading"; Game.player.add_child(wd)
 	# 크로노포스 결정 무늬 4단계: 캐릭터 자체가 약한 광원
 	if player_light and is_instance_valid(player_light): player_light.queue_free()
 	if Game.player:
@@ -73,7 +76,8 @@ func _make_shade() -> void:
 	if shade and is_instance_valid(shade): shade.queue_free()
 	shade = null
 	var z = Game.world
-	if z == null or not (z is GameZone) or z.terrain.is_empty() or not Gfx.on("forest_shade"): return
+	post_mat.set_shader_parameter("has_mask", 0.0)
+	if z == null or not (z is GameZone) or z.terrain.is_empty(): return
 	var sz: Vector2i = z.size
 	var cfg: Dictionary = Data.raw.graphics.forest_shade
 	var pad := 4
@@ -89,8 +93,14 @@ func _make_shade() -> void:
 	var b := int(cfg.blur)
 	img.resize(maxi(4, img.get_width() / 2), maxi(4, img.get_height() / 2), Image.INTERPOLATE_BILINEAR)
 	for i in b: img.resize(img.get_width(), img.get_height(), Image.INTERPOLATE_BILINEAR)
+	mask_tex = ImageTexture.create_from_image(img)
+	post_mat.set_shader_parameter("forest_mask", mask_tex)
+	post_mat.set_shader_parameter("mask_origin", Vector2(-pad * 16, -pad * 16))
+	post_mat.set_shader_parameter("mask_size", Vector2((sz.x + pad * 2) * 16, (sz.y + pad * 2) * 16))
+	post_mat.set_shader_parameter("has_mask", 1.0)
+	if not Gfx.on("forest_shade"): return
 	shade = Sprite2D.new()
-	shade.texture = ImageTexture.create_from_image(img)
+	shade.texture = mask_tex
 	shade.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	shade.centered = false
 	shade.scale = Vector2(32, 32)
@@ -187,6 +197,7 @@ func _process(delta: float) -> void:
 		post_mat.set_shader_parameter("cam_origin", center - vs / 2)
 		post_mat.set_shader_parameter("view_size", vs)
 		post_mat.set_shader_parameter("clouds", 0.0 if night else 1.0)
+		_air(center - vs / 2, vs, s)
 	if player_light and is_instance_valid(player_light):
 		player_light.energy = 0.45 if Game.data.crystal_stage() >= 4 else 0.0
 	_budget_t -= delta
@@ -204,3 +215,63 @@ func _light_budget() -> void:
 	ls.sort_custom(func(a, b): return a.global_position.distance_squared_to(c) < b.global_position.distance_squared_to(c))
 	for i in ls.size():
 		ls[i].enabled = i < n
+
+## 시간대 사이를 부드럽게: 지금 시각의 [이전 단계, 다음 단계, 비율]
+func _phase_blend() -> Array:
+	var c: Dictionary = DayNight.cfg
+	var dawn := float(c.dawn); var day := float(c.day); var sunset := float(c.sunset)
+	var t := DayNight.time
+	var marks := [[0.0, "night"], [dawn * 0.5, "dawn"], [dawn + 60.0, "day"], [dawn + day - 30.0, "day"], [dawn + day + sunset * 0.4, "sunset"], [dawn + day + sunset + 40.0, "night"], [DayNight.cycle, "night"]]
+	for i in marks.size() - 1:
+		if t >= marks[i][0] and t <= marks[i + 1][0]:
+			return [marks[i][1], marks[i + 1][1], (t - marks[i][0]) / maxf(1.0, marks[i + 1][0] - marks[i][0])]
+	return ["night", "night", 0.0]
+
+func _pv(table: Dictionary, pb: Array):
+	var a = table.get(pb[0], 0.0)
+	var b = table.get(pb[1], 0.0)
+	if a is Array: return Vector3(a[0], a[1], a[2]).lerp(Vector3(b[0], b[1], b[2]), pb[2])
+	return lerpf(float(a), float(b), pb[2])
+
+## 공기: 안개·빛줄기·나뭇잎 그림자·아지랑이·틸트시프트·색수차를 후처리에 넣는다
+var weather_fog := 0.0        # 날씨가 더하는 안개 (Weather 가 정한다)
+var weather_sun := 1.0        # 흐림·비에서 햇빛·빛줄기를 줄이는 배율
+func _air(origin: Vector2, vs: Vector2, s: Array) -> void:
+	var air: Dictionary = Data.raw.graphics.air
+	var pb := _phase_blend()
+	var zfog := float(Data.raw.zones.zones.get(Game.zones.current_id if Game.zones else "", {}).get("fog", 1.0))
+	var f: float = (float(_pv(air.fog, pb)) * zfog + weather_fog) if Gfx.on("fog") else 0.0
+	post_mat.set_shader_parameter("fog", f)
+	post_mat.set_shader_parameter("fog_color", _pv(air.fog_color, pb))
+	post_mat.set_shader_parameter("fog_light", float(air.fog_light))
+	if f > 0.001:
+		var cnt := 0
+		var lp := PackedVector4Array()
+		var lc := PackedVector3Array()
+		var rr := float(air.light_fog_radius)
+		for gl in get_tree().get_nodes_in_group("dyn_light"):
+			if cnt >= 8: break
+			if not (gl is GlowLight) or not gl.enabled or gl.energy < 0.05: continue
+			var uv: Vector2 = (gl.global_position - origin) / vs
+			if uv.x < -0.3 or uv.x > 1.3 or uv.y < -0.3 or uv.y > 1.3: continue
+			lp.append(Vector4(uv.x, uv.y, gl.radius * rr / vs.y, minf(gl.energy, 1.5) * 0.5))
+			lc.append(Vector3(gl.color.r, gl.color.g, gl.color.b))
+			cnt += 1
+		for i in range(cnt, 8):
+			lp.append(Vector4.ZERO); lc.append(Vector3.ZERO)
+		post_mat.set_shader_parameter("light_count", cnt)
+		post_mat.set_shader_parameter("lights", lp)
+		post_mat.set_shader_parameter("light_cols", lc)
+	var sd := DayNight.shadow_dir()
+	post_mat.set_shader_parameter("rays", float(_pv(air.rays, pb)) * weather_sun if Gfx.on("god_rays") else 0.0)
+	post_mat.set_shader_parameter("ray_color", _pv(air.ray_color, pb))
+	post_mat.set_shader_parameter("ray_dir", Vector2(sd.x, 1.0))
+	post_mat.set_shader_parameter("dapple", float(_pv(air.dapple, pb)) * weather_sun if Gfx.on("leaf_shadows") else 0.0)
+	var hz: float = float(air.haze.day) * Gfx.screen_scale() * weather_sun if (Gfx.on("heat_haze") and DayNight.phase == "day") else 0.0
+	post_mat.set_shader_parameter("haze", hz)
+	post_mat.set_shader_parameter("tilt", Gfx.num("tilt_shift") * float(Settings.get_value("graphics", "tilt_strength", 1.0)))
+	post_mat.set_shader_parameter("tilt_band", float(air.tilt_band))
+	post_mat.set_shader_parameter("vignette", float(air.vignette) if Gfx.on("vignette") else 0.0)
+	post_mat.set_shader_parameter("chroma", Fx.impact_chroma)
+	post_mat.set_shader_parameter("radial", Fx.impact_radial)
+	post_mat.set_shader_parameter("focus", Fx.impact_focus)

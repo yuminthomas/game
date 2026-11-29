@@ -1,16 +1,51 @@
-// 화면 후처리: 구역 색보정(색 곱·채도·대비), 구름 그림자(월드 고정), 비네팅.
-// 블룸은 WorldEnvironment 글로우가 맡는다. HDR 2D 에서는 화면이 선형 색이라 보정 전 sRGB 로 바꿨다가 되돌린다.
+// 화면 후처리 한 번에: 아지랑이(일렁임) → 색수차·방사 블러 → 틸트시프트 → 안개(광원 근처만 밝게) → 빛줄기 →
+// 나뭇잎 그림자 얼룩 → 구름 그림자 → 구역 색보정 → LUT → 비네팅.
+// 효과마다 세기 uniform 이 0 이면 건너뛴다 (품질·설정은 WorldLighting 이 Gfx 로 정한다).
+// HDR 2D 에서는 화면이 선형 색이라 보정 전에 sRGB 로 바꿨다가 되돌린다.
 shader_type canvas_item;
-uniform sampler2D screen_tex : hint_screen_texture, filter_nearest;
+uniform sampler2D screen_tex : hint_screen_texture, filter_linear;
+uniform float linear_in = 0.0;
+uniform vec2 cam_origin = vec2(0.0);   // 화면 왼쪽 위의 월드 좌표
+uniform vec2 view_size = vec2(640.0, 360.0);
+// 색보정
 uniform vec3 tint = vec3(1.0);
 uniform float saturation = 1.0;
 uniform float contrast = 1.0;
-uniform float vignette = 0.35;
-uniform float linear_in = 0.0;
+uniform float vignette = 0.2;
 uniform float clouds = 1.0;
 uniform float cloud_strength = 0.12;
-uniform vec2 cam_origin = vec2(0.0);   // 화면 왼쪽 위의 월드 좌표
-uniform vec2 view_size = vec2(640.0, 360.0);
+// 숲 마스크 (흰 곳 = 숲). 월드 → 마스크 UV
+uniform sampler2D forest_mask : filter_linear, repeat_disable;
+uniform vec2 mask_origin = vec2(0.0);
+uniform vec2 mask_size = vec2(1.0);
+uniform float has_mask = 0.0;
+// 안개
+uniform float fog = 0.0;
+uniform vec3 fog_color = vec3(0.8, 0.85, 0.95);
+uniform int light_count = 0;
+uniform vec4 lights[8];        // xy 화면 UV, z 반지름(화면 높이 비율), w 세기
+uniform vec3 light_cols[8];
+uniform float fog_light = 0.6;
+// 빛줄기·나뭇잎 그림자
+uniform float rays = 0.0;
+uniform vec3 ray_color = vec3(1.0, 0.95, 0.75);
+uniform vec2 ray_dir = vec2(0.45, 1.0);
+uniform float dapple = 0.0;
+uniform float wind = 1.0;
+// 틸트시프트
+uniform float tilt = 0.0;
+uniform float tilt_band = 0.28;
+// 아지랑이
+uniform float haze = 0.0;
+// 색수차·방사 블러 (스킬·보스 순간)
+uniform float chroma = 0.0;
+uniform float radial = 0.0;
+uniform vec2 focus = vec2(0.5);
+// LUT (32×32×32 를 가로로 펼친 1024×32)
+uniform sampler2D lut_a : filter_linear;
+uniform sampler2D lut_b : filter_linear;
+uniform float lut_mix = 0.0;
+uniform float lut_amount = 0.0;
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float noise(vec2 p) {
@@ -18,12 +53,89 @@ float noise(vec2 p) {
 	vec2 u = f * f * (3.0 - 2.0 * f);
 	return mix(mix(hash(i), hash(i + vec2(1, 0)), u.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), u.x), u.y);
 }
+vec3 to_s(vec3 c) { return linear_in > 0.5 ? pow(max(c, vec3(0.0)), vec3(1.0 / 2.2)) : c; }
+vec3 to_l(vec3 c) { return linear_in > 0.5 ? pow(max(c, vec3(0.0)), vec3(2.2)) : c; }
+
+vec3 lut(sampler2D t, vec3 c) {
+	c = clamp(c, 0.0, 1.0);
+	float b = c.b * 31.0;
+	float b0 = floor(b); float b1 = min(b0 + 1.0, 31.0);
+	vec2 uv0 = vec2((b0 * 32.0 + c.r * 31.0 + 0.5) / 1024.0, (c.g * 31.0 + 0.5) / 32.0);
+	vec2 uv1 = vec2((b1 * 32.0 + c.r * 31.0 + 0.5) / 1024.0, (c.g * 31.0 + 0.5) / 32.0);
+	return mix(texture(t, uv0).rgb, texture(t, uv1).rgb, b - b0);
+}
 
 void fragment() {
-	vec3 c = texture(screen_tex, SCREEN_UV).rgb;
-	if (linear_in > 0.5) c = pow(max(c, vec3(0.0)), vec3(1.0 / 2.2));
+	vec2 uv = SCREEN_UV;
+	vec2 w = cam_origin + uv * view_size;
+	float aspect = view_size.x / view_size.y;
+	if (haze > 0.0) {
+		float n = noise(vec2(w.x * 0.08, w.y * 0.2 - TIME * 2.2));
+		uv.x += (n - 0.5) * haze / view_size.x;
+	}
+	vec3 c;
+	if (chroma > 0.001 || radial > 0.001) {
+		vec2 d = uv - focus;
+		vec2 off = d * chroma * 0.02;
+		c = vec3(texture(screen_tex, uv + off).r, texture(screen_tex, uv).g, texture(screen_tex, uv - off).b);
+		if (radial > 0.001) {
+			vec3 acc = c;
+			for (int i = 1; i <= 6; i++) acc += texture(screen_tex, uv - d * radial * 0.03 * float(i)).rgb;
+			c = acc / 7.0;
+		}
+	} else {
+		c = texture(screen_tex, uv).rgb;
+	}
+	if (tilt > 0.001) {
+		float e = max(0.0, abs(uv.y - 0.5) * 2.0 - (1.0 - tilt_band * 2.0)) / (tilt_band * 2.0);
+		if (e > 0.0) {
+			float r = e * tilt * 3.0 / view_size.y;
+			vec3 acc = c;
+			for (int i = 0; i < 8; i++) {
+				float a = float(i) * 0.785398;
+				acc += texture(screen_tex, uv + vec2(cos(a) / aspect, sin(a)) * r).rgb;
+			}
+			c = acc / 9.0;
+		}
+	}
+	c = to_s(c);
+	float m = 0.0;
+	if (has_mask > 0.5) m = texture(forest_mask, (w - mask_origin) / mask_size).r;
+	// 나뭇잎 그림자 얼룩: 숲 가장자리·숲 속 바닥에 흔들리는 빛 얼룩
+	if (dapple > 0.001 && m > 0.05) {
+		vec2 q = w * 0.045 + vec2(sin(TIME * 0.6) * 0.4, cos(TIME * 0.45) * 0.3) * wind;
+		float n = noise(q) * 0.6 + noise(q * 2.3 + vec2(TIME * 0.15 * wind, 0.0)) * 0.4;
+		float spot = smoothstep(0.62, 0.78, n);
+		float k = smoothstep(0.05, 0.6, m) * dapple;
+		c *= 1.0 - k * 0.22;
+		c += ray_color * spot * k * 0.32;
+	}
+	// 빛줄기: 숲 가장자리에서 비스듬히 내려오는 띠, 바람에 살짝 흔들림
+	if (rays > 0.001 && m > 0.03) {
+		vec2 dir = normalize(ray_dir);
+		vec2 perp = vec2(dir.y, -dir.x);
+		float s = dot(w, perp) * 0.035 + sin(TIME * 0.4 + dot(w, dir) * 0.004) * 0.25 * wind;
+		float band = noise(vec2(s, TIME * 0.05)) * 0.7 + noise(vec2(s * 2.7, 3.0 + TIME * 0.08)) * 0.3;
+		band = smoothstep(0.55, 0.85, band);
+		float fade = noise(vec2(dot(w, dir) * 0.01, s * 0.2));
+		float k = smoothstep(0.03, 0.35, m) * (1.0 - smoothstep(0.75, 1.0, m) * 0.6);
+		c += ray_color * band * fade * k * rays * 0.35;
+	}
+	// 안개: 월드에 고정된 옅은 안개, 광원 근처는 안개가 빛을 머금어 밝아진다
+	if (fog > 0.001) {
+		float n = noise(w * 0.012 + vec2(TIME * 0.02, TIME * 0.006)) * 0.6 + noise(w * 0.03 - vec2(TIME * 0.035, 0.0)) * 0.4;
+		float d = fog * (0.55 + 0.45 * n);
+		vec3 glow = vec3(0.0);
+		for (int i = 0; i < 8; i++) {
+			if (i >= light_count) break;
+			vec2 dv = (uv - lights[i].xy) * vec2(aspect, 1.0);
+			float f = 1.0 - smoothstep(0.0, lights[i].z, length(dv));
+			glow += light_cols[i] * f * f * lights[i].w;
+		}
+		c = mix(c, fog_color, clamp(d, 0.0, 0.85));
+		c += glow * (0.3 + d) * fog_light;
+	}
 	if (clouds > 0.5) {
-		vec2 w = cam_origin + SCREEN_UV * view_size;
 		float n = noise(w * 0.006 + vec2(TIME * 0.025, TIME * 0.01)) * 0.65 + noise(w * 0.013 - vec2(TIME * 0.015, 0.0)) * 0.35;
 		c *= 1.0 - smoothstep(0.55, 0.75, n) * cloud_strength;
 	}
@@ -31,8 +143,12 @@ void fragment() {
 	float l = dot(c, vec3(0.299, 0.587, 0.114));
 	c = mix(vec3(l), c, saturation);
 	c = (c - 0.5) * contrast + 0.5;
-	vec2 d = SCREEN_UV - 0.5;
-	c *= 1.0 - smoothstep(0.35, 0.85, length(d * vec2(1.0, 0.8))) * vignette;
-	if (linear_in > 0.5) c = pow(max(c, vec3(0.0)), vec3(2.2));
-	COLOR = vec4(c, 1.0);
+	if (lut_amount > 0.001) {
+		vec3 hdr_extra = max(c - 1.0, vec3(0.0));   // 1.0 넘는 빛은 LUT 뒤에 다시 더해 블룸이 살게
+		vec3 g = mix(lut(lut_a, c), lut(lut_b, c), lut_mix);
+		c = mix(c, g, lut_amount) + hdr_extra;
+	}
+	vec2 dd = SCREEN_UV - 0.5;
+	c *= 1.0 - smoothstep(0.4, 0.95, length(dd * vec2(1.0, 0.85))) * vignette;
+	COLOR = vec4(to_l(c), 1.0);
 }
