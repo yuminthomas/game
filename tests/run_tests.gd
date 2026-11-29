@@ -207,7 +207,7 @@ func _run() -> void:
 	var dodged := [false]
 	pl.parried.connect(func(): parried[0] = true)
 	pl.just_dodged.connect(func(): dodged[0] = true)
-	for i in 600:
+	for i in 1500:
 		await get_tree().physics_frame
 		if pl.state == Player.S.HIT: pl.set_state(Player.S.IDLE)
 		var eta := brute.threat_eta(pl)
