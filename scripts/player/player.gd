@@ -18,6 +18,7 @@ var aim_dir := Vector2.DOWN
 var move_input := Vector2.ZERO
 var spawn_point := Vector2.ZERO
 var cutscene_lock := false
+var pending_cast := {}          # PC '누르면 범위 표시, 떼면 시전' 중인 스킬
 
 # 대시
 var dash_charges := 2.0
@@ -178,7 +179,7 @@ func _physics_process(delta: float) -> void:
 		velocity = Vector2.ZERO
 		InputManager.clear_buffer()
 		return
-	move_input = InputManager.move_vector()
+	move_input = Controls.movement(self)
 	if hit_stun > 0:
 		hit_stun -= dt
 		velocity = velocity.move_toward(Vector2.ZERO, 900 * dt)
@@ -245,10 +246,21 @@ func _handle_global_inputs() -> void:
 				recast.erase(sid)
 				cb.call()
 				continue
+			if Controls.wants_release_cast(sid):
+				InputManager.consume(slot)
+				pending_cast = {"slot": slot, "id": sid}
+				continue
 			var err := SkillExecutor.try_start(self, sid, slot)
 			InputManager.consume(slot)
 			if err != "": Fx.text(global_position + Vector2(0, -32), err, Color(1, 0.6, 0.6))
 			break
+	if not pending_cast.is_empty():
+		if not InputManager.held(pending_cast.slot):
+			var pc := pending_cast
+			pending_cast = {}
+			if _can_start_skill():
+				var err2 := SkillExecutor.try_start(self, pc.id, pc.slot)
+				if err2 != "": Fx.text(global_position + Vector2(0, -32), err2, Color(1, 0.6, 0.6))
 	if InputManager.buffered("dash") and _can_dash():
 		InputManager.consume("dash")
 		start_dash()
@@ -301,7 +313,10 @@ func _update_free(dt: float) -> void:
 	var target := mv * current_move_speed()
 	var acc := float(ctl("move_accel")) if mv != Vector2.ZERO else float(ctl("move_decel"))
 	velocity = velocity.move_toward(target, acc * dt)
-	if mv != Vector2.ZERO:
+	if Controls.face_cursor():
+		facing = _snap8(intended_aim())
+		aim_dir = facing
+	elif mv != Vector2.ZERO:
 		facing = _snap8(mv)
 		aim_dir = facing
 		if state != S.MOVE: set_state(S.MOVE)
@@ -314,8 +329,15 @@ static func _snap8(v: Vector2) -> Vector2:
 	return Vector2.from_angle(round(v.angle() / (PI / 4)) * (PI / 4))
 
 # ---------- 대시 ----------
+## 겨눌 방향: PC 는 커서, 모바일은 가까운 적 → 조이스틱 → 바라보는 쪽 (Controls)
+func intended_aim() -> Vector2:
+	return Controls.intended_aim(self, move_input if move_input != Vector2.ZERO else facing)
+
 func start_dash(dir := Vector2.ZERO, speed := 0.0) -> void:
-	if dir == Vector2.ZERO: dir = move_input if move_input != Vector2.ZERO else facing
+	Controls.clear_path()      # 대시는 클릭 이동을 언제든 끊는다
+	if dir == Vector2.ZERO:
+		if Controls.mode == "pc": dir = intended_aim()       # PC: 커서 방향으로
+		else: dir = move_input if move_input != Vector2.ZERO else facing
 	dash_charges -= 1.0
 	dash_dir = dir.normalized()
 	dash_speed_override = speed
@@ -403,7 +425,7 @@ func start_parry() -> void:
 		"backstep_shot":
 			attacks.backstep_shot(); return
 		"blink":
-			var dir := move_input if move_input != Vector2.ZERO else -facing
+			var dir := intended_aim() if Controls.mode == "pc" else (move_input if move_input != Vector2.ZERO else -facing)
 			blink(dir, 2.5 * 16)
 			return
 	set_state(S.PARRY)

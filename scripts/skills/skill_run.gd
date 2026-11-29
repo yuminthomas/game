@@ -131,13 +131,18 @@ func update(dt: float) -> void:
 
 func _aimed_dir() -> Vector2:
 	var d: Vector2 = actor.aim_dir
-	if actor is Player and player.move_input != Vector2.ZERO: d = player.move_input
+	if actor is Player:
+		d = player.intended_aim()
+		if Controls.aim_dir_override != null: return d.normalized()   # 직접 조준했으면 보정하지 않음
 	if Settings.get_value("gameplay", "aim_assist", true):
-		var tg := Combat.aim_target(pos(), d, 30, 120)
+		var tg := Combat.aim_target(pos(), d, Controls.aim_assist_angle(), Controls.aim_assist_range(120))
 		if tg: d = (tg.global_position - pos()).normalized()
 	return d.normalized()
 
 func _target_point(dist_tiles: float) -> Vector2:
+	if actor is Player:
+		var ap = Controls.aim_point(player, (dist_tiles + 2) * tile())
+		if ap != null: return ap
 	var tg := Combat.aim_target(pos(), dir(), 35, (dist_tiles + 2) * tile())
 	if tg: return tg.global_position
 	return pos() + dir() * dist_tiles * tile()
@@ -748,7 +753,8 @@ func _start_shield() -> void:
 func _start_blink() -> void:
 	dur = 0.12
 	hit_done = true
-	var d: Vector2 = player.move_input if actor is Player and player.move_input != Vector2.ZERO else dir()
+	var d: Vector2 = dir()
+	if actor is Player and Controls.mode != "pc" and player.move_input != Vector2.ZERO: d = player.move_input
 	if actor is Player: player.blink(d, float(p.distance) * tile())
 
 # ---------- 크로노 스킬 ----------

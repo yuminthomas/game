@@ -9,6 +9,9 @@ var cur_bgm := ""
 var cur_amb := ""
 var _use_a := true
 var _combat := 0.0
+## 브라우저는 첫 터치·클릭 전에는 소리를 낼 수 없다. 그 전에 요청된 구역 소리는 기억했다가 튼다.
+var unlocked := not OS.has_feature("web")
+var _pending := []
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -35,7 +38,18 @@ func vol(kind: String) -> float:
 	var v := float(Settings.get_value("sound", kind, 0.7))
 	return linear_to_db(maxf(0.0001, master * v))
 
+func unlock() -> void:
+	if unlocked: return
+	unlocked = true
+	if not _pending.is_empty():
+		var p: Array = _pending
+		_pending = []
+		play_zone(p[0], p[1])
+
 func play_zone(bgm: String, ambience: String) -> void:
+	if not unlocked:
+		_pending = [bgm, ambience]
+		return
 	if bgm != cur_bgm:
 		cur_bgm = bgm
 		var from := bgm_a if _use_a else bgm_b

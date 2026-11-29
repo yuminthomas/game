@@ -62,6 +62,7 @@ func _run() -> void:
 
 	print("== 게임 실행")
 	Game.data.flags["prologue_done"] = true
+	Controls._set_mode("mobile", false)   # 머리 없는 실행엔 커서가 없으므로 '가까운 적 자동 조준' 으로 전투 시험
 	main = load("res://scenes/main.tscn").instantiate()
 	get_tree().root.add_child(main)
 	await frames(10)
@@ -70,6 +71,20 @@ func _run() -> void:
 	check(Game.world is GameZone and Game.world.entities.get_child_count() > 100, "구역 오브젝트 배치 (%d)" % Game.world.entities.get_child_count())
 	var portal: Portal = Game.world.find_portal("east")
 	check(portal != null, "빛의 통로 있음")
+	print("== 클릭 이동·길찾기")
+	await frames(6)
+	var start_pos: Vector2 = Game.player.global_position
+	var goal: Vector2 = start_pos + Vector2(14 * 16, 4 * 16)   # 쓰러진 나무 너머
+	Controls.move_to(goal, false)
+	check(not Controls.path.is_empty(), "경로 찾음 (%d 지점)" % Controls.path.size())
+	for i in 400:
+		await get_tree().physics_frame
+		if Game.player.global_position.distance_to(goal) < 6: break
+	check(Game.player.global_position.distance_to(goal) < 8, "클릭한 곳까지 이동 (남은 거리 %.1f)" % Game.player.global_position.distance_to(goal))
+	var blocked_goal := Vector2(2, 2) * 16        # 숲 안쪽 (못 가는 곳) → 가장 가까운 열린 곳
+	Controls.move_to(blocked_goal, false)
+	check(Controls.path.is_empty() or Game.world.is_walkable(Controls.path[Controls.path.size() - 1]), "막힌 곳 클릭 시 갈 수 있는 곳까지만")
+	Controls.clear_path()
 	await Game.zones.travel("wind_meadow", "west")
 	await frames(5)
 	check(Game.zones.current_id == "wind_meadow", "포탈로 바람 초원 이동")
@@ -82,6 +97,22 @@ func _run() -> void:
 	chest.interact(Game.player)
 	await frames(2)
 	check(chest.opened() and get_tree().get_nodes_in_group("loot").any(func(l): return l.book_key != ""), "스킬서 상자 열림")
+	print("== 몬스터 우클릭 → 다가가 공격")
+	var near_slime: Enemy = null
+	for e in Game.enemies():
+		if e.kind == "dew_slime" and (near_slime == null or e.global_position.distance_to(Game.player.global_position) < near_slime.global_position.distance_to(Game.player.global_position)): near_slime = e
+	Game.god_mode = true
+	Game.data.equipment.weapon = Items.make_weapon("sword_old_meridian"); Game.data.changed.emit("equipment")
+	Game.player.global_position = near_slime.global_position + Vector2(-90, 0)
+	await frames(3)
+	var hp0: float = near_slime.hp
+	Controls.target_enemy = near_slime
+	for i in 400:
+		await get_tree().physics_frame
+		if near_slime.dead or near_slime.hp < hp0: break
+	check(near_slime.dead or near_slime.hp < hp0, "목표 몬스터에게 다가가 기본 공격")
+	Controls.clear_path()
+	Game.god_mode = false
 	await Game.zones.travel("laila", "south")
 	await frames(5)
 	check(Game.zones.current_id == "laila" and Game.enemies().is_empty(), "라일라 마을 (안전 구역)")

@@ -88,11 +88,10 @@ func backstep_shot() -> void:
 	p.invuln_time = maxf(p.invuln_time, 0.1)
 
 func _aim() -> void:
-	var dir := p.move_input if p.move_input != Vector2.ZERO else p.facing
-	p.aim_dir = dir.normalized()
+	p.aim_dir = p.intended_aim().normalized()
 	if Settings.get_value("gameplay", "aim_assist", true):
-		var rng := maxf(float(Data.bal("control.aim_assist_range")), float(cd().range) * tile() + 16)
-		var tgt := Combat.aim_target(p.global_position, p.aim_dir, float(Data.bal("control.aim_assist_angle")), rng)
+		var rng := Controls.aim_assist_range(maxf(float(Data.bal("control.aim_assist_range")), float(cd().range) * tile() + 16))
+		var tgt := Combat.aim_target(p.global_position, p.aim_dir, Controls.aim_assist_angle(), rng)
 		if tgt: p.aim_dir = (tgt.global_position - p.global_position).normalized()
 	p.facing = Player._snap8(p.aim_dir)
 
@@ -333,7 +332,9 @@ func update_charge(dt: float) -> void:
 	var need := float(Data.bal("control.charge_time"))
 	var mv := p.move_input * p.current_move_speed() * 0.35
 	p.velocity = p.velocity.move_toward(mv, 900 * dt)
-	if p.move_input != Vector2.ZERO:
+	if Controls.mode == "pc":
+		p.aim_dir = p.intended_aim(); p.facing = Player._snap8(p.aim_dir)
+	elif p.move_input != Vector2.ZERO:
 		p.facing = Player._snap8(p.move_input); p.aim_dir = p.facing
 	p.look.weapon_angle_override = p.aim_dir.angle() + PI * 0.75
 	var glow_col := Color(0.75, 0.95, 1.0) if ut() != "charge_guard" else Color(1, 0.6, 0.2)
