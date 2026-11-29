@@ -234,5 +234,10 @@
   "chroma": 1.6,
   "radial": 0.6,
   "time": 0.28
+ },
+ "lut": {
+  "amount": 1.0,
+  "weather_fade": 6.0,
+  "_comment": "(decided) LUT 세기, 날씨가 바뀔 때 LUT 가 넘어가는 시간(초). 스타일은 zones.json 의 lut_style (없으면 default)"
  }
 }

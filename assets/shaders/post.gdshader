@@ -41,10 +41,14 @@ uniform float haze = 0.0;
 uniform float chroma = 0.0;
 uniform float radial = 0.0;
 uniform vec2 focus = vec2(0.5);
-// LUT (32×32×32 를 가로로 펼친 1024×32)
-uniform sampler2D lut_a : filter_linear;
-uniform sampler2D lut_b : filter_linear;
-uniform float lut_mix = 0.0;
+// LUT (32×32×32 를 가로로 펼친 1024×32). a·b = 이전 날씨의 시간대 A·B, c·d = 지금 날씨의 시간대 A·B
+uniform sampler2D lut_a : filter_linear, repeat_disable;
+uniform sampler2D lut_b : filter_linear, repeat_disable;
+uniform sampler2D lut_c : filter_linear, repeat_disable;
+uniform sampler2D lut_d : filter_linear, repeat_disable;
+uniform float lut_t = 0.0;      // 시간대 A → B
+uniform float lut_w = 1.0;      // 이전 날씨 → 지금 날씨
+uniform float lut_single = 0.0; // 낮음: 지금 LUT 하나만
 uniform float lut_amount = 0.0;
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -145,7 +149,12 @@ void fragment() {
 	c = (c - 0.5) * contrast + 0.5;
 	if (lut_amount > 0.001) {
 		vec3 hdr_extra = max(c - 1.0, vec3(0.0));   // 1.0 넘는 빛은 LUT 뒤에 다시 더해 블룸이 살게
-		vec3 g = mix(lut(lut_a, c), lut(lut_b, c), lut_mix);
+		vec3 g;
+		if (lut_single > 0.5) g = lut(lut_c, c);
+		else {
+			vec3 cur = mix(lut(lut_c, c), lut(lut_d, c), lut_t);
+			g = lut_w < 0.999 ? mix(mix(lut(lut_a, c), lut(lut_b, c), lut_t), cur, lut_w) : cur;
+		}
 		c = mix(c, g, lut_amount) + hdr_extra;
 	}
 	vec2 dd = SCREEN_UV - 0.5;

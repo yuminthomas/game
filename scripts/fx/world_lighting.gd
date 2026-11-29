@@ -235,6 +235,38 @@ func _pv(table: Dictionary, pb: Array):
 
 ## 공기: 안개·빛줄기·나뭇잎 그림자·아지랑이·틸트시프트·색수차를 후처리에 넣는다
 var weather_fog := 0.0        # 날씨가 더하는 안개 (Weather 가 정한다)
+var weather_name := "clear"   # 지금 날씨 (LUT)
+var weather_prev := "clear"
+var weather_t := 1.0          # 이전 → 지금 날씨 LUT 비율
+var _lut_cache := {}
+func lut_tex(style: String, phase: String, w: String) -> Texture2D:
+	var k := "%s_%s_%s" % [style, phase, w]
+	if not _lut_cache.has(k):
+		var path := "res://assets/luts/%s.png" % k
+		_lut_cache[k] = load(path) if ResourceLoader.exists(path) else load("res://assets/luts/default_day_clear.png")
+	return _lut_cache[k]
+
+func _lut(pb: Array, delta: float) -> void:
+	if not Gfx.on("lut"):
+		post_mat.set_shader_parameter("lut_amount", 0.0); return
+	weather_t = move_toward(weather_t, 1.0, delta / float(Data.raw.graphics.lut.weather_fade))
+	var style: String = Data.raw.zones.zones.get(Game.zones.current_id if Game.zones else "", {}).get("lut_style", "default")
+	var pa: String = pb[0]; var pbn: String = pb[1]
+	post_mat.set_shader_parameter("lut_amount", float(Data.raw.graphics.lut.amount))
+	post_mat.set_shader_parameter("lut_c", lut_tex(style, pa, weather_name))
+	post_mat.set_shader_parameter("lut_d", lut_tex(style, pbn, weather_name))
+	post_mat.set_shader_parameter("lut_a", lut_tex(style, pa, weather_prev))
+	post_mat.set_shader_parameter("lut_b", lut_tex(style, pbn, weather_prev))
+	post_mat.set_shader_parameter("lut_t", float(pb[2]))
+	post_mat.set_shader_parameter("lut_w", weather_t)
+	post_mat.set_shader_parameter("lut_single", 1.0 if Gfx.quality == "low" else 0.0)
+
+## 날씨가 바뀔 때 LUT 를 천천히 넘긴다
+func set_weather_lut(w: String) -> void:
+	if w == weather_name: return
+	weather_prev = weather_name
+	weather_name = w
+	weather_t = 0.0
 var weather_sun := 1.0        # 흐림·비에서 햇빛·빛줄기를 줄이는 배율
 func _air(origin: Vector2, vs: Vector2, s: Array) -> void:
 	var air: Dictionary = Data.raw.graphics.air
@@ -275,3 +307,4 @@ func _air(origin: Vector2, vs: Vector2, s: Array) -> void:
 	post_mat.set_shader_parameter("chroma", Fx.impact_chroma)
 	post_mat.set_shader_parameter("radial", Fx.impact_radial)
 	post_mat.set_shader_parameter("focus", Fx.impact_focus)
+	_lut(pb, get_process_delta_time())
