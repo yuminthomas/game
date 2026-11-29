@@ -324,6 +324,17 @@ func _village_paths() -> void:
 		if not path.is_empty() and path[path.size() - 1].distance_to(to) < 20: door_ok += 1
 		else: print("   문 앞 길 없음: ", p.kind, " ", p.global_position / 16)
 	check(doors >= 15 and door_ok == doors, "건물 %d채 (15채 이상), 문 앞까지 모두 길 있음 (%d/%d)" % [doors, door_ok, doors])
+	# 건물 뒤로 가면 지붕만 반투명
+	var inn: Prop = null
+	for p in z.find_children("*", "Prop", true, false):
+		if p.kind == "bld_inn": inn = p
+	Game.player.global_position = inn.global_position + Vector2(0, -34)
+	for i in 40: await frames(1)
+	var roof_a := 1.0
+	for ps in inn.parts:
+		if ps.get_meta("anim") == "roof": roof_a = ps.modulate.a
+	check(roof_a < 0.7 and inn.sprite.modulate.a > 0.99, "건물 뒤: 지붕만 반투명 (지붕 %.2f, 벽 %.2f)" % [roof_a, inn.sprite.modulate.a])
+	Game.player.global_position = plaza
 	# 실제로 걸어가기 (우클릭 이동)
 	for k in ["남쪽 포탈", "서쪽 출구", "북쪽 밭 끝", "동쪽 끝"]:
 		Game.player.global_position = plaza
