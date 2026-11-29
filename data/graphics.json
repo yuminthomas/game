@@ -28,7 +28,7 @@
    "forest_shade": false
   },
   "mid": {
-   "render": "smooth",
+   "render": "pixel",
    "hdr": true,
    "glow": true,
    "lights": 10,
@@ -40,7 +40,7 @@
    "fog": true,
    "god_rays": true,
    "leaf_shadows": true,
-   "tilt_shift": 0.45,
+   "tilt_shift": 0.0,
    "lut": true,
    "vignette": true,
    "rim": true,
@@ -80,7 +80,7 @@
    "forest_shade": true
   }
  },
- "_presets": "render: pixel = 640×360 화면을 그대로 정수배 확대(가장 가벼움), smooth = 화면 해상도로 그리고 후처리도 화면 해상도(canvas_items). light_layers: 광원 겹 수",
+ "_presets": "render: pixel = 640×360 화면을 그대로 정수배 확대(가볍다, 낮음·중간), smooth = 화면 해상도로 그리고 후처리도 화면 해상도(canvas_items, 높음). 화면 배율이 smooth_max_scale 를 넘으면(4K 등) smooth 도 pixel 로 바꾼다(설정 fx_render 로 강제하면 예외). light_layers: 광원 겹 수",
  "glow": {
   "threshold": 1.3,
   "intensity": 0.9,
@@ -525,5 +525,6 @@
   "stiff": 90.0,
   "damp": 9.0,
   "idle": 0.025
- }
+ },
+ "smooth_max_scale": 3
 }

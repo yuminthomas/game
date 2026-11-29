@@ -12,6 +12,7 @@ var eff := {}                # 계산해 둔 효과 값 (매 프레임 설정 �
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	Settings.changed.connect(func(s, k): if s == "graphics": apply())
+	get_tree().root.size_changed.connect(func(): if val("render") != _last_render_check(): apply())
 	apply.call_deferred()
 
 func apply() -> void:
@@ -21,7 +22,13 @@ func apply() -> void:
 	eff.clear()
 	for k in preset: eff[k] = _resolve(k, preset[k])
 	var root := get_tree().root
-	if val("render", "smooth") == "smooth":
+	var smooth: bool = val("render", "smooth") == "smooth"
+	# 아주 큰 화면(배율 4 이상)에서는 화면 해상도 그리기가 비싸므로 자동으로 pixel (설정으로 강제한 경우는 예외)
+	var forced: bool = Settings.get_value("graphics", "fx_render", "auto") != "auto"
+	var k := minf(root.size.x / 640.0, root.size.y / 360.0)
+	if smooth and not forced and k > float(Data.raw.graphics.get("smooth_max_scale", 3)) + 0.99: smooth = false
+	eff["render"] = "smooth" if smooth else "pixel"
+	if smooth:
 		root.content_scale_mode = Window.CONTENT_SCALE_MODE_CANVAS_ITEMS
 	else:
 		root.content_scale_mode = Window.CONTENT_SCALE_MODE_VIEWPORT
@@ -48,6 +55,13 @@ func num(key: String, default := 0.0) -> float:
 	var v = val(key, default)
 	if v is bool: return 1.0 if v else 0.0
 	return float(v)
+
+func _last_render_check() -> String:
+	var root := get_tree().root
+	var k := minf(root.size.x / 640.0, root.size.y / 360.0)
+	var want: String = preset.get("render", "smooth")
+	if want == "smooth" and Settings.get_value("graphics", "fx_render", "auto") == "auto" and k > float(Data.raw.graphics.get("smooth_max_scale", 3)) + 0.99: want = "pixel"
+	return want
 
 ## 화면 픽셀 / 게임 픽셀 배율 (smooth 에서 2, 3 …, pixel 에서 1)
 func screen_scale() -> float:
