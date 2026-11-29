@@ -35,6 +35,8 @@ func _ready() -> void:
 	sand_label = UITheme.label("", 10, Color(0.95, 0.88, 0.6))
 	body.add_child(sand_label)
 	var hint := UITheme.label("우클릭: 장착·사용·읽기  /  끌어서 장비창에 놓기", 9, UITheme.TEXT_DIM)
+	Controls.mode_changed.connect(func(m): hint.text = "탭: 정보 · 두 번 탭: 장착·사용 · 길게 누르기: 상세 · 끌기: 이동" if m == "mobile" else "우클릭: 장착·사용·읽기  /  끌어서 장비창에 놓기")
+	if Controls.is_mobile(): hint.text = "탭: 정보 · 두 번 탭: 장착·사용 · 길게 누르기: 상세 · 끌기: 이동"
 	body.add_child(hint)
 	Game.data.changed.connect(func(w): if visible and w in ["inventory", "equipment", "skills"]: refresh())
 
@@ -67,6 +69,7 @@ func refresh() -> void:
 					return [[PlayerData.book_name(k), Color(0.95, 0.85, 0.5)], ["읽을 수 있는 레벨 %d" % need, UITheme.TEXT if pd.level >= need else UITheme.RED],
 						["읽으면 스킬 3개 중 하나를 고릅니다", UITheme.TEXT_DIM], ["우클릭: 읽기", UITheme.TEXT_DIM]]
 				b.on_click = func(btn, dbl): if btn == MOUSE_BUTTON_RIGHT or dbl: ui.read_skillbook(k)
+				b.action_label = "읽기"
 				grid.add_child(b)
 			_fill_empty(16)
 
@@ -95,8 +98,10 @@ func _equip_slot(i: int) -> SlotBox:
 		var slot := pd.equip_slot_for(it)
 		var cur = pd.equipment.get(slot)
 		var lines := Items.tooltip_lines(it, cur if cur != null else {}, pd)
-		lines.append(["우클릭: 장착%s" % ("  ·  잠금 모드: 클릭" if lock_mode else ""), UITheme.TEXT_DIM])
+		lines.append(["두 번 탭: 장착 · 길게 누르기: 상세" if Controls.is_mobile() else "우클릭: 장착%s" % ("  ·  잠금 모드: 클릭" if lock_mode else ""), UITheme.TEXT_DIM])
 		return lines
+	b.action_label = "장착"
+	b.actions_fn = func(): return [["잠금 해제" if it.get("locked", false) else "잠금", func(): it.locked = not it.get("locked", false); refresh()]]
 	b.on_click = func(btn, dbl):
 		if lock_mode and btn == MOUSE_BUTTON_LEFT:
 			it.locked = not it.get("locked", false); refresh(); return
@@ -143,5 +148,6 @@ func _stack_slots(dict: Dictionary, kind: String) -> void:
 			return lines
 		if kind == "consume":
 			b.on_click = func(btn, dbl): if btn == MOUSE_BUTTON_RIGHT or dbl: Game.player.use_consumable(key)
+			b.action_label = "사용"
 		grid.add_child(b)
 	_fill_empty(16)

@@ -15,6 +15,7 @@ Data="*res://autoload/data.gd"
 Text="*res://autoload/text.gd"
 Settings="*res://autoload/settings.gd"
 InputManager="*res://autoload/input_manager.gd"
+Controls="*res://autoload/controls.gd"
 Clock="*res://autoload/clock.gd"
 DayNight="*res://autoload/day_night.gd"
 Game="*res://autoload/game.gd"
@@ -30,6 +31,8 @@ window/size/window_width_override=1280
 window/size/window_height_override=720
 window/stretch/mode="viewport"
 window/stretch/scale_mode="integer"
+window/stretch/aspect="expand"
+window/handheld/orientation=4
 window/vsync/vsync_mode=1
 
 [gui]

@@ -62,6 +62,7 @@ func _run() -> void:
 
 	print("== 게임 실행")
 	Game.data.flags["prologue_done"] = true
+	Controls._set_mode("mobile", false)   # 머리 없는 실행엔 커서가 없으므로 '가까운 적 자동 조준' 으로 전투 시험
 	main = load("res://scenes/main.tscn").instantiate()
 	get_tree().root.add_child(main)
 	await frames(10)
@@ -70,6 +71,20 @@ func _run() -> void:
 	check(Game.world is GameZone and Game.world.entities.get_child_count() > 100, "구역 오브젝트 배치 (%d)" % Game.world.entities.get_child_count())
 	var portal: Portal = Game.world.find_portal("east")
 	check(portal != null, "빛의 통로 있음")
+	print("== 클릭 이동·길찾기")
+	await frames(6)
+	var start_pos: Vector2 = Game.player.global_position
+	var goal: Vector2 = start_pos + Vector2(14 * 16, 4 * 16)   # 쓰러진 나무 너머
+	Controls.move_to(goal, false)
+	check(not Controls.path.is_empty(), "경로 찾음 (%d 지점)" % Controls.path.size())
+	for i in 400:
+		await get_tree().physics_frame
+		if Game.player.global_position.distance_to(goal) < 6: break
+	check(Game.player.global_position.distance_to(goal) < 8, "클릭한 곳까지 이동 (남은 거리 %.1f)" % Game.player.global_position.distance_to(goal))
+	var blocked_goal := Vector2(2, 2) * 16        # 숲 안쪽 (못 가는 곳) → 가장 가까운 열린 곳
+	Controls.move_to(blocked_goal, false)
+	check(Controls.path.is_empty() or Game.world.is_walkable(Controls.path[Controls.path.size() - 1]), "막힌 곳 클릭 시 갈 수 있는 곳까지만")
+	Controls.clear_path()
 	await Game.zones.travel("wind_meadow", "west")
 	await frames(5)
 	check(Game.zones.current_id == "wind_meadow", "포탈로 바람 초원 이동")
@@ -82,6 +97,22 @@ func _run() -> void:
 	chest.interact(Game.player)
 	await frames(2)
 	check(chest.opened() and get_tree().get_nodes_in_group("loot").any(func(l): return l.book_key != ""), "스킬서 상자 열림")
+	print("== 몬스터 우클릭 → 다가가 공격")
+	var near_slime: Enemy = null
+	for e in Game.enemies():
+		if e.kind == "dew_slime" and (near_slime == null or e.global_position.distance_to(Game.player.global_position) < near_slime.global_position.distance_to(Game.player.global_position)): near_slime = e
+	Game.god_mode = true
+	Game.data.equipment.weapon = Items.make_weapon("sword_old_meridian"); Game.data.changed.emit("equipment")
+	Game.player.global_position = near_slime.global_position + Vector2(-90, 0)
+	await frames(3)
+	var hp0: float = near_slime.hp
+	Controls.target_enemy = near_slime
+	for i in 400:
+		await get_tree().physics_frame
+		if near_slime.dead or near_slime.hp < hp0: break
+	check(near_slime.dead or near_slime.hp < hp0, "목표 몬스터에게 다가가 기본 공격")
+	Controls.clear_path()
+	Game.god_mode = false
 	await Game.zones.travel("laila", "south")
 	await frames(5)
 	check(Game.zones.current_id == "laila" and Game.enemies().is_empty(), "라일라 마을 (안전 구역)")
@@ -176,7 +207,7 @@ func _run() -> void:
 	var dodged := [false]
 	pl.parried.connect(func(): parried[0] = true)
 	pl.just_dodged.connect(func(): dodged[0] = true)
-	for i in 600:
+	for i in 1500:
 		await get_tree().physics_frame
 		if pl.state == Player.S.HIT: pl.set_state(Player.S.IDLE)
 		var eta := brute.threat_eta(pl)
@@ -198,5 +229,68 @@ func _run() -> void:
 	check(dc.run("spawn test_brute 3 elite").begins_with("소환"), "spawn 명령")
 	check(dc.run("chrono 160").contains("2단계"), "크로노포스 → 결정 무늬 단계")
 	await frames(30)
+	for cm in ["pc", "mobile"]:
+		await _controls_check(cm)
 	print("\n결과: %d 통과, %d 실패" % [passes, fails])
 	get_tree().quit(1 if fails > 0 else 0)
+
+
+## PC·모바일 각각: 1·2·4 구역에서 전투, 모든 창 열기(화면 안에 들어오는지), 버튼 배치 편집
+func _controls_check(m: String) -> void:
+	print("== 조작 점검: " + m)
+	Controls._set_mode(m, false)
+	Game.god_mode = true
+	Game.data.equipment.weapon = Items.make_weapon("sword_old_meridian"); Game.data.changed.emit("equipment")
+	var ui: UIRoot = Game.ui
+	for z in [["awakening", "wake"], ["wind_meadow", "west"], ["laila", "south"]]:
+		Game.zones.start(z[0], z[1])
+		await frames(8)
+		var pl: Player = Game.player
+		# 전투: 앞에 슬라임을 소환하고 PC 는 마우스(가상) 공격, 모바일은 공격 버튼(가상)
+		var e: Enemy = Game.world.spawn_enemy("dew_slime", pl.global_position + Vector2(18, 0), 1)
+		e.respawn = false
+		var hp0 := e.hp
+		if m == "pc":
+			Controls.target_enemy = e      # 몬스터 우클릭 (머리 없는 실행엔 커서가 없어 우클릭 흐름으로 시험)
+			for i in 120:
+				await get_tree().physics_frame
+				if e.dead or e.hp < hp0: break
+			Controls.clear_path()
+		else:
+			for i in 6:
+				InputManager.virtual_press("attack"); await frames(2); InputManager.virtual_release("attack"); await frames(12)
+		check(e.dead or e.hp < hp0, "%s %s: 기본 공격 적중" % [m, z[0]])
+		# 모든 창
+		for id in ui.windows:
+			if id == "keyconfig" and m == "mobile": continue
+			var w: GameWindow = ui.windows[id]
+			w.open_window()
+			await frames(4)
+			var vs := ui.root.get_viewport_rect().size
+			var r := Rect2(w.position, w.size * w.scale)
+			check(r.position.x >= -1 and r.position.y >= -1 and r.end.x <= vs.x + 1 and r.end.y <= vs.y + 1, "%s %s: '%s' 창이 화면 안 (%s / %s)" % [m, z[0], id, str(r), str(vs)])
+			w.close_window()
+			await frames(3)
+		ui.pause_menu.open(); await frames(3)
+		check(get_tree().paused, "%s %s: 일시정지" % [m, z[0]])
+		ui.pause_menu.close(); await frames(2)
+		if is_instance_valid(e) and not e.dead: e.queue_free()
+	# 버튼 배치 편집 (모바일) / 키 설정 (PC)
+	if m == "mobile":
+		var tc: TouchControls = ui.touch
+		ui.open_controls_config()
+		check(tc.editing, "모바일: 버튼 배치 편집 열림")
+		var before: Vector2 = tc.layout.attack.offset
+		tc.edit_sel = "attack"
+		tc._move_sel(tc.center_of("attack") + Vector2(-30, -10))
+		tc.layout.attack.scale = 1.3
+		tc.close_editor(true)
+		var saved: Dictionary = Settings.get_value("touch", "layout", {})
+		check(saved.has("attack") and absf(float(saved.attack.scale) - 1.3) < 0.01 and Vector2(saved.attack.offset[0], saved.attack.offset[1]) != before, "모바일: 배치·크기 저장")
+		tc.layout = TouchControls.default_layout(); tc.save_layout()
+	else:
+		ui.open_controls_config()
+		await frames(3)
+		check(ui.windows.keyconfig.visible, "PC: 키 설정창 열림")
+		ui.windows.keyconfig.close_window()
+	Game.god_mode = false

@@ -9,7 +9,7 @@ func _ready() -> void:
 	zones = ZoneManager.new()
 	zones.name = "Zones"
 	add_child(zones)
-	var ui := UIRoot.new()
+	var ui = UIRoot.new()
 	add_child(ui)
 	lighting = WorldLighting.new()
 	lighting.name = "Lighting"

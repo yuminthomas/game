@@ -45,11 +45,16 @@ func _ready() -> void:
 	Game.data.leveled_up.connect(func(_lv): levelup_t = 2.0)
 	_apply_scale()
 	Settings.changed.connect(func(_s, _k): _apply_scale())
+	get_viewport().size_changed.connect(_apply_scale)
+	Controls.mode_changed.connect(func(_m): _apply_scale())
 
 func _apply_scale() -> void:
 	var sc := float(Settings.get_value("gameplay", "hud_scale", 1.0))
 	bottom.scale = Vector2(sc, sc)
-	bottom.position = Vector2(320 - bottom.size.x * sc / 2, 360 - 30 * sc).round()
+	var vs := get_viewport_rect().size
+	var m := Controls.safe_margins()
+	bottom.position = Vector2(vs.x / 2 - bottom.size.x * sc / 2, vs.y - 30 * sc - m.end.y).round()
+	bottom.visible = not Controls.is_mobile()      # 모바일은 터치 버튼이 퀵슬롯을 대신한다
 
 func _slot_kind_ok(slot: String, skill_id: String) -> bool:
 	var s: Dictionary = Data.skills.get(skill_id, {})
@@ -116,7 +121,9 @@ func _draw() -> void:
 	var f := UITheme.font
 	var fs := UITheme.font_small
 	var sc := float(Settings.get_value("gameplay", "hud_scale", 1.0))
-	draw_set_transform(Vector2(4, 4), 0, Vector2(sc, sc))
+	var vs := get_viewport_rect().size
+	var sm := Controls.safe_margins()     # position = 왼쪽·위 여백, end = 오른쪽·아래 여백
+	draw_set_transform(Vector2(4, 4) + sm.position, 0, Vector2(sc, sc))
 	# --- 좌상단: 레벨, HP, 기력, 상태이상
 	_text(f, Vector2(0, 10), "Lv %d" % pd.level, 12, UITheme.GOLD.lightened(0.35))
 	var bx := 42.0
@@ -139,7 +146,7 @@ func _draw() -> void:
 		draw_rect(Rect2(bx + ix + 1, 20, 8, 8), Color(1, 0.85, 0.4, 0.8))
 		ix += 12
 	# --- 우상단: 미니맵, 구역 이름, 시간, 크로노포스
-	draw_set_transform(Vector2(640 - 4, 4), 0, Vector2(sc, sc))
+	draw_set_transform(Vector2(vs.x - 4 - sm.end.x, 4 + sm.position.y), 0, Vector2(sc, sc))
 	var mm := Vector2(150, 100) if big_minimap else Vector2(96, 64)
 	if Game.world and Game.world.has_method("bounds"):
 		var bb: Rect2 = Game.world.bounds()
@@ -164,29 +171,32 @@ func _draw() -> void:
 	var boss := _boss_target(pl)
 	if boss:
 		var w := 240.0
-		var x := 320 - w / 2
+		var x := vs.x / 2 - w / 2
+		var by := sm.position.y + (44.0 if Controls.is_mobile() else 0.0)
+		draw_set_transform(Vector2(0, by))
 		_text(f, Vector2(x, 14), boss.display_name(), 12, Color(1, 0.85, 0.7))
 		_bar(Rect2(x, 18, w, 6), boss.hp / boss.max_hp, Color(0.8, 0.2, 0.2), Color(0.15, 0.03, 0.05))
 		if boss.groggy_max > 0:
 			_bar(Rect2(x, 25, w, 2), boss.groggy_value / boss.groggy_max if not boss.statuses.has("groggy") else 1.0, Color(1, 0.85, 0.2), Color(0.1, 0.1, 0.05))
-	# --- 하단: 대시 충전, 경험치
+	draw_set_transform(Vector2.ZERO)
+	# --- 하단: 대시 충전(PC), 경험치
 	var bpos := bottom.position + Vector2(bottom.size.x * sc + 4, 4)
 	var mx := pl.max_dash_charges()
-	for i in int(mx):
+	for i in (int(mx) if bottom.visible else 0):
 		var fill := clampf(pl.dash_charges - i, 0, 1)
 		draw_rect(Rect2(bpos + Vector2(i * 7, 0), Vector2(5, 12)), Color(0, 0, 0, 0.6))
 		draw_rect(Rect2(bpos + Vector2(i * 7, 12 - 12 * fill), Vector2(5, 12 * fill)), UITheme.CRYSTAL if fill >= 1 else UITheme.CRYSTAL.darkened(0.5))
 	var need := PlayerData.exp_to_next(pd.level)
 	var ratio := pd.exp / maxf(1, need)
-	draw_rect(Rect2(0, 357, 640, 3), Color(0, 0, 0, 0.7))
-	draw_rect(Rect2(0, 357, 640 * ratio, 3), Color(0.95, 0.8, 0.35))
-	_text(fs, Vector2(4, 354), "EXP %.1f%%" % (ratio * 100), 9, Color(0.95, 0.85, 0.5))
+	draw_rect(Rect2(0, vs.y - 3, vs.x, 3), Color(0, 0, 0, 0.7))
+	draw_rect(Rect2(0, vs.y - 3, vs.x * ratio, 3), Color(0.95, 0.8, 0.35))
+	_text(fs, Vector2(4 + sm.position.x, vs.y - 6), "EXP %.1f%%" % (ratio * 100), 9, Color(0.95, 0.85, 0.5))
 	# --- 우측 중단: 획득 로그
-	var ly := 150.0
+	var ly := vs.y * 0.42
 	for l in logs:
 		var col: Color = l[1]; col.a = clampf(l[2], 0, 1)
 		var tw := fs.get_string_size(l[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 9).x
-		_text(fs, Vector2(636 - tw, ly), l[0], 9, col)
+		_text(fs, Vector2(vs.x - 4 - sm.end.x - tw, ly), l[0], 9, col)
 		ly += 11
 	# --- 화면 중앙: 구역 이름, 레벨업
 	if zone_title_t > 0:
@@ -243,4 +253,4 @@ func _text_right(font: Font, p: Vector2, s: String, size: int, col: Color) -> vo
 
 func _center_text(font: Font, y: float, s: String, size: int, col: Color) -> void:
 	var w := font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
-	_text(font, Vector2(320 - w / 2, y), s, size, col)
+	_text(font, Vector2(get_viewport_rect().size.x / 2 - w / 2, y), s, size, col)

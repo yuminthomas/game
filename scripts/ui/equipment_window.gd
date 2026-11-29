@@ -62,6 +62,7 @@ func _slot(s: String) -> SlotBox:
 			ui.show_notice("전투 중에는 무기를 바꿀 수 없습니다", UITheme.RED); return
 		var err := Game.data.equip_from_inventory(d.index, s)
 		if err != "": ui.show_notice(err, UITheme.RED)
+	b.action_label = "해제"
 	b.on_click = func(btn, _dbl):
 		if btn == MOUSE_BUTTON_RIGHT:
 			var err := Game.data.unequip(s)

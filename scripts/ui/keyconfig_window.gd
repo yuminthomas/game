@@ -60,6 +60,11 @@ func _ready() -> void:
 	wasd_box.toggled.connect(func(on): edit_wasd = on; if on: _strip_wasd(); _redraw_keys())
 	opts.add_child(wasd_box)
 	opts.add_child(UITheme.label("  우클릭/밖으로 끌기: 해제", 9, UITheme.TEXT_DIM))
+	var mouse_hint := UITheme.label("", 9, UITheme.CRYSTAL)
+	body.add_child(mouse_hint)
+	var upd := func(): mouse_hint.text = "마우스: 왼쪽 = 기본 공격(누르고 있으면 차지), 오른쪽 = 이동·몬스터 공격" if not Settings.get_value("control", "swap_mouse", false) else "마우스: 왼쪽 = 이동·몬스터 공격, 오른쪽 = 기본 공격 (좌우 바꿈)"
+	upd.call()
+	Settings.changed.connect(func(_s, _k): upd.call())
 	palette = VBoxContainer.new()
 	palette.add_theme_constant_override("separation", 2)
 	body.add_child(palette)
@@ -84,7 +89,7 @@ func _load() -> void:
 	_redraw_keys()
 
 func _strip_wasd() -> void:
-	for k in InputManager.WASD: edit.erase(k)
+	InputManager._strip_move_keys(edit)
 
 func _move_keys() -> Dictionary:
 	var d := InputManager.ARROWS.duplicate()

@@ -4,6 +4,8 @@ extends CanvasLayer
 
 var root: Control
 var hud: HUD
+var touch: TouchControls
+var portrait: Label
 var windows := {}
 var tooltip: PanelContainer
 var tooltip_box: VBoxContainer
@@ -24,6 +26,9 @@ func _ready() -> void:
 	hud = HUD.new()
 	hud.ui = self
 	root.add_child(hud)
+	touch = TouchControls.new()
+	touch.ui = self
+	root.add_child(touch)
 	_add_window(InventoryWindow.new())
 	_add_window(EquipmentWindow.new())
 	_add_window(StatsWindow.new())
@@ -31,12 +36,24 @@ func _ready() -> void:
 	_add_window(KeyConfigWindow.new())
 	_add_window(CraftWindow.new())
 	_add_window(StorageWindow.new())
+	_add_window(WorldMapWindow.new())
+	_add_window(CodexWindow.new())
+	portrait = UITheme.label("화면을 가로로 돌려 주세요", 16, Color.WHITE)
+	portrait.set_anchors_preset(Control.PRESET_FULL_RECT)
+	portrait.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	portrait.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	var pbg := StyleBoxFlat.new(); pbg.bg_color = Color(0.05, 0.05, 0.1)
+	portrait.add_theme_stylebox_override("normal", pbg)
+	portrait.visible = false
+	root.add_child.call_deferred(portrait)
 	notice = UITheme.label("", 12, Color.WHITE)
 	notice.add_theme_color_override("font_outline_color", Color.BLACK)
 	notice.add_theme_constant_override("outline_size", 4)
 	notice.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	notice.position = Vector2(0, 286)
-	notice.size = Vector2(640, 16)
+	notice.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	notice.anchor_left = 0.0; notice.anchor_right = 1.0
+	notice.offset_top = -74; notice.offset_bottom = -58; notice.offset_left = 0; notice.offset_right = 0
 	notice.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(notice)
 	picker = SkillbookPicker.new()
@@ -65,14 +82,29 @@ func window(id: String) -> GameWindow:
 	return windows.get(id)
 
 func _process(delta: float) -> void:
+	var vs := root.get_viewport_rect().size
+	if portrait:
+		portrait.visible = Controls.is_mobile() and vs.y > vs.x * 1.05
+		if portrait.visible:
+			portrait.position = Vector2.ZERO
+			portrait.size = vs
+			if portrait.get_index() != root.get_child_count() - 1: portrait.move_to_front()
 	if _notice_t > 0:
 		_notice_t -= delta
 		notice.modulate.a = clampf(_notice_t, 0, 1)
-	if tooltip.visible:
+	if tooltip.visible and _tooltip_anchor.size != Vector2.ZERO:
+		var vs2 := root.get_viewport_rect().size
+		var tp := _tooltip_anchor.position + Vector2(_tooltip_anchor.size.x + 4, 0)
+		if tp.x + tooltip.size.x > vs2.x: tp.x = _tooltip_anchor.position.x - tooltip.size.x - 4
+		tp.y = clampf(tp.y, 0, maxf(0, vs2.y - tooltip.size.y))
+		tooltip.position = tp.round()
+	elif tooltip.visible:
 		var m := root.get_global_mouse_position()
 		var p := m + Vector2(10, 10)
-		if p.x + tooltip.size.x > 640: p.x = m.x - tooltip.size.x - 6
-		if p.y + tooltip.size.y > 360: p.y = 360 - tooltip.size.y
+		vs = root.get_viewport_rect().size
+		if p.x + tooltip.size.x > vs.x: p.x = m.x - tooltip.size.x - 6
+		if p.y + tooltip.size.y > vs.y: p.y = vs.y - tooltip.size.y
+		p.x = maxf(0, p.x); p.y = maxf(0, p.y)
 		tooltip.position = p.round()
 	if picker.visible or DebugConsole.panel.visible: return
 	if InputManager.consume("menu"):
@@ -80,13 +112,28 @@ func _process(delta: float) -> void:
 		elif not _close_top_window(): pause_menu.open()
 		return
 	if get_tree().paused: return
-	for pair in [["win_inventory", "inventory"], ["win_equipment", "equipment"], ["win_stats", "stats"], ["win_skills", "skills"], ["win_keyconfig", "keyconfig"]]:
+	for pair in [["win_inventory", "inventory"], ["win_equipment", "equipment"], ["win_stats", "stats"], ["win_skills", "skills"]]:
 		if InputManager.consume(pair[0]): windows[pair[1]].toggle()
-	if InputManager.consume("win_worldmap"): show_notice("월드맵은 4단계(구역·포탈)에서 추가됩니다", UITheme.TEXT_DIM)
-	if InputManager.consume("win_codex"): show_notice("도감은 이후 단계에서 추가됩니다", UITheme.TEXT_DIM)
+	if InputManager.consume("win_keyconfig"): open_controls_config()
+	if InputManager.consume("win_worldmap"): windows.worldmap.toggle()
+	if InputManager.consume("win_codex"): windows.codex.toggle()
 	if InputManager.consume("minimap"): hud.toggle_minimap()
 
+## 조작 설정: PC 는 키 설정창(키보드 그림), 모바일은 버튼 배치 편집
+func open_controls_config() -> void:
+	if Controls.is_mobile(): touch.open_editor()
+	else: windows.keyconfig.open_window()
+
+func _input(event: InputEvent) -> void:
+	# 모바일: 다른 곳을 누르면 고정 툴팁을 닫는다 (칸을 누르면 그 칸이 다시 띄운다)
+	if event is InputEventScreenTouch and event.pressed and tooltip.visible:
+		hide_tooltip()
+
 func _close_top_window() -> bool:
+	if detail:
+		_close_detail(); return true
+	if touch.editing:
+		touch.close_editor(false); return true
 	var top: GameWindow = null
 	for c in root.get_children():
 		if c is GameWindow and c.visible: top = c
@@ -109,6 +156,53 @@ func show_tooltip(lines: Array) -> void:
 
 func hide_tooltip() -> void:
 	tooltip.visible = false
+	_tooltip_anchor = Rect2()
+
+var _tooltip_anchor := Rect2()
+## 모바일: 툴팁을 마우스가 아니라 누른 칸 옆에 고정
+func anchor_tooltip(r: Rect2) -> void:
+	_tooltip_anchor = r
+
+## 모바일 길게 누르기: 상세 정보 + 동작 버튼 (장착·사용·읽기·잠금·해제 …)
+var detail: PanelContainer
+func show_detail(slot: SlotBox) -> void:
+	hide_tooltip()
+	if detail: detail.queue_free()
+	if not slot.tooltip_fn.is_valid(): return
+	var lines: Array = slot.tooltip_fn.call()
+	if lines.is_empty(): return
+	detail = PanelContainer.new()
+	detail.add_theme_stylebox_override("panel", UITheme.box(Color(0.04, 0.05, 0.1, 0.97), UITheme.GOLD, 1, 6))
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 2)
+	detail.add_child(v)
+	for i in lines.size():
+		var l := UITheme.label(lines[i][0], 12 if i == 0 else 10, lines[i][1])
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.custom_minimum_size.x = 200
+		v.add_child(l)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 4)
+	v.add_child(row)
+	for a in slot.detail_actions():
+		var cb: Callable = a[1]
+		var b := UITheme.button(a[0], func(): cb.call(); _close_detail(), 12)
+		b.custom_minimum_size = Vector2(60, 26)
+		row.add_child(b)
+	var close := UITheme.button("닫기", _close_detail, 12)
+	close.custom_minimum_size = Vector2(60, 26)
+	row.add_child(close)
+	root.add_child(detail)
+	detail.reset_size()
+	var k := 1.5
+	detail.scale = Vector2(k, k)
+	var vs := root.get_viewport_rect().size
+	detail.position = ((vs - detail.size * k) / 2).round()
+
+func _close_detail() -> void:
+	if detail:
+		detail.queue_free()
+		detail = null
 
 func show_notice(text: String, color := Color.WHITE) -> void:
 	notice.text = text

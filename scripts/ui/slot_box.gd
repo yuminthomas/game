@@ -19,15 +19,22 @@ var accept: Callable         # func(data) -> bool
 var on_drop: Callable        # func(data)
 var on_click: Callable       # func(button_index, double_click)
 var tooltip_fn: Callable     # func() -> Array (줄 목록)
+var action_label := ""       # 모바일 상세 창의 기본 동작 버튼 이름 (예: "장착"). on_click(오른쪽) 을 부른다
+var actions_fn: Callable     # func() -> [[이름, Callable], ...] 추가 동작 (예: 잠금)
 var ui: UIRoot
+var _press_t := -1.0
+var _long_done := false
+static var _last_tap: SlotBox
+static var _last_tap_t := 0.0
+const LONG_PRESS := 0.45
 
 func _init(sz := Vector2(20, 20)) -> void:
 	custom_minimum_size = sz
 	mouse_filter = Control.MOUSE_FILTER_STOP
 
 func _ready() -> void:
-	mouse_entered.connect(_hover_in)
-	mouse_exited.connect(func(): if ui: ui.hide_tooltip())
+	mouse_entered.connect(func(): if not Controls.is_mobile(): _hover_in())
+	mouse_exited.connect(func(): if ui and not Controls.is_mobile(): ui.hide_tooltip())
 
 func _hover_in() -> void:
 	if is_new:
@@ -39,9 +46,48 @@ func _hover_in() -> void:
 		if not lines.is_empty(): ui.show_tooltip(lines)
 
 func _gui_input(event: InputEvent) -> void:
+	if Controls.is_mobile():
+		_touch_input(event); return
 	if event is InputEventMouseButton and event.pressed and on_click.is_valid():
 		on_click.call(event.button_index, event.double_click)
 		accept_event()
+
+## 모바일: 탭 = 선택/툴팁, 두 번 탭 = 기본 동작, 길게 누르기 = 상세 정보(동작 버튼 포함), 끌기 = 이동
+func _touch_input(event: InputEvent) -> void:
+	if not event is InputEventMouseButton or event.button_index != MOUSE_BUTTON_LEFT: return
+	if event.pressed:
+		_press_t = Time.get_ticks_msec() / 1000.0
+		_long_done = false
+	else:
+		if _press_t < 0 or _long_done:
+			_press_t = -1; return
+		_press_t = -1
+		var now := Time.get_ticks_msec() / 1000.0
+		if _last_tap == self and now - _last_tap_t < 0.35 and on_click.is_valid():
+			_last_tap = null
+			if ui: ui.hide_tooltip()
+			on_click.call(MOUSE_BUTTON_RIGHT, true)
+		else:
+			_last_tap = self
+			_last_tap_t = now
+			_hover_in()
+			if ui and tooltip_fn.is_valid(): ui.anchor_tooltip(get_global_rect())
+	accept_event()
+
+func _process(_d: float) -> void:
+	if _press_t < 0 or _long_done: return
+	if Time.get_ticks_msec() / 1000.0 - _press_t >= LONG_PRESS:
+		_long_done = true
+		if ui and get_viewport().gui_is_dragging() == false: ui.show_detail(self)
+
+## 상세 창에 띄울 동작 목록
+func detail_actions() -> Array:
+	var out := []
+	if action_label != "" and on_click.is_valid():
+		var oc := on_click
+		out.append([action_label, func(): oc.call(MOUSE_BUTTON_RIGHT, false)])
+	if actions_fn.is_valid(): out += actions_fn.call()
+	return out
 
 func _get_drag_data(_pos: Vector2):
 	if payload == null: return null
@@ -53,6 +99,7 @@ func _get_drag_data(_pos: Vector2):
 	holder.add_child(prev)
 	set_drag_preview(holder)
 	if ui: ui.hide_tooltip()
+	_press_t = -1
 	return payload
 
 func _can_drop_data(_pos: Vector2, data) -> bool:

@@ -1,6 +1,12 @@
 class_name SkillExecutor
 ## 스킬 시전 창구: 조건 확인(습득, 무기군, 쿨타임, 기력) → SkillRun 생성. 공용 연출 도우미도 여기 있다.
 
+## 위치를 지정하는 스킬 (PC: 커서 위치에 즉시 / 설정에 따라 누르면 범위 표시·떼면 시전, 모바일: 드래그로 위치)
+const TARGETED := ["zone", "leap", "trap"]
+
+static func is_targeted(id: String) -> bool:
+	return Data.skills.get(id, {}).get("behavior", {}).get("type", "") in TARGETED
+
 const DAMAGING := ["strike", "dash_strike", "spin", "multi_teleport", "beam", "aura", "leap", "charge_slam", "multi_slam",
 	"teleport_behind", "projectile", "backstep_shot", "aimed_shot", "zone", "chain", "chrono_burst"]
 
@@ -50,6 +56,7 @@ static func try_start(player: Player, id: String, slot := "") -> String:
 	player.begin_action("skill")
 	var run := SkillRun.new(player, s, lv, 1.0, slot)
 	run.start()
+	Controls.consume_aim_override()
 	if not run.done: player.start_skill_state(run)
 	elif player.state == Player.S.ATTACK: player.set_state(Player.S.IDLE)
 	# 크로노 '잔상': 1초 뒤 50% 위력으로 한 번 더 (피해 주는 스킬만)

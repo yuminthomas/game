@@ -21,10 +21,11 @@ func open(list: Array) -> void:
 	var n := offers.size()
 	var w := 120.0
 	var gap := 12.0
-	var x0 := 320 - (n * w + (n - 1) * gap) / 2
+	var vs := get_viewport_rect().size
+	var x0 := vs.x / 2 - (n * w + (n - 1) * gap) / 2
 	for i in n:
 		var card := _card(offers[i], i)
-		card.position = Vector2(x0 + i * (w + gap), 90)
+		card.position = Vector2(x0 + i * (w + gap), vs.y / 2 - 90)
 		card.size = Vector2(w, 170)
 		card.pivot_offset = Vector2(w / 2, 85)
 		card.scale = Vector2(0, 1)

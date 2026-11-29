@@ -39,7 +39,11 @@
   "airborne_damage_bonus": 0.2,
   "airborne_height": 18,
   "hit_react_time": 0.25,
-  "player_invuln_after_hit": 0.35
+  "player_invuln_after_hit": 0.35,
+  "mobile_aim_assist_angle": 60,
+  "mobile_target_range": 140,
+  "auto_quality_fps": 40,
+  "(decided) mobile": "모바일 조준 보정 ±60°(PC ±30°), 자동으로 바라보는 범위 140px(약 9칸), fps 40 미만이 5초 이어지면 품질 한 단계 낮춤"
  },
  "hitstop_frames": {
   "normal": 3,

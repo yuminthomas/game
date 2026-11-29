@@ -31,7 +31,8 @@ var slots := {}                     # cls -> [skill_id x4] (무기군별 따로)
 var chrono_slots := ["", ""]
 var mastery := {}                   # cls -> {level, exp}
 var region_requirement := 0         # 현재 지역 요구 크로노포스
-var flags := {}                     # 상자 열림, 등불 켜짐, 프롤로그 진행 등
+var flags := {}                     # 상자 열림, 등불 켜짐, 프롤로그 진행, 도감 기록 등
+var name := "이름 없는 자"
 var respawn := {}                   # 마지막으로 쉰 쉼터 등불 {zone, pos}
 var storage: Array = []             # 창고 100칸
 var buff_mods := {}                 # 전투 중 버프 (Player 노드가 set_buff_mods 로 넣어 준다)
@@ -116,6 +117,7 @@ func add_item(it: Dictionary, log := true) -> bool:
 		item_logged.emit("인벤토리가 가득 찼습니다", Color(1, 0.4, 0.4))
 		return false
 	inv_equip[idx] = it
+	if it.kind == "weapon": flags["owned_" + it.id] = true
 	if log: item_logged.emit(Items.name_of(it), Data.grade_color(it.grade))
 	changed.emit("inventory")
 	return true

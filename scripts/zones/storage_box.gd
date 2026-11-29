@@ -10,7 +10,6 @@ func _ready() -> void:
 func interact(_p: Node) -> void:
 	if Game.ui:
 		Game.ui.window("storage").open_window()
-		Game.ui.window("inventory").open_window()
 
 func _process(_d: float) -> void:
 	queue_redraw()

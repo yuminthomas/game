@@ -164,18 +164,18 @@ def action_icon(a):
 def build():
     n = 0
     for w in load("weapons.json")["weapons"]:
-        save(weapon_icon(w["id"]), "icons/" + w["id"]); n += 1
+        save(weapon_icon(w["id"]), "icons/" + w["id"], with_normal=False); n += 1
     items = load("items.json")
     for a in items["armor"]:
-        save(armor_icon(a), "icons/" + a["id"]); n += 1
+        save(armor_icon(a), "icons/" + a["id"], with_normal=False); n += 1
     for c in items["consumables"] + items["materials"]:
-        save(misc_icon(c["id"]), "icons/" + c["id"]); n += 1
+        save(misc_icon(c["id"]), "icons/" + c["id"], with_normal=False); n += 1
     for t in TIER:
-        save(book_icon(t), "icons/book_" + t); n += 1
+        save(book_icon(t), "icons/book_" + t, with_normal=False); n += 1
     for s in load("skills.json")["skills"]:
-        save(skill_icon(s), "skills/" + s["id"]); n += 1
+        save(skill_icon(s), "skills/" + s["id"], with_normal=False); n += 1
     for a in ["attack", "dash", "parry", "interact", "menu", "win_inventory", "win_equipment", "win_stats", "win_skills", "win_keyconfig", "win_worldmap", "win_codex", "minimap"]:
-        save(action_icon(a), "icons/action_" + a); n += 1
+        save(action_icon(a), "icons/action_" + a, with_normal=False); n += 1
     return n
 
 

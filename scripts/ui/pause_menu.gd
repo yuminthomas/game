@@ -5,19 +5,22 @@ extends Control
 var ui: UIRoot
 var main_box: VBoxContainer
 var settings_box: VBoxContainer
+var panel: PanelContainer
+var dim: ColorRect
+var settings_scroll: ScrollContainer
+var controls_btn: Button
 
 func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	visible = false
-	var dim := ColorRect.new()
+	dim = ColorRect.new()
 	dim.color = Color(0.02, 0.02, 0.06, 0.6)
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(dim)
-	var panel := PanelContainer.new()
-	panel.position = Vector2(220, 70)
-	panel.custom_minimum_size = Vector2(200, 0)
+	panel = PanelContainer.new()
+	panel.custom_minimum_size = Vector2(220, 0)
 	add_child(panel)
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 4)
@@ -29,13 +32,26 @@ func _ready() -> void:
 	main_box.add_theme_constant_override("separation", 3)
 	v.add_child(main_box)
 	main_box.add_child(UITheme.button("계속", close, 12))
-	main_box.add_child(UITheme.button("설정", func(): main_box.visible = false; settings_box.visible = true, 12))
-	main_box.add_child(UITheme.button("키 설정", func(): close(); ui.window("keyconfig").open_window(), 12))
+	main_box.add_child(UITheme.button("설정", func(): main_box.visible = false; settings_scroll.visible = true; _place.call_deferred(), 12))
+	controls_btn = UITheme.button("키 설정", func(): close(); ui.open_controls_config(), 12)
+	main_box.add_child(controls_btn)
 	main_box.add_child(UITheme.button("처음부터 (타이틀 화면은 이후 단계)", _restart, 11))
+	settings_scroll = ScrollContainer.new()
+	settings_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	settings_scroll.visible = false
+	v.add_child(settings_scroll)
 	settings_box = VBoxContainer.new()
-	settings_box.visible = false
 	settings_box.add_theme_constant_override("separation", 3)
-	v.add_child(settings_box)
+	settings_scroll.add_child(settings_box)
+	settings_box.add_child(UITheme.label("조작", 11, UITheme.GOLD.lightened(0.3)))
+	_choice("조작 방식", "control", "input_mode", [["auto", "자동"], ["pc", "PC"], ["mobile", "모바일"]])
+	_check("좌우 클릭 바꾸기 (왼쪽 이동·오른쪽 공격)", "control", "swap_mouse")
+	_check_cb("WASD 로도 이동 (W A S D 의 기능은 빈 키로 옮김)", "control", "wasd", func(on): InputManager.set_wasd(on))
+	_check("캐릭터가 항상 커서 쪽을 바라봄", "control", "face_cursor")
+	_choice("범위 스킬", "control", "cast_mode", [["instant", "즉시 (커서 위치)"], ["release", "누르면 범위 표시·떼면 시전"]])
+	_choice("조이스틱", "control", "joystick", [["floating", "손가락 위치"], ["fixed", "고정"]])
+	_check("fps 가 낮으면 그래픽 품질 자동으로 낮추기", "graphics", "auto_quality")
+	settings_box.add_child(UITheme.label("화면·소리", 11, UITheme.GOLD.lightened(0.3)))
 	_slider("화면 흔들림", "gameplay", "shake", 0.0, 2.0, 0.1)
 	_slider("HUD 크기", "gameplay", "hud_scale", 0.8, 1.2, 0.05)
 	_slider("선입력 허용 시간(초)", "control", "input_buffer", 0.0, 0.3, 0.01)
@@ -48,7 +64,8 @@ func _ready() -> void:
 	_check("조준 보정", "gameplay", "aim_assist")
 	_check("HUD 자동 흐려짐 (탐험 중)", "gameplay", "hud_fade")
 	_check("히트박스 표시 (디버그)", "debug", "hitboxes")
-	settings_box.add_child(UITheme.button("뒤로", func(): settings_box.visible = false; main_box.visible = true, 11))
+	settings_box.add_child(UITheme.button("뒤로", func(): settings_scroll.visible = false; main_box.visible = true; _place.call_deferred(), 11))
+	get_viewport().size_changed.connect(_place)
 
 func _slider(label: String, sec: String, key: String, lo: float, hi: float, step: float, default = null) -> void:
 	var row := HBoxContainer.new()
@@ -84,6 +101,46 @@ func _mark_quality(row: Control) -> void:
 	for c in row.get_children():
 		if c is Button: c.add_theme_color_override("font_color", UITheme.CRYSTAL if c.get_meta("q") == cur else UITheme.TEXT_DIM)
 
+## 여러 값 중 하나 고르기 (버튼 줄)
+func _choice(label: String, sec: String, key: String, opts: Array) -> void:
+	var row := HBoxContainer.new()
+	var l := UITheme.label(label, 10)
+	l.custom_minimum_size.x = 70
+	row.add_child(l)
+	for o in opts:
+		var b := UITheme.button(o[1], func(): Settings.set_value(sec, key, o[0]); _mark_choice(row, sec, key), 10)
+		b.set_meta("v", o[0])
+		row.add_child(b)
+	settings_box.add_child(row)
+	_mark_choice(row, sec, key)
+
+func _mark_choice(row: Control, sec: String, key: String) -> void:
+	var cur = Settings.get_value(sec, key, row.get_child(1).get_meta("v"))
+	for c in row.get_children():
+		if c is Button: c.add_theme_color_override("font_color", UITheme.CRYSTAL if c.get_meta("v") == cur else UITheme.TEXT_DIM)
+
+func _check_cb(label: String, sec: String, key: String, cb: Callable) -> void:
+	var c := CheckBox.new()
+	c.text = label
+	c.focus_mode = Control.FOCUS_NONE
+	c.button_pressed = bool(Settings.get_value(sec, key, false))
+	c.toggled.connect(func(on): Settings.set_value(sec, key, on); cb.call(on))
+	settings_box.add_child(c)
+
+## 화면 가운데에. 모바일은 크게, 설정 목록은 화면 높이에 맞춰 스크롤
+func _place() -> void:
+	var vs := get_viewport_rect().size
+	position = Vector2.ZERO
+	size = vs
+	dim.position = Vector2.ZERO
+	dim.size = vs
+	var k := 1.6 if Controls.is_mobile() else 1.0
+	controls_btn.text = "버튼 배치" if Controls.is_mobile() else "키 설정"
+	settings_scroll.custom_minimum_size = Vector2(settings_box.get_combined_minimum_size().x + 10, minf(settings_box.get_combined_minimum_size().y, (vs.y - 40) / k - 40))
+	panel.reset_size()
+	panel.scale = Vector2(k, k)
+	panel.position = ((vs - panel.size * k) / 2).round()
+
 func _check(label: String, sec: String, key: String) -> void:
 	var c := CheckBox.new()
 	c.text = label
@@ -95,8 +152,9 @@ func _check(label: String, sec: String, key: String) -> void:
 func open() -> void:
 	visible = true
 	move_to_front()
-	main_box.visible = true; settings_box.visible = false
+	main_box.visible = true; settings_scroll.visible = false
 	get_tree().paused = true
+	_place.call_deferred()
 
 func close() -> void:
 	visible = false
