@@ -119,14 +119,30 @@ void fragment() {
 		c *= 1.0 - k * 0.22;
 		c += ray_color * spot * k * 0.32;
 	}
-	// 빛줄기 (원칙 0: 수직 띠): 숲 가장자리에서 곧게 내려오는 4px 폭 기둥, 아래로 갈수록 계단처럼 옅어짐
-	if (rays > 0.001 && m > 0.03) {
-		float col = floor(w.x / 4.0);
-		float band = noise(vec2(col * 0.21, TIME * 0.05)) * 0.7 + noise(vec2(col * 0.57, 3.0 + TIME * 0.08)) * 0.3;
-		band = step(0.62, band) * (0.6 + 0.4 * step(0.75, band));
-		float fade = floor(noise(vec2(col * 0.13, floor(w.y / 8.0) * 0.12)) * 4.0) / 4.0;
-		float k = smoothstep(0.03, 0.35, m) * (1.0 - smoothstep(0.75, 1.0, m) * 0.6);
-		c += ray_color * band * fade * k * rays * 0.35;
+	// 빛줄기 (12단계 [2] 다시 씀): 숲 가장자리의 나무 사이로 짧고 은은하게 비스듬히 내려오는 빛 몇 줄기.
+	// 예전에는 x 열만으로 4px 세로 띠를 고르고 y 로는 숲 마스크만 봐서, 숲 전체 높이로 화면 위아래 긴 세로 띠가 생겼다.
+	// 이제: 기울인 좌표(해 방향 ray_dir)를 칸(48×64 px)으로 나눠 칸마다 드물게 한 줄기, 길이 18~40px, 양 끝이 부드럽게 사라진다.
+	if (rays > 0.001 && m > 0.08 && m < 0.92) {
+		float slope = ray_dir.x / max(0.2, ray_dir.y);
+		vec2 sw = vec2(w.x - w.y * slope, w.y);
+		vec2 cell = vec2(48.0, 64.0);
+		vec2 cid = floor(sw / cell);
+		vec2 f = sw - cid * cell;
+		float h = hash(cid);
+		if (h > 0.62) {
+			float cx = 10.0 + hash(cid + 3.1) * (cell.x - 20.0);
+			float len = 18.0 + hash(cid + 7.7) * 22.0;
+			float y0 = hash(cid + 1.3) * (cell.y - len);
+			float along = (f.y - y0) / len;
+			if (along > 0.0 && along < 1.0) {
+				float wid = 1.5 + hash(cid + 5.9) * 1.5;
+				float across = 1.0 - smoothstep(wid * 0.35, wid, abs(f.x - cx));
+				float ends = sin(along * 3.14159) * (1.0 - along * 0.4);
+				float breathe = 0.6 + 0.4 * sin(TIME * 0.4 + h * 20.0);
+				float edge = smoothstep(0.08, 0.3, m) * (1.0 - smoothstep(0.6, 0.92, m));   // 숲 가장자리에서만
+				c += ray_color * across * ends * breathe * edge * rays * 0.16;
+			}
+		}
 	}
 	// 안개: 월드에 고정된 옅은 안개, 광원 근처는 안개가 빛을 머금어 밝아진다
 	if (fog > 0.001) {
