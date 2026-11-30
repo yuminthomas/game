@@ -795,7 +795,12 @@ func _start_echo() -> void:
 func _start_time_stop() -> void:
 	dur = 0.3
 	hit_done = true
+	# 화면 안의 적 (7단계: 카메라 줌에 맞춘 실제로 보이는 범위 + 여유 20px)
 	var view := Rect2(pos() - Vector2(340, 200), Vector2(680, 400))
+	var cam: Camera2D = actor.get_viewport().get_camera_2d() if actor.is_inside_tree() else null
+	if cam:
+		var vs: Vector2 = actor.get_viewport().get_visible_rect().size / cam.zoom
+		view = Rect2(cam.get_screen_center_position() - vs / 2, vs).grow(20)
 	for e in Combat.enemies_of(actor.team):
 		if not view.has_point(e.global_position): continue
 		var d := float(p.boss_duration) if e.is_boss() else float(p.duration)

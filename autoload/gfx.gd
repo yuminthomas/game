@@ -22,11 +22,9 @@ func apply() -> void:
 	eff.clear()
 	for k in preset: eff[k] = _resolve(k, preset[k])
 	var root := get_tree().root
-	var smooth: bool = val("render", "smooth") == "smooth"
-	# 아주 큰 화면(배율 4 이상)에서는 화면 해상도 그리기가 비싸므로 자동으로 pixel (설정으로 강제한 경우는 예외)
-	var forced: bool = Settings.get_value("graphics", "fx_render", "auto") != "auto"
-	var k := minf(root.size.x / 640.0, root.size.y / 360.0)
-	if smooth and not forced and k > float(Data.raw.graphics.get("smooth_max_scale", 3)) + 0.99: smooth = false
+	# 7단계: 모든 품질에서 화면 해상도로 그린다(canvas_items) — 카메라를 정수 배율로 가깝게 하려면 필요 (docs/PROGRESS.md [5]).
+	# 설정 fx_render 를 'pixel' 로 강제한 경우만 640×360 그리기 (그때는 카메라 거리 변경 없음)
+	var smooth: bool = Settings.get_value("graphics", "fx_render", "auto") != "pixel"
 	eff["render"] = "smooth" if smooth else "pixel"
 	if smooth:
 		root.content_scale_mode = Window.CONTENT_SCALE_MODE_CANVAS_ITEMS
@@ -57,11 +55,19 @@ func num(key: String, default := 0.0) -> float:
 	return float(v)
 
 func _last_render_check() -> String:
+	return "pixel" if Settings.get_value("graphics", "fx_render", "auto") == "pixel" else "smooth"
+
+## 카메라 줌 (7단계 [5]): 화면에 보이는 게임 높이가 설정 '카메라 거리'의 목표(기본 270px ≈ 가로 30칸)에 가깝도록,
+## '게임 1픽셀 = 화면 k픽셀' 의 k 를 정수로 고른다. 줌 = k / UI 배율(정수) 이라 도트는 늘 정수배로 또렷하다.
+func world_zoom() -> float:
 	var root := get_tree().root
-	var k := minf(root.size.x / 640.0, root.size.y / 360.0)
-	var want: String = preset.get("render", "smooth")
-	if want == "smooth" and Settings.get_value("graphics", "fx_render", "auto") == "auto" and k > float(Data.raw.graphics.get("smooth_max_scale", 3)) + 0.99: want = "pixel"
-	return want
+	if root.content_scale_mode != Window.CONTENT_SCALE_MODE_CANVAS_ITEMS: return 1.0
+	var s := screen_scale()
+	var dist: String = Settings.get_value("graphics", "camera_distance", "default")
+	var hs: Dictionary = Data.raw.graphics.camera.view_height
+	var target := float(hs.get(dist, hs["default"]))
+	var k := maxf(1.0, roundf(float(root.size.y) / target))
+	return k / s
 
 ## 화면 픽셀 / 게임 픽셀 배율 (smooth 에서 2, 3 …, pixel 에서 1)
 func screen_scale() -> float:

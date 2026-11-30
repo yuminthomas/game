@@ -133,7 +133,7 @@ func _physics_process(delta: float) -> void:
 	match ai:
 		A.IDLE:
 			_wander(sdt, tm)
-			if pl and not pl.dead and pl.global_position.distance_to(global_position) < 140 and _in_leash(pl.global_position): _set_ai(A.CHASE)
+			if pl and not pl.dead and pl.global_position.distance_to(global_position) < float(def.get("aggro", Data.bal("enemy.aggro_range", 120))) and _in_leash(pl.global_position): _set_ai(A.CHASE)
 		A.CHASE:
 			if pl == null or pl.dead or not _in_leash(pl.global_position):
 				_set_ai(A.IDLE); wander_to = home; return

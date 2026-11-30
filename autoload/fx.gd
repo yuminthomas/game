@@ -37,7 +37,7 @@ func impact(strength := 1.0, world_pos = null) -> void:
 	var vp := get_viewport()
 	if world_pos != null and vp and vp.get_camera_2d():
 		var cam := vp.get_camera_2d()
-		var vs := vp.get_visible_rect().size
+		var vs: Vector2 = vp.get_visible_rect().size / cam.zoom
 		impact_focus = ((world_pos as Vector2) - (cam.get_screen_center_position() - vs / 2)) / vs
 
 func number(pos: Vector2, value: float, kind := "normal") -> void:

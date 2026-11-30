@@ -55,6 +55,7 @@ func _ready() -> void:
 	_choice("조이스틱", "control", "joystick", [["floating", "손가락 위치"], ["fixed", "고정"]])
 	_check("fps 가 낮으면 그래픽 품질 자동으로 낮추기", "graphics", "auto_quality")
 	settings_box.add_child(UITheme.label("화면·소리", 11, UITheme.GOLD.lightened(0.3)))
+	_choice("카메라 거리", "graphics", "camera_distance", [["near", "가깝게"], ["default", "기본"], ["far", "멀게"]])
 	_slider("화면 흔들림", "gameplay", "shake", 0.0, 2.0, 0.1)
 	_slider("HUD 크기", "gameplay", "hud_scale", 0.8, 1.2, 0.05)
 	_slider("선입력 허용 시간(초)", "control", "input_buffer", 0.0, 0.3, 0.01)
