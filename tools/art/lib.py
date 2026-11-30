@@ -275,6 +275,7 @@ def save(canvas_or_img, rel, normal=None, with_normal=True):
     path = os.path.join(OUT_ROOT, rel + ".png")
     os.makedirs(os.path.dirname(path), exist_ok=True)
     if isinstance(canvas_or_img, Canvas):
+        if not rel.startswith("tiles/"): destair(canvas_or_img)      # 원칙 0: 긴 1px 대각 계단 → 2px 계단
         img = canvas_or_img.image()
         nimg = canvas_or_img.normal_image() if with_normal else None
     else:
@@ -425,6 +426,49 @@ def clean_zigzag(mask, passes=2):
         n4 = p[:-2, 1:-1].astype(int) + p[2:, 1:-1] + p[1:-1, :-2] + p[1:-1, 2:]
         m = m | (~m & (n4 >= 3))                # 한 칸짜리 홈 메우기
     return m
+
+
+def destair(cv, min_run=2, passes=4):
+    """원칙 0 마무리 (save 가 자동으로 부름): 1px 대각 계단이 min_run 번 넘게 이어진 곳에서
+    안쪽 모서리(2×2 창에 3칸 찬 곳)를 한 칸 걸러 채워 2px 계단으로 바꾼다. 채운 칸 색·높이는 가로·세로 이웃에서 가져온다."""
+    for _ in range(passes):
+        a = cv.alpha.astype(np.int8)
+        s = a[:-1, :-1] + a[1:, :-1] + a[:-1, 1:] + a[1:, 1:]
+        c = (s == 1) | (s == 3)
+        h, w = c.shape
+        changed = False
+        for dirx in (1, -1):
+            run = np.zeros((h, w), np.int32)
+            xs = range(w) if dirx == 1 else range(w - 1, -1, -1)
+            for y in range(h):
+                for x in xs:
+                    if not c[y, x]: continue
+                    px = x - dirx
+                    run[y, x] = run[y - 1, px] + 1 if (y > 0 and 0 <= px < w) else 1
+            # 막대 끝이 1px 씩 차례로 낮아지는 계단: 바깥 모서리(1칸만 찬 창)의 끝 픽셀을 한 칸 걸러 지운다
+            ty, tx = np.nonzero((run >= min_run) & (run % 2 == 0) & (s == 1))
+            for y, x in zip(ty, tx):
+                win = cv.alpha[y:y + 2, x:x + 2]
+                on = np.argwhere(win)
+                if len(on) != 1: continue
+                py_, px_ = y + on[0][0], x + on[0][1]
+                n4 = sum(1 for (dy, dx) in ((0, 1), (0, -1), (1, 0), (-1, 0))
+                         if 0 <= py_ + dy < cv.h and 0 <= px_ + dx < cv.w and cv.alpha[py_ + dy, px_ + dx])
+                if n4 == 1: cv.alpha[py_, px_] = False; changed = True
+            ys, xs2 = np.nonzero((run >= min_run) & (run % 2 == 1) & (s == 3))
+            for y, x in zip(ys, xs2):
+                win = cv.alpha[y:y + 2, x:x + 2]
+                hole = np.argwhere(~win)
+                if len(hole) != 1: continue
+                hy, hx = y + hole[0][0], x + hole[0][1]
+                for (dy, dx) in ((0, 1), (0, -1), (1, 0), (-1, 0)):
+                    ny, nx = hy + dy, hx + dx
+                    if 0 <= ny < cv.h and 0 <= nx < cv.w and cv.alpha[ny, nx]:
+                        cv.rgb[hy, hx] = cv.rgb[ny, nx]; cv.height[hy, hx] = cv.height[ny, nx]
+                        cv.alpha[hy, hx] = True; changed = True
+                        break
+        if not changed: break
+    return cv
 
 
 def zigzag_score(mask):
