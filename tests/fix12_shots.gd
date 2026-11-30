@@ -26,6 +26,10 @@ func _ready() -> void:
 	Settings.set_value("graphics", "auto_quality", false, false)
 	Settings.set_value("graphics", "quality", OS.get_environment("GFX_Q") if OS.get_environment("GFX_Q") != "" else "high", false)
 	Game.data.equipment.weapon = Items.make_weapon("sword_old_meridian")
+	# FX="fx_lut=false,fx_hdr=false" 처럼 효과를 바꿔 비교
+	for kv in OS.get_environment("FX").split(",", false):
+		var p: PackedStringArray = kv.split("=")
+		Settings.set_value("graphics", p[0], true if p[1] == "true" else (false if p[1] == "false" else p[1]), false)
 	_run.call_deferred()
 
 func frames(n: int) -> void:

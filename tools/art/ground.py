@@ -5,7 +5,7 @@ wang_<층>.png (256×64)  : 코너 오토타일. 가로 = 마스크 0~15 (왼위
   meadow : 숲 바닥 (한 단계 어두운 청록, 넓은 영역에만)
   dirt   : 흙길 (먼지 낀 모브), 풀이 직사각형 덩어리로 먹어 들어감
   stone  : 갈라진 돌바닥 (폐허 광장·돌길)
-  water  : 빛나는 물 (안쪽 청백 빛, 물가 짙은 둑 + 밝은 테두리, 수평 물결 막대)
+  water  : 빛나는 물 (평평한 청백, 물결은 셰이더). 행 0~3 = 맞닿은 땅(풀·숲 바닥·흙·돌)의 젖은 2px 띠 (12단계)
   face   : 절벽 옆면 (짙은 남색 + 수평 돌 줄무늬 + 수직으로 늘어진 덩굴)
   rim    : 높은 땅 윗면 (한 단계 밝게, 남·동·서 가장자리 밝은 입술)
   void   : 낭떠러지 (깊은 남색, 가장자리 단)
@@ -132,11 +132,23 @@ def p_stone(cv, ox, oy, inside, d, rng, row, mb):
     put(cv, ox, oy, inside, "S2", 0.0)
 
 
+# 12단계 [7]: 물가는 검은 둑 선 대신 '물과 맞닿은 땅'이 젖어 한 단계 진해진 2px 띠. 행 = 맞닿은 땅 종류 (구역 생성기가 고름)
+SHORE = {0: "W0", 1: "W1", 2: "W2", 3: "W3"}      # 풀·숲 바닥·흙·돌의 젖은 색 (palette W: 각 땅 색보다 살짝 진하게)
+SHORE_W = 2
+
+
 def p_water(cv, ox, oy, inside, d, rng, row, mb):
-    """빛나는 물: 평평한 한 색 + 둑 1px (물결·반짝임 막대는 셰이더가 그린다)."""
+    """빛나는 물: 평평한 한 색 (물결·반짝임 막대는 셰이더가 그린다). 물 밖 2px 땅에 젖은 땅 띠 (정사각 팽창이라 모서리도 직각)."""
     put(cv, ox, oy, inside, "B3", -0.5)
-    up, down, left, right = edges(inside)
-    put(cv, ox, oy, up | down | left | right, "D2", -0.3)
+    p = np.pad(inside, SHORE_W, mode="edge")
+    grown = np.zeros_like(inside)
+    for dy in range(-SHORE_W, SHORE_W + 1):
+        for dx in range(-SHORE_W, SHORE_W + 1):
+            grown |= p[SHORE_W + dy:SHORE_W + dy + T, SHORE_W + dx:SHORE_W + dx + T]
+    put(cv, ox, oy, grown & ~inside, SHORE[row], 0.0)
+    # 노멀은 평평하게: 높이 차(물 -0.5 / 땅 0)로 만든 비탈 노멀이 광원에서 검은 선처럼 어두워지던 문제
+    m = grown | inside
+    cv.nrm[oy:oy + T, ox:ox + T][m] = (0.0, 0.0, 1.0)
 
 
 def p_face(cv, ox, oy, inside, d, rng, row, mb):

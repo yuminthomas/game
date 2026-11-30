@@ -287,12 +287,20 @@ func build_tiles(tileset: TileSet) -> void:
 				var m := corners(k, x, y)
 				if m != 0:
 					var row := variant if k == "dirt" else 0
+					if k == "water": row = shore_row(x, y)
 					layers[k.capitalize()].set_cell(Vector2i(x, y), SRC[k], Vector2i(m, row))
 	var terr := PackedByteArray(); terr.resize(w * h)
 	for y in h:
 		for x in w: terr[y * w + x] = cell_code(x, y)
 	root.size = Vector2i(w, h)
 	root.terrain = terr
+
+## 12단계 [7] 물가 젖은 땅 띠 색: 이 칸 둘레 땅 종류 (돌 3 > 흙 2 > 숲 바닥 1 > 풀 0)
+func shore_row(x: int, y: int) -> int:
+	if corners("stone", x, y) != 0: return 3
+	if corners("dirt", x, y) != 0: return 2
+	if corners("meadow", x, y) != 0: return 1
+	return 0
 
 func build_blockers() -> void:
 	var body := StaticBody2D.new()

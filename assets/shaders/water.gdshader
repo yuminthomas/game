@@ -14,9 +14,13 @@ float hash(vec2 p) {
 }
 
 void fragment() {
-	vec4 c = texture(TEXTURE, UV);
+	// 12단계 [7]: Godot 4 의 fragment COLOR 는 이미 '텍스처 × 색'이다. 예전엔 여기서 텍스처를 한 번 더 곱해(c * COLOR) 물 층의 모든 색이
+	// 제곱돼 어두운 색이 거의 검정이 됐다 (물가 검은 선의 진짜 원인). 이제 COLOR 를 그대로 쓰고, 물빛만 예전 모습 그대로 두려고 따로 제곱한다.
+	vec4 c = COLOR;
 	vec2 wp = floor(world);
-	if (quality > 0.5 && c.a > 0.5 && c.b > c.r + 0.15) {
+	bool is_water = c.a > 0.5 && c.b > c.r + 0.15 && c.b > 0.6;     // 물빛(B3)만 — 물가 젖은 땅 띠는 물로 치지 않음
+	if (is_water) c.rgb *= c.rgb;                                     // 예전 물 색(제곱) 유지
+	if (quality > 0.5 && is_water) {
 		// 수평 물결 막대: 세 줄에 한 줄, 줄마다 속도가 다르고 정수 픽셀로 흐른다
 		float row = wp.y;
 		float sp = 3.0 + floor(hash(vec2(row, 1.0)) * 6.0);
@@ -40,5 +44,5 @@ void fragment() {
 			c.rgb *= glow;
 		}
 	}
-	COLOR = c * COLOR;
+	COLOR = c;
 }
