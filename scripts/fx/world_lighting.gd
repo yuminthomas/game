@@ -189,7 +189,7 @@ func _process(delta: float) -> void:
 	# 전역 셰이더 값: 해 방향·림라이트 (나무 sway, 캐릭터 rim 셰이더)
 	RenderingServer.global_shader_parameter_set("sun_dir", sd)
 	var rc: Dictionary = Data.raw.graphics.rim
-	var sun_k := clampf(s[1] / 0.46, 0.0, 1.0)
+	var sun_k := DayNight.sun_k
 	RenderingServer.global_shader_parameter_set("rim_color", s[2])
 	RenderingServer.global_shader_parameter_set("rim_strength", (lerpf(float(rc.night), float(rc.day), sun_k) if Gfx.on("rim") else 0.0))
 	if shade and is_instance_valid(shade):

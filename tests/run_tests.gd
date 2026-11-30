@@ -170,9 +170,15 @@ func _run() -> void:
 		if not Game.player.dead and not Transition.covered: break
 		await get_tree().process_frame
 	check(Game.zones.current_id == "laila" and not Game.player.dead and not Transition.covered, "죽으면 마지막 쉼터에서 부활 (빛이 걷히며)")
+	DayNight.set_phase("day")
+	await frames(3)
+	var day_amb: Color = main.lighting.modulate_node.color
 	DayNight.set_phase("night")
 	await frames(3)
-	check(DayNight.is_night() and main.lighting.modulate_node.color.v < 0.6, "밤 환경광")
+	var night_amb: Color = main.lighting.modulate_node.color
+	# 10단계: 밤은 예전 낮 밝기 — 낮보다 어둡고 푸르다
+	check(DayNight.is_night() and night_amb.r + night_amb.g < day_amb.r + day_amb.g and night_amb.b > night_amb.r, "밤 환경광: 낮보다 어둡고 푸름")
+	check(DayNight.light_factor() > 1.0, "밤에는 점광원이 더 밝다")
 	# 날씨: 비가 오면 빗줄기·젖은 바닥·흐린 햇빛·비 LUT, 맑음으로 돌아온다
 	Game.weather.set_weather("rain", true)
 	for i in 240: await get_tree().process_frame

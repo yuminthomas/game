@@ -98,6 +98,7 @@ func _process(delta: float) -> void:
 	_t += delta
 	var b := 1.0
 	if breathe: b += float(Data.raw.graphics.lights.breath_amount) * sin(_t * _spd)
+	b *= DayNight.light_factor()          # 10단계: 낮엔 은은하게, 밤엔 돋보이게
 	for i in lights.size():
 		lights[i].energy = energy * _mul[i] * b
 	if dot:
