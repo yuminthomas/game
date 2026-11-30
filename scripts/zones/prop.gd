@@ -71,6 +71,11 @@ static func texture_for(k: String, dir: String, lit := true) -> Texture2D:
 		return ct
 	return diffuse
 
+var shadow: Sprite2D      # 11단계 [3]: 구역 SunShadows 아래의 그림자 사본 (물체가 지워지면 같이 지움)
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE and is_instance_valid(shadow): shadow.queue_free()
+
 func _ready() -> void:
 	_build()
 	_phase = fmod(global_position.x * 0.013 + global_position.y * 0.007, TAU)
@@ -86,17 +91,11 @@ func _build() -> void:
 	var w := tex.get_width()
 	var h := tex.get_height()
 	var bottom := int(rule.get("bottom", 2))
-	# 10단계 [7] 해 그림자: 높이 상자를 땅에 비춘 평평한 직사각형들 (나무는 줄기·잎 상자, 유적·소품은 그림 윤곽 열 높이)
-	if rule.get("box_shadow", false) or rule.get("shadow", false):
-		var rs := RectShadow.new()
-		rs.set_meta("prop_part", true)
-		var bx: Array = RectShadow.rects_for(kind) if rule.get("box_shadow", false) else RectShadow.boxes_from_texture(kind, tex, h - bottom)
-		if flip:
-			var fl: Array = []
-			for r in bx: fl.append([-r[0] - r[1], r[1], r[2], r[3], r[4]])
-			bx = fl
-		rs.boxes = bx
-		add_child(rs)
+	# 11단계 [3] 해 그림자: 그림 실루엣을 해 방향으로 바닥에 비춘 사본 (구역의 SunShadows 묶음 아래, 화면 해상도로 매끈하게)
+	if is_instance_valid(shadow): shadow.queue_free()
+	shadow = null
+	if rule.get("shadow", false) and not Engine.is_editor_hint():
+		shadow = SunShadows.make_for(self, texture_for(kind, rule.get("dir", "props"), false), Vector2(-w / 2.0, -h + bottom), flip)
 	sprite = Sprite2D.new()
 	sprite.set_meta("prop_part", true)
 	sprite.texture = tex

@@ -28,6 +28,15 @@
 - 원인 2: `ZoneBuilder.area` 가 2~5줄마다 폭을 바꾸고 좌우를 ±칸 흔들어 작은 계단이 많았고, `path` 가 3~8칸마다 옆으로 밀렸다 → area 는 4~7줄 묶음·폭 2칸 단위·흔들기 없음(큰 직각 계단만), path 는 곧은 다리 + 모퉁이 직각만
 - 모든 구역 다시 생성 (배치 난수 순서가 바뀌어 나무·소품 자리도 바뀜). 전/후: `docs/screenshots/stage11/before_edges_water.png` / `after_edges_water.png`, 흙길 `before_clutter_wind_meadow.png` / `after_edges_path.png`
 
+### [3] 그림자: 실루엣 투영, 화면 해상도
+- 10단계 직사각형 그림자(`RectShadow`, 높이 상자·도트 계단)를 지우고 `SunShadows`(구역마다 CanvasGroup 하나)로 바꿈: 그림자를 만드는 물체(Prop, `props.json shadow`)마다 그림(diffuse) 사본을 같은 자리·같은 뒤집기로 이 묶음 아래에 둔다
+- `sun_shadow.gdshader`(정점): 발밑(노드 원점)보다 h px 위의 점을 땅에서 (sun_shadow.x·h, sun_shadow.y·h) 로 옮긴다 → 밑면은 제자리라 그림자가 물체가 땅에 닿는 곳에 붙고, 실루엣은 그림의 알파 그대로라 아치·창·무너진 벽 구멍·가지 틈이 그림자에서도 뚫린다. 선형 필터 + smoothstep 으로 텍셀 계단 없이 매끈하게
+- `shadow_group.gdshader`(묶음): 모든 그림자를 한 버퍼에 합친 뒤 한 색·한 투명도로 칠한다 → 겹쳐도 진해지지 않음. 가장자리는 화면 px 로 살짝 흐림(중간 5탭 1.2px, 높음 9탭 2.5px, 낮음은 그림자 끔)
+- 방향·길이: 해에 따라 아침 오른쪽·저녁 왼쪽으로 길게, 한낮 짧게, 밤은 달빛 방향으로 아주 옅게 (10단계 값 그대로). WorldLighting 이 매 프레임 전역 셰이더 값 `sun_shadow` 와 묶음 색만 넣는다 → 계산 가벼움, 해가 움직이면 그림자도 부드럽게 따라감
+- 정한 값: `graphics.json sun_shadow` (alpha 0.42, color, fit_margin 160 — 긴 그림자가 묶음 버퍼 밖으로 잘리지 않게), presets `shadow_soft`·`shadow_taps`
+- 성능: 이 컨테이너는 GPU 가 없어 소프트웨어 렌더(llvmpipe)로만 잼 — 바람 초원 '중간' 1280×720 에서 그림자 끔 100ms → 켬 172ms (전체 화면 버퍼 복사·흐림 패스 3번이 채우기 비용으로 크게 잡힘). 실제 GPU 에서는 이 패스들이 각 1ms 미만이라 '중간' 60fps 를 지킬 것으로 보나 **실기기 확인 필요** (남은 문제)
+- 나무 `tree_shadows.json` 생성과 `box_shadow` 규칙은 지움 (나무도 실루엣 그림자)
+
 ## 10단계: 수정 모음
 ### [1] 숲의 밝은 사각형 오류
 - 재현: 깨어난 풀밭 서쪽 숲 가장자리(나무가 겹친 곳). 전 `docs/screenshots/bug_bright_squares_before.png` / 후 `bug_bright_squares_after.png` (같은 장소·시간, 1280×720)

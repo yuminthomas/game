@@ -30,7 +30,7 @@ scripts/player/ Player(상태 머신·방어·기력·고유 효과), PlayerAtta
 scripts/skills/ SkillExecutor(시전 조건·공용 연출), SkillRun(동작 유형 28종), GhostActor(크로노 '잔상')
 scripts/enemies/ Enemy(허수아비·테스트 몬스터 AI)
 scripts/world/ TestZone(1단계 테스트 구역, 디버그 `zone test`), ZoneGround, GameCamera, LootDrop
-scripts/zones/ GameZone(구역 장면 뿌리, 연출층·원경 층을 만듦), ZoneManager(이동·페이드·미리 불러오기), Prop(편집 가능한 오브젝트), RectShadow(해 방향 직사각형 그림자: 나무·유적·소품), FarLayer(낭떠러지 너머 원경), Portal, RestLantern, Workbench, StorageBox, TreasureChest, SwordPickup, MonsterSpawner, KeyHint, Butterfly
+scripts/zones/ GameZone(구역 장면 뿌리, 연출층·원경 층을 만듦), ZoneManager(이동·페이드·미리 불러오기), Prop(편집 가능한 오브젝트), SunShadows(해 그림자 층: 물체 실루엣을 셰이더로 바닥에 비춤, 구역마다 CanvasGroup 하나), FarLayer(낭떠러지 너머 원경), Portal, RestLantern, Workbench, StorageBox, TreasureChest, SwordPickup, MonsterSpawner, KeyHint, Butterfly
 scripts/fx/    WorldLighting(낮밤 환경광·햇빛·그림자·점광원 예산·숲 그늘·후처리·LUT·입자), GlowLight(겹 광원), Weather(날씨), Wading(물에 잠김), Footsteps, ChronolithAura, Fireflies(흩어지는 반딧불)
 scenes/zones/  구역 장면 (tools/build_zones 가 생성, 에디터에서 편집 가능)
 assets/        sprites(생성 PNG + _n 노멀맵), tiles(타일셋), shaders, audio, fonts
