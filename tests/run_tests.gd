@@ -392,13 +392,13 @@ func _village_paths() -> void:
 		if not path.is_empty() and path[path.size() - 1].distance_to(to) < 20: door_ok += 1
 		else: print("   집 앞 길 없음: ", p.kind, " ", p.global_position / 16)
 	check(doors >= 10 and door_ok == doors, "돌집 %d채 (10채 이상), 앞까지 모두 길 있음 (%d/%d)" % [doors, door_ok, doors])
-	# 큰 그림 뒤로 가면 반투명
+	# 10단계 [4]: 큰 그림 뒤로 가도 투명해지지 않는다
 	var house: Prop = null
 	for p in z.find_children("*", "Prop", true, false):
 		if p.kind.begins_with("ruin_house_") and house == null: house = p
 	Game.player.global_position = house.global_position + Vector2(0, -24)
 	for i in 40: await frames(1)
-	check(house.sprite.modulate.a < 0.7, "돌집 뒤: 반투명 (%.2f)" % house.sprite.modulate.a)
+	check(house.sprite.modulate.a > 0.99, "돌집 뒤: 투명해지지 않음 (%.2f)" % house.sprite.modulate.a)
 	Game.player.global_position = plaza
 	# 실제로 걸어가기: 찾은 경로를 따라 방향 입력(조이스틱 값)을 준다 — 키보드로 길을 따라 걷는 것과 같다
 	for k in ["남쪽 포탈", "서쪽 출구", "북쪽 끝", "동쪽 끝", "사당(계단 위)"]:

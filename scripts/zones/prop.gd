@@ -83,7 +83,7 @@ static func texture_for(k: String, dir: String, lit := true) -> Texture2D:
 func _ready() -> void:
 	_build()
 	_phase = fmod(global_position.x * 0.013 + global_position.y * 0.007, TAU)
-	set_process(not Engine.is_editor_hint() and (not parts.is_empty() or rule.get("occlude", false) or rule.get("rustle", false)))
+	set_process(not Engine.is_editor_hint() and (not parts.is_empty() or rule.get("rustle", false)))
 
 func _build() -> void:
 	for c in get_children():
@@ -214,15 +214,3 @@ func _process(delta: float) -> void:
 			# 원칙 0: 돌리지 않고 정수 픽셀로 밀어 흔들림을 낸다
 			"swing": ps.offset.x = -ps.get_meta("px") + roundf(sin(_t * 1.7 + _phase) * 3.0)     # 아무도 없는데 혼자 흔들리는 그네
 			"cloth": ps.offset.x = -ps.get_meta("px") + roundf(sin(_t * 2.3 + _phase + ps.position.x * 0.2) * 1.0)
-	if rule.get("occlude", false) and sprite and Game.player:
-		var pp: Vector2 = Game.player.global_position
-		var r := Rect2(global_position + sprite.offset, sprite.texture.get_size())
-		var behind := r.has_point(pp + Vector2(0, -10)) and pp.y < global_position.y - 2
-		var target := float(Prop._cfg.get("occlude_alpha", 0.45)) if behind else 1.0
-		if str(rule.occlude) == "roof":
-			# 건물: 지붕(굴뚝 포함)만 반투명, 벽은 그대로
-			for ps in parts:
-				if ps.get_meta("anim") == "roof": ps.modulate.a = move_toward(ps.modulate.a, target, delta * 4.0)
-		else:
-			sprite.modulate.a = move_toward(sprite.modulate.a, target, delta * 4.0)
-			for ps in parts: ps.modulate.a = sprite.modulate.a

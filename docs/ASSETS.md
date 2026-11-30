@@ -106,7 +106,7 @@ GDD 11-3 의 레이어 목록에 장갑·신발 색 반영(GDD 9-2)을 위해 `f
 | `props/workbench`, `storage`, `chest_<closed\|open>`, `sword_in_ground` | 상호작용 물체 |
 | `ui/panel`, `tip`, `btn_*`, `slot`, `slot_rim`, `bar`, `divider`, `gem`, `gem_big`, `cursor`, `cursor_attack` | UI 9-슬라이스·커서 (`ui.py`, `docs/ART_STYLE.md` 8장) |
 
-오브젝트의 충돌·흔들림·반투명·그림자·광원·소리·부속 규칙은 `data/props.json`. 모든 그림은 `python3 tools/art/build_all.py` 로 다시 만들고, `python3 tools/art/check_ortho.py` 로 원칙 0(1px 대각 계단)을 점검한다.
+오브젝트의 충돌·흔들림·그림자·광원·소리·부속 규칙은 `data/props.json`. 모든 그림은 `python3 tools/art/build_all.py` 로 다시 만들고, `python3 tools/art/check_ortho.py` 로 원칙 0(1px 대각 계단)을 점검한다.
 
 ## 5-2. 소리
 모든 소리는 외부 음원 없이 이 저장소의 스크립트가 합성한다 → 출처: 프로젝트 자체 제작, 라이선스: 이 프로젝트 소유(외부 배포 시 CC0 로 둬도 문제없음). 22050Hz 모노 16비트 WAV, 가져올 때 QOA 압축.

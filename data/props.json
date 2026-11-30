@@ -1,7 +1,6 @@
 {
- "_comment": "구역 오브젝트 규칙 (6단계 새 그림). kind(파일 이름)를 match 정규식으로 찾아 처음 맞는 항목을 쓴다. collider: circle 반지름 또는 rect [w,h] (발밑 기준, auto_w 면 그림 너비×값). sway: 바람 흔들림(정수 픽셀). occlude: 뒤로 가면 반투명. bottom: 그림 아래 여백(px). light: [반지름, r,g,b, 세기, 가운데 빛 점 세기(블룸)]. rustle: 지나갈 수 있는 덤불. decor: 바닥 장식(z). parts anim swing/cloth 는 회전 없이 픽셀 이동 (원칙 0). sound: data/graphics.json sound.sources. 값은 (decided) 7단계 [8]: 거대 유적·크로놀리스는 바닥에 닿는 아랫부분만 충돌 (colliders: [[x, y, w, h], ...] 여러 개 = 문 기둥처럼 가운데를 지나갈 수 있는 것).",
+ "_comment": "구역 오브젝트 규칙 (6단계 새 그림). kind(파일 이름)를 match 정규식으로 찾아 처음 맞는 항목을 쓴다. collider: circle 반지름 또는 rect [w,h] (발밑 기준, auto_w 면 그림 너비×값). sway: 바람 흔들림(정수 픽셀). bottom: 그림 아래 여백(px). light: [반지름, r,g,b, 세기, 가운데 빛 점 세기(블룸)]. rustle: 지나갈 수 있는 덤불. decor: 바닥 장식(z). parts anim swing/cloth 는 회전 없이 픽셀 이동 (원칙 0). sound: data/graphics.json sound.sources. 값은 (decided) 7단계 [8]: 거대 유적·크로놀리스는 바닥에 닿는 아랫부분만 충돌 (colliders: [[x, y, w, h], ...] 여러 개 = 문 기둥처럼 가운데를 지나갈 수 있는 것).",
  "sway_speed": 1.6,
- "occlude_alpha": 0.45,
  "rustle_radius": 10.0,
  "rustle_decay": 2.5,
  "rustle_skew": 0.12,
@@ -31,7 +30,6 @@
     0,
     -5
    ],
-   "occlude": true,
    "shadow": true,
    "bottom": 1
   },
@@ -52,7 +50,6 @@
      8
     ]
    ],
-   "occlude": true,
    "shadow": true,
    "bottom": 1
   },
@@ -73,7 +70,6 @@
      8
     ]
    ],
-   "occlude": true,
    "shadow": true,
    "bottom": 1
   },
@@ -90,7 +86,6 @@
     0,
     -7
    ],
-   "occlude": true,
    "shadow": true,
    "bottom": 1,
    "light": [
@@ -149,7 +144,6 @@
     0,
     -14
    ],
-   "occlude": true,
    "shadow": true,
    "bottom": 1,
    "light": [
@@ -182,7 +176,6 @@
      26
     ]
    ],
-   "occlude": true,
    "shadow": true,
    "bottom": 1,
    "light": [
@@ -211,7 +204,6 @@
     0,
     -20
    ],
-   "occlude": true,
    "shadow": true,
    "bottom": 1,
    "light": [
@@ -240,7 +232,6 @@
     0,
     -16
    ],
-   "occlude": true,
    "shadow": true,
    "bottom": 1,
    "light": [
@@ -266,7 +257,6 @@
     [71, -10, 22, 16],
     [-13, -10, 42, 14]
    ],
-   "occlude": true,
    "shadow": true,
    "bottom": 1,
    "light": [
@@ -295,7 +285,6 @@
     0,
     -10
    ],
-   "occlude": true,
    "shadow": true,
    "bottom": 1,
    "light": [
@@ -360,7 +349,6 @@
     "circle": 3
    },
    "sway": 1.0,
-   "occlude": true,
    "shadow": false,
    "bottom": 3,
    "box_shadow": true
@@ -372,7 +360,6 @@
     "circle": 2
    },
    "sway": 0.9,
-   "occlude": true,
    "shadow": false,
    "bottom": 3,
    "box_shadow": true
@@ -384,7 +371,6 @@
     "circle": 2
    },
    "sway": 0.8,
-   "occlude": true,
    "shadow": false,
    "bottom": 3,
    "box_shadow": true
@@ -400,7 +386,6 @@
    },
    "sway": 0.4,
    "shadow": true,
-   "occlude": true,
    "bottom": 2
   },
   {
@@ -519,7 +504,6 @@
     0,
     -8
    ],
-   "occlude": true,
    "shadow": true,
    "bottom": 2
   },
@@ -537,7 +521,6 @@
     0,
     -6
    ],
-   "occlude": true,
    "shadow": true,
    "bottom": 2
   },
@@ -587,7 +570,6 @@
     ]
    },
    "shadow": true,
-   "occlude": true,
    "bottom": 2
   },
   {
