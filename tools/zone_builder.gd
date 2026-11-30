@@ -34,6 +34,10 @@ var leaf_pref := []                 # (8단계부터 쓰지 않음 — 색 조�
 var _codes := PackedByteArray()
 
 const TREE_COLOR_COUNT := 6       # 8단계 나무 색 조합 수 (tools/art/trees.py COLORS)
+## 12단계 [3] 바닥 무늬 무리 (decided): 칸 수 TEX_CLUSTER_AREA 마다 무리 하나, 반지름 TEX_CLUSTER_R 칸, 무리 안 칸의 TEX_CLUSTER_FILL 만 무늬
+const TEX_CLUSTER_AREA := 260.0
+const TEX_CLUSTER_R := Vector2(1.5, 3.0)
+const TEX_CLUSTER_FILL := 0.4
 
 func _init(zone_id: String, width: int, height: int, s: int) -> void:
 	id = zone_id; w = width; h = height; seed = s
@@ -264,15 +268,25 @@ func build_tiles(tileset: TileSet) -> void:
 		l.z_as_relative = false
 		add(l)
 		layers[nm] = l
+	# 12단계 [3]: 바닥 무늬(잡초·들꽃 점, 흙의 작은 돌·진한 점)는 고르게 흩지 않고 몇 군데 작은 무리에만.
+	# 무리 자리는 따로 쓰는 난수로 정해 오브젝트 배치 난수 순서는 그대로.
+	var crng := RandomNumberGenerator.new()
+	crng.seed = seed * 7919 + 11
+	var clusters := []
+	for i in maxi(3, int(w * h / TEX_CLUSTER_AREA)):
+		clusters.append([Vector2(crng.randf_range(0, w), crng.randf_range(0, h)), crng.randf_range(TEX_CLUSTER_R.x, TEX_CLUSTER_R.y)])
 	for y in h:
 		for x in w:
-			var hv := absi(hash(Vector2i(x, y) * seed)) % 10
+			var hv := absi(hash(Vector2i(x, y) * seed)) % 100
+			var in_cluster := clusters.any(func(c): return (c[0] as Vector2).distance_to(Vector2(x + 0.5, y + 0.5)) < c[1])
+			var marked := in_cluster and hv < int(TEX_CLUSTER_FILL * 100)
+			var variant := 1 + hv % 3 if marked else 0
 			if cell_code(x, y) != 7:          # 낭떠러지 칸은 바닥을 비워 원경 층이 보이게
-				layers.Ground.set_cell(Vector2i(x, y), SRC.grass, Vector2i([0, 0, 0, 0, 0, 0, 1, 2, 3, 0][hv], 0))
-			var row := absi(hash(Vector2i(x * 3 + 1, y * 5 + 2) + Vector2i(seed, seed))) % 4
+				layers.Ground.set_cell(Vector2i(x, y), SRC.grass, Vector2i(variant, 0))
 			for k in LAYERS:
 				var m := corners(k, x, y)
 				if m != 0:
+					var row := variant if k == "dirt" else 0
 					layers[k.capitalize()].set_cell(Vector2i(x, y), SRC[k], Vector2i(m, row))
 	var terr := PackedByteArray(); terr.resize(w * h)
 	for y in h:

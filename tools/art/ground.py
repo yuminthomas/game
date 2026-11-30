@@ -82,9 +82,22 @@ def wang(kind, painter, amp=3):
 
 # ---------------------------------------------------------------- 풀 바탕
 def grass():
-    """7단계: 넓은 영역이 거의 한 색 — 네 변형 모두 같은 평평한 색 (변화는 작은 상자 오브젝트로 준다)."""
+    """넓은 영역이 거의 한 색. 12단계 [3]: 변형 0 은 무늬 없음, 1~3 에만 아주 작은 무늬 — 구역 생성기가 몇 군데 작은 무리로만 쓴다.
+    1: 잡초 포기 둘 (2~3px 직각 'ㄴ' 모양, 한 단계 어둡게·밝게)  2: 들꽃 점 (흰·연분홍 1~2px)  3: 잡초 하나 + 연노랑 점."""
     cv = Canvas(T * 4, T)
     cv.fill(np.ones((T, T * 4), bool), "T2", 0.0)
+
+    def px(x, y, w, h, c):
+        cv.rgb[y:y + h, x:x + w] = col(c)
+
+    def weed(x, y):                       # 직각 잡초 포기: 세로 2px + 옆 1px (어둡게), 끝 1px 밝게
+        px(x, y, 1, 2, "T1"); px(x + 1, y + 1, 1, 1, "T1"); px(x, y, 1, 1, "T3")
+    o = T
+    weed(o + 3, 4); weed(o + 10, 10)
+    o = T * 2
+    px(o + 4, 5, 1, 1, "S6"); px(o + 11, 3, 2, 1, "P4"); px(o + 8, 11, 1, 1, "S6")
+    o = T * 3
+    weed(o + 5, 9); px(o + 11, 5, 1, 1, "F4")
     return cv
 
 
@@ -94,7 +107,25 @@ def p_meadow(cv, ox, oy, inside, d, rng, row, mb):
 
 
 def p_dirt(cv, ox, oy, inside, d, rng, row, mb):
+    """흙길 한 색. 12단계 [3]: 변형(행) 1~3 에만 작은 돌(2~3px 상자: 윗면 밝게·앞면 어둡게)과 살짝 진한 흙 점 — 가장자리 2px 안쪽에만."""
     put(cv, ox, oy, inside, "E3", 0.0)
+    if row == 0: return
+    ok = inside & (d >= 3)
+    marks = {1: [("stone", 4, 5), ("dot", 11, 10)], 2: [("dot", 5, 11), ("dot", 9, 4), ("stone", 11, 8)], 3: [("stone3", 6, 7)]}[row]
+    for kind, x, y in marks:
+        if kind == "dot":
+            if ok[y, x]: put(cv, ox, oy, _one(x, y, 1, 1), "E2", 0.0)
+        else:
+            w = 3 if kind == "stone3" else 2
+            if ok[y:y + 2, x:x + w].all():
+                put(cv, ox, oy, _one(x, y, w, 1), "E4", 0.2)       # 윗면
+                put(cv, ox, oy, _one(x, y + 1, w, 1), "E2", 0.1)   # 앞면
+
+
+def _one(x, y, w, h):
+    m = np.zeros((T, T), bool)
+    m[y:y + h, x:x + w] = True
+    return m
 
 
 def p_stone(cv, ox, oy, inside, d, rng, row, mb):
