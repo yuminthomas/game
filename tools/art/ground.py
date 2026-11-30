@@ -1,223 +1,194 @@
-"""바닥·지형 타일 (16×16, docs/ART_STYLE.md 5장).
+"""바닥·지형 타일 (16×16, docs/ART_STYLE.md 5장, 원칙 0: 경계는 수평·수직, 직각으로 꺾임).
 
-grass.png (64×16)       : 풀 바탕 4변형. 넓게 거의 한 색, 변형은 2~3px 아주 드문 무늬만 다르다
+grass.png (64×16)       : 풀 바탕 4변형. 넓게 거의 한 색, 변형은 아주 드문 작은 직사각형 무늬만 다르다
 wang_<층>.png (256×64)  : 코너 오토타일. 가로 = 마스크 0~15 (왼위1 오위2 오아래4 왼아래8), 세로 = 변형 4
   meadow : 숲 바닥 (한 단계 어두운 청록, 넓은 영역에만)
-  dirt   : 흙길 (먼지 낀 모브), 가장자리는 풀이 먹어 들어감
-  stone  : 갈라진 돌바닥 (폐허 광장·돌길), 틈에 이끼
-  water  : 빛나는 물 (안쪽 청백 빛, 물가 짙은 둑 + 밝은 테두리)
-  face   : 절벽 옆면 (높은 땅 바로 아래 한 칸, 짙은 남색 + 세로 흐름 줄 + 늘어진 덩굴)
-  rim    : 높은 땅 가장자리 테두리 (밝은 1px 입술)
-  void   : 낭떠러지 (깊은 남색, 가장자리는 아래로 떨어지는 단)
-경계: 칸 가장자리에서는 꼭짓점 값만으로 경계가 정해져(노이즈 0) 이웃 타일과 이음매 없이 맞는다.
+  dirt   : 흙길 (먼지 낀 모브), 풀이 직사각형 덩어리로 먹어 들어감
+  stone  : 갈라진 돌바닥 (폐허 광장·돌길)
+  water  : 빛나는 물 (안쪽 청백 빛, 물가 짙은 둑 + 밝은 테두리, 수평 물결 막대)
+  face   : 절벽 옆면 (짙은 남색 + 수평 돌 줄무늬 + 수직으로 늘어진 덩굴)
+  rim    : 높은 땅 윗면 (한 단계 밝게, 남·동·서 가장자리 밝은 입술)
+  void   : 낭떠러지 (깊은 남색, 가장자리 단)
+경계 만들기: 칸을 네 사분면으로 나눠 꼭짓점 값대로 채우고, 사분면 경계선(x=8, y=8)을 구간마다 정수만큼 밀어
+직선으로 달리다 직각으로 꺾이는 경계를 만든다. 칸 가장자리 2px 안에서는 밀지 않아 이웃 타일과 이음매가 맞는다.
 """
-import math
-
 import numpy as np
-from PIL import Image
 
-from lib import Canvas, col, rng_for, save, distance
-from palette import COLORS
+from lib import Canvas, col, distance, rng_for, runs, save
 
 T = 16
-ROWS = 4      # 변형 줄 수 (반복이 티 나지 않게)
+ROWS = 4
 
 
-def field(mask_bits, rng, rough=0.28, scale=1.0):
-    """마스크(4 꼭짓점) → 16×16 내부 판정 값 (0~1). 가운데로 갈수록 노이즈가 커지고 칸 가장자리에선 0."""
-    tl, tr, br, bl = [(mask_bits >> i) & 1 for i in (0, 1, 2, 3)]
+def offsets(rng, amp):
+    """길이 16 의 계단 오프셋 (구간마다 정수, 칸 가장자리 근처는 0)."""
+    out = np.zeros(T, int)
+    x = 0
+    for L in runs(rng, T, 2, 6):
+        v = int(rng.integers(-amp, amp + 1))
+        out[x:x + L] = v
+        x += L
+    out[:2] = 0; out[-2:] = 0
+    # 3·4번째 칸은 반만 (가장자리 쪽으로 서서히)
+    out[2] = int(np.clip(out[2], -1, 1)); out[-3] = int(np.clip(out[-3], -1, 1))
+    return out
+
+
+def inside_mask(mbits, rng, amp=3):
+    tl, tr, br, bl = [(mbits >> i) & 1 for i in (0, 1, 2, 3)]
+    dx = offsets(rng, amp)      # 세로 경계(x=8)를 행 y 마다 미는 양
+    dy = offsets(rng, amp)      # 가로 경계(y=8)를 열 x 마다 미는 양
     yy, xx = np.mgrid[0:T, 0:T]
-    u = (xx + 0.5) / T
-    v = (yy + 0.5) / T
-    f = tl * (1 - u) * (1 - v) + tr * u * (1 - v) + br * u * v + bl * (1 - u) * v
-    env = np.sin(np.pi * u) * np.sin(np.pi * v)
-    # 2px 블록 노이즈 → 계단형 경계
-    nz = rng.random((T // 2 + 1, T // 2 + 1))
-    nz = np.repeat(np.repeat(nz, 2, 0), 2, 1)[:T, :T]
-    return f + (nz - 0.5) * rough * 2 * env * scale
+    left = xx < 8 + dx[yy]
+    upper = yy < 8 + dy[xx]
+    q = np.where(upper, np.where(left, tl, tr), np.where(left, bl, br))
+    return q.astype(bool)
 
 
-def put(canvas, ox, m, name):
-    sub = canvas.rgb[:, ox:ox + T]
-    sub[m] = col(name)
-    canvas.alpha[:, ox:ox + T][m] = True
-
-
-def wang(kind, painter, rough=0.28):
-    cv = Canvas(T * 16, T * ROWS)
-    for row in range(ROWS):
-        for mbits in range(1, 16):
-            rng = rng_for("wang", kind, mbits, row)
-            f = field(mbits, rng, rough)
-            inside = f > 0.5
-            painter(cv, mbits * T, row * T, inside, f, rng, row)
-    return cv
-
-
-def place(cv, ox, oy, m, name, h=None):
+def put(cv, ox, oy, m, name, h=None):
     ys, xs = np.nonzero(m)
     cv.rgb[oy + ys, ox + xs] = col(name)
     cv.alpha[oy + ys, ox + xs] = True
     if h is not None: cv.height[oy + ys, ox + xs] = h
 
 
-def edge_of(inside):
-    """안쪽 가장자리 1px. 칸 바깥은 같은 값이 이어진다고 본다 (칸 경계에 선이 생기지 않게)."""
+def rect(cv, ox, oy, inside, x, y, w, h, name, only_inside=True, hgt=None):
+    m = np.zeros((T, T), bool)
+    m[max(0, y):min(T, y + h), max(0, x):min(T, x + w)] = True
+    if only_inside: m &= inside
+    put(cv, ox, oy, m, name, hgt)
+
+
+def edges(inside):
+    """안쪽 가장자리 (칸 바깥은 같은 값이 이어진다고 본다)."""
     p = np.pad(inside, 1, mode="edge")
-    return inside & ~(p[:-2, 1:-1] & p[2:, 1:-1] & p[1:-1, :-2] & p[1:-1, 2:])
+    up = inside & ~p[:-2, 1:-1]
+    down = inside & ~p[2:, 1:-1]
+    left = inside & ~p[1:-1, :-2]
+    right = inside & ~p[1:-1, 2:]
+    return up, down, left, right
+
+
+def wang(kind, painter, amp=3):
+    cv = Canvas(T * 16, T * ROWS)
+    for row in range(ROWS):
+        for mbits in range(1, 16):
+            rng = rng_for("wang6", kind, mbits, row)
+            inside = inside_mask(mbits, rng, amp)
+            d_in = distance(np.pad(inside, 4, mode="edge"))[4:-4, 4:-4]
+            painter(cv, mbits * T, row * T, inside, d_in, rng, row, mbits)
+    return cv
 
 
 # ---------------------------------------------------------------- 풀 바탕
 def grass():
     cv = Canvas(T * 4, T)
     cv.fill(np.ones((T, T * 4), bool), "T2", 0.0)
-    marks = [
-        [],                                              # 0: 완전히 한 색
-        [((3, 11), "T1"), ((4, 11), "T1"), ((4, 10), "T1")],   # 1: 작은 풀 그늘
-        [((11, 5), "T3")],                               # 2: 밝은 점 하나
-        [((6, 4), "T1"), ((12, 13), "T1"), ((13, 13), "T1")],  # 3: 아주 드문 무늬
-    ]
+    marks = [[], [(3, 10, 1, 2, "T1")], [(10, 5, 2, 1, "T3")], [(6, 12, 2, 1, "T1"), (12, 3, 1, 2, "T1")]]
     for i, mk in enumerate(marks):
-        for (x, y), c in mk: cv.px(i * T + x, y, c, 0.0)
+        for (x, y, w, h, c) in mk:
+            cv.rgb[y:y + h, i * T + x:i * T + x + w] = col(c)
     return cv
 
 
 # ---------------------------------------------------------------- 층별 칠하기
-def paint_meadow(cv, ox, oy, inside, f, rng, row):
-    place(cv, ox, oy, inside, "T1", 0.0)
-    if row == 1:
-        for _ in range(2):
-            x, y = rng.integers(3, 13, 2)
-            if inside[y, x]: cv.px(ox + x, oy + y, "T0")
+def p_meadow(cv, ox, oy, inside, d, rng, row, mb):
+    put(cv, ox, oy, inside, "T1", 0.0)
+    if row == 1 and mb == 15: rect(cv, ox, oy, inside, 9, 6, 2, 1, "T0")
 
 
-def paint_dirt(cv, ox, oy, inside, f, rng, row):
-    place(cv, ox, oy, inside, "E3", 0.0)
-    # 풀과 닿는 가장자리: 한 단계 어두운 흙 + 풀이 먹어 들어온 잎끝
-    e = edge_of(inside) & (f < 0.62)
-    place(cv, ox, oy, e, "E2", 0.0)
-    out = (~inside) & (f > 0.36)
-    ys, xs = np.nonzero(out)
-    for j in range(len(ys)):
-        if rng.random() < 0.18:
-            cv.px(ox + xs[j], oy + ys[j], "T3")
-    # 드문 자갈
-    if rng.random() < 0.35:
-        x, y = rng.integers(3, 13, 2)
-        if inside[y, x] and f[y, x] > 0.75:
-            cv.px(ox + x, oy + y, "E4"); cv.px(ox + x, oy + y + 1, "E2")
+def p_dirt(cv, ox, oy, inside, d, rng, row, mb):
+    put(cv, ox, oy, inside, "E3", 0.0)
+    up, down, left, right = edges(inside)
+    put(cv, ox, oy, up | left, "E2", 0.0)          # 풀과 닿는 위·왼쪽 가장자리는 그늘
+    # 풀이 직사각형 덩어리로 먹어 들어옴 (가장자리에서만)
+    e = up | down | left | right
+    ys, xs = np.nonzero(e)
+    for j in rng.permutation(len(ys))[: max(0, len(ys) // 7)]:
+        w, h = [(2, 1), (3, 1), (1, 2), (2, 2)][rng.integers(0, 4)]
+        rect(cv, ox, oy, inside, int(xs[j]) - (w if left[ys[j], xs[j]] else 0), int(ys[j]) - (h - 1 if down[ys[j], xs[j]] else 0), w, h, "T2")
+    if mb == 15 and rng.random() < 0.5:            # 드문 자갈 (2×1 + 그늘)
+        x, y = int(rng.integers(3, 12)), int(rng.integers(3, 12))
+        rect(cv, ox, oy, inside, x, y, 2, 1, "E4"); rect(cv, ox, oy, inside, x, y + 1, 2, 1, "E2")
 
 
-def paint_stone(cv, ox, oy, inside, f, rng, row):
-    """갈라진 돌바닥: 판석 줄눈은 칸마다 다르게(없는 칸도), 금·깨진 조각, 틈새 이끼"""
-    place(cv, ox, oy, inside, "S2", 0.0)
-    yy, xx = np.mgrid[0:T, 0:T]
-    joint = np.zeros((T, T), bool)
-    if rng.random() < 0.7:
+def p_stone(cv, ox, oy, inside, d, rng, row, mb):
+    put(cv, ox, oy, inside, "S2", 0.0)
+    if rng.random() < 0.75:                        # 판석 줄눈: 칸마다 다른 위치, 없는 칸도
         jy = int(rng.integers(4, 12))
-        joint |= (yy == jy)
-        if rng.random() < 0.6: joint |= (xx == int(rng.integers(3, 13))) & (yy < jy)
-        if rng.random() < 0.6: joint |= (xx == int(rng.integers(3, 13))) & (yy > jy)
-    place(cv, ox, oy, inside & joint, "S1", -0.2)
-    hi = np.zeros_like(joint)
-    hi[1:, :] |= joint[:-1, :]
-    place(cv, ox, oy, inside & hi & ~joint, "S3", 0.0)
-    if rng.random() < 0.5:                    # 금
-        x, y = int(rng.integers(3, 12)), int(rng.integers(2, 8))
-        for k in range(int(rng.integers(3, 7))):
-            if 0 <= x < T and 0 <= y < T and inside[y, x]: cv.px(ox + x, oy + y, "S1", -0.2)
-            y += 1; x += int(rng.integers(-1, 2))
-    if rng.random() < 0.2:                    # 깨져 나간 조각 (흙이 보임)
-        x, y = int(rng.integers(2, 12)), int(rng.integers(2, 12))
-        for dy in range(2):
-            for dx in range(3 - dy):
-                if inside[y + dy, x + dx]: cv.px(ox + x + dx, oy + y + dy, "E2", -0.3)
-    ys, xs = np.nonzero(inside & joint)
-    if len(ys) and rng.random() < 0.5:        # 틈새 이끼
-        j = rng.integers(0, len(ys))
-        cv.px(ox + xs[j], oy + ys[j], "T3")
-    e = edge_of(inside) & (f < 0.6)
-    place(cv, ox, oy, e, "S1", -0.2)
+        rect(cv, ox, oy, inside, 0, jy, T, 1, "S1", hgt=-0.2)
+        rect(cv, ox, oy, inside, 0, jy + 1, T, 1, "S3")
+        if rng.random() < 0.6:
+            jx = int(rng.integers(3, 13)); rect(cv, ox, oy, inside, jx, 0, 1, jy, "S1", hgt=-0.2)
+        if rng.random() < 0.6:
+            jx = int(rng.integers(3, 13)); rect(cv, ox, oy, inside, jx, jy + 1, 1, T - jy - 1, "S1", hgt=-0.2)
+    if rng.random() < 0.45:                        # 금: 직각으로 꺾이는 선
+        x, y = int(rng.integers(2, 10)), int(rng.integers(2, 8))
+        a, b = int(rng.integers(2, 5)), int(rng.integers(2, 5))
+        rect(cv, ox, oy, inside, x, y, a, 1, "S1", hgt=-0.2)
+        rect(cv, ox, oy, inside, x + a - 1, y, 1, b, "S1", hgt=-0.2)
+    if rng.random() < 0.2:                         # 깨져 나간 조각
+        x, y = int(rng.integers(2, 11)), int(rng.integers(2, 11))
+        rect(cv, ox, oy, inside, x, y, 3, 2, "E2", hgt=-0.3)
+    if rng.random() < 0.3:                         # 틈새 이끼
+        x, y = int(rng.integers(2, 13)), int(rng.integers(2, 13))
+        rect(cv, ox, oy, inside, x, y, 2, 1, "T3")
+    up, down, left, right = edges(inside)
+    put(cv, ox, oy, down | right, "S1", -0.2)
 
 
-def paint_water(cv, ox, oy, inside, f, rng, row):
-    # 안쪽으로 갈수록 밝은 빛 (안에서 빛이 흘러나오는 물): 3단계 띠
-    place(cv, ox, oy, inside, "B1", -0.5)
-    place(cv, ox, oy, inside & (f > 0.8), "B2", -0.5)
-    # 물가: 짙은 둑 + 안쪽 밝은 테두리(빛 고리)
-    e = edge_of(inside)
-    place(cv, ox, oy, e, "D2", -0.3)
-    e2 = edge_of(inside & ~e)
-    place(cv, ox, oy, e2 & (f < 0.7), "B3", -0.5)
-    # 물결 짧은 줄 몇 개
-    for _ in range(2):
-        x, y = int(rng.integers(3, 11)), int(rng.integers(3, 13))
-        if inside[y, x] and f[y, x] > 0.8:
-            for k in range(int(rng.integers(2, 4))):
-                if x + k < T and inside[y, x + k]: cv.px(ox + x + k, oy + y, "B3", -0.5)
+def p_water(cv, ox, oy, inside, d, rng, row, mb):
+    put(cv, ox, oy, inside, "B1", -0.5)
+    put(cv, ox, oy, inside & (d >= 4), "B2", -0.5)    # 안쪽이 더 밝음 (빛이 흘러나옴) — 거리 띠도 직각
+    up, down, left, right = edges(inside)
+    put(cv, ox, oy, up | down | left | right, "D2", -0.3)     # 짙은 둑
+    inner = inside & (d == 2)
+    put(cv, ox, oy, inner & (rng.random((T, T)) < 2.0), "B3", -0.5)   # 안쪽 밝은 테두리
+    for _ in range(int(rng.integers(1, 3))):                  # 수평 물결 막대
+        x, y = int(rng.integers(2, 11)), int(rng.integers(3, 13))
+        rect(cv, ox, oy, inside & (d >= 3), x, y, int(rng.integers(2, 5)), 1, "B3", hgt=-0.5)
 
 
-def paint_face(cv, ox, oy, inside, f, rng, row):
-    """절벽 옆면: 짙은 남색 바탕 + 세로 흐름 줄 + 위 가장자리 덩굴, 아래는 그늘"""
-    place(cv, ox, oy, inside, "D2", 0.6)
-    ys, xs = np.nonzero(inside)
-    if len(ys) == 0: return
-    yy, xx = np.mgrid[0:T, 0:T]
-    # 세로 흐름 줄 (불규칙 간격)
-    x = int(rng.integers(0, 3))
-    while x < T:
-        y0 = int(rng.integers(0, 6)); L = int(rng.integers(5, 13))
-        m = inside & (xx == x) & (yy >= y0) & (yy < y0 + L)
-        place(cv, ox, oy, m, "D1", 0.5)
-        x += int(rng.integers(3, 6))
-    # 밝은 면 띠 (위쪽 1/3, 왼쪽 위 빛)
-    p = np.pad(inside, 1, mode="edge")
-    top = inside & ~p[:-2, 1:-1]                       # 옆면 맨 윗줄 (높은 땅과 만나는 곳)
-    place(cv, ox, oy, top, "D3", 0.7)
-    # 늘어진 덩굴·이끼
-    for _ in range(int(rng.integers(1, 3))):
-        x = int(rng.integers(1, 15)); L = int(rng.integers(3, 9))
-        for y in range(L):
-            if inside[y, x]:
-                cv.px(ox + x, oy + y, "T2" if y < L - 1 else "T3", 0.7)
-            if rng.random() < 0.25: x = min(15, max(0, x + int(rng.integers(-1, 2))))
-    # 아래 끝 그늘 (땅과 만나는 곳)
-    bot = inside & ~p[2:, 1:-1]                        # 땅과 만나는 아래 끝 그늘
-    place(cv, ox, oy, bot, "D0", 0.4)
+def p_face(cv, ox, oy, inside, d, rng, row, mb):
+    """절벽 옆면: 짙은 남색 + 수평 돌 줄무늬(돌 블록) + 수직으로 늘어진 덩굴·이끼"""
+    put(cv, ox, oy, inside, "D2", 0.6)
+    up, down, left, right = edges(inside)
+    for y in (4, 9, 13):                            # 수평 돌 줄 (구간마다 끊김)
+        x = 0
+        for L in runs(rng, T, 3, 7):
+            if rng.random() < 0.8: rect(cv, ox, oy, inside, x, y + int(rng.integers(0, 2)), L - 1, 1, "D1", hgt=0.5)
+            x += L
+    put(cv, ox, oy, up, "D3", 0.7)                  # 맨 윗줄 (높은 땅과 만나는 곳)
+    for _ in range(int(rng.integers(1, 3))):        # 늘어진 덩굴: 수직 막대, 끝만 한 칸 옆으로
+        x, L = int(rng.integers(1, 15)), int(rng.integers(3, 10))
+        rect(cv, ox, oy, inside, x, 0, 1, L, "T2", hgt=0.7)
+        rect(cv, ox, oy, inside, x + (1 if rng.random() < 0.5 else -1), L - 1, 1, 1, "T3", hgt=0.7)
+    put(cv, ox, oy, down, "D0", 0.4)                # 땅과 만나는 아래 끝 그늘
 
 
-def paint_rim(cv, ox, oy, inside, f, rng, row):
-    """높은 땅 윗면: 한 단계 밝은 청록으로 높이를 읽히게. 남·동·서 가장자리만 밝은 입술(북쪽은 뒤로 넘어가 안 보임)"""
-    place(cv, ox, oy, inside, "T3", 1.0)
-    p = np.pad(inside, 1, mode="edge")
-    south = inside & ~p[2:, 1:-1]
-    side = inside & (~p[1:-1, :-2] | ~p[1:-1, 2:])
-    place(cv, ox, oy, south | side, "T5", 1.2)
-    # 윗면의 아주 드문 무늬
-    if rng.random() < 0.3:
-        x, y = rng.integers(3, 13, 2)
-        if inside[y, x] and f[y, x] > 0.8: cv.px(ox + x, oy + y, "T4", 1.0)
+def p_rim(cv, ox, oy, inside, d, rng, row, mb):
+    put(cv, ox, oy, inside, "T3", 1.0)
+    up, down, left, right = edges(inside)
+    put(cv, ox, oy, down | left | right, "T5", 1.2)
+    if mb == 15 and rng.random() < 0.3:
+        rect(cv, ox, oy, inside, int(rng.integers(3, 12)), int(rng.integers(3, 12)), 2, 1, "T4")
 
 
-def paint_void(cv, ox, oy, inside, f, rng, row):
-    """낭떠러지: 깊은 남색, 가장자리에서 아래로 떨어지는 단 (밝은 입술 → 짙은 단 → 깊이)"""
-    place(cv, ox, oy, inside, "D0", -1.0)
-    e = edge_of(inside)
-    place(cv, ox, oy, e, "S1", -0.2)
-    e2 = edge_of(inside & ~e)
-    place(cv, ox, oy, e2, "D2", -0.6)
-    e3 = edge_of(inside & ~e & ~e2)
-    place(cv, ox, oy, e3, "D1", -0.8)
+def p_void(cv, ox, oy, inside, d, rng, row, mb):
+    put(cv, ox, oy, inside, "D0", -1.0)
+    put(cv, ox, oy, inside & (d == 1), "S1", -0.2)
+    put(cv, ox, oy, inside & (d == 2), "D2", -0.6)
+    put(cv, ox, oy, inside & (d == 3), "D1", -0.8)
 
 
-PAINTERS = {"meadow": (paint_meadow, 0.32), "dirt": (paint_dirt, 0.34), "stone": (paint_stone, 0.26),
-            "water": (paint_water, 0.3), "face": (paint_face, 0.18), "rim": (paint_rim, 0.18), "void": (paint_void, 0.3)}
+PAINTERS = {"meadow": (p_meadow, 3), "dirt": (p_dirt, 3), "stone": (p_stone, 2), "water": (p_water, 3),
+            "face": (p_face, 2), "rim": (p_rim, 2), "void": (p_void, 3)}
 
 
 def build():
     save(grass(), "tiles/grass")
-    for k, (fn, rough) in PAINTERS.items():
-        save(wang(k, fn, rough), f"tiles/wang_{k}")
+    for k, (fn, amp) in PAINTERS.items():
+        save(wang(k, fn, amp), f"tiles/wang_{k}")
     return 1 + len(PAINTERS)
 
 

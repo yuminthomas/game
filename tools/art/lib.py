@@ -318,3 +318,198 @@ def preview(paths, out, scale=3, bg=(26, 29, 58), width=1400, label=False):
         sh.alpha_composite(im.resize((im.size[0] * scale, im.size[1] * scale), Image.NEAREST), p)
     sh.save(out)
     return len(ims)
+
+
+# ================================================================ 원칙 0: 직선과 직각 도구
+# 모든 모양은 이 함수들로 만든다. 원·타원·베지어로 모양을 만들지 않는다.
+
+def runs(rng, total, lo=2, hi=6):
+    """total 을 길이 lo~hi 의 구간들로 나눈다 (마지막 구간은 남은 길이, 단 lo 이상이 되게 앞 구간에 붙임)."""
+    out = []
+    left = total
+    while left > 0:
+        L = int(rng.integers(lo, hi + 1))
+        if left - L < lo and left - L != 0:
+            L = left if left <= hi + lo else L
+        L = min(L, left)
+        out.append(L)
+        left -= L
+    return out
+
+
+def profile(rng, n, base, amp, lo=2, hi=6, shape="dome", jitter=0.25):
+    """길이 n 의 계단 높이 목록. 구간(run)마다 높이가 같고(수평선), 구간 사이는 수직 단.
+    shape: dome(가운데 높음) / flat / slope_l / slope_r. 높이는 정수."""
+    vals = []
+    x = 0
+    for L in runs(rng, n, lo, hi):
+        t = (x + L / 2) / max(1, n)
+        if shape == "dome": f = math.sin(math.pi * t) ** 0.7
+        elif shape == "slope_l": f = 1.0 - t
+        elif shape == "slope_r": f = t
+        else: f = 1.0
+        h = int(round(base + amp * f + (rng.random() - 0.5) * 2 * jitter * amp))
+        vals += [h] * L
+        x += L
+    return vals[:n]
+
+
+def ortho_blob(w, h, x0, y0, x1, y1, rng, lo=2, hi=6, top_amp=None, bot_amp=None, jitter=0.25, tips=0.0, notches=0.0, flat_bottom=0.5):
+    """직각 계단 윤곽 덩어리. 사각형 (x0,y0)-(x1,y1) 안에서 열마다 위·아래 높이를 계단 함수로 정한다.
+    위쪽은 둥근 지붕처럼(가운데 높게) 계단, 아래쪽은 더 평평하게. 왼·오른쪽 끝도 구간 단위라 수직 단이 된다.
+    tips: 가장자리에 튀어나온 작은 직사각형 잎끝 비율, notches: 파인 직사각형 홈 비율."""
+    x0, y0, x1, y1 = int(round(x0)), int(round(y0)), int(round(x1)), int(round(y1))
+    W = max(2, x1 - x0)
+    H = max(2, y1 - y0)
+    top_amp = H * 0.45 if top_amp is None else top_amp
+    bot_amp = H * 0.45 * (1 - flat_bottom) if bot_amp is None else bot_amp
+    mid = y0 + H * 0.55
+    top = profile(rng, W, 0, top_amp, lo, hi, "dome", jitter)
+    bot = profile(rng, W, 0, bot_amp, lo, hi, "dome", jitter)
+    m = np.zeros((h, w), bool)
+    for i in range(W):
+        x = x0 + i
+        if not (0 <= x < w): continue
+        a = int(round(mid - (H * 0.55 - top_amp) - top[i]))
+        b = int(round(mid + (H * 0.45 - bot_amp) + bot[i]))
+        a = max(0, min(h - 1, a)); b = max(0, min(h - 1, b))
+        if b > a: m[a:b, x] = True
+    if notches > 0: m = notch(m, rng, notches)
+    if tips > 0: m = add_tips(m, rng, tips)
+    return clean_zigzag(m)
+
+
+def add_tips(mask, rng, amount):
+    """가장자리에 수평·수직으로 튀어나온 작은 직사각형 (1×2, 2×1, 2×2, 1×3)."""
+    h, w = mask.shape
+    m = mask.copy()
+    p = np.pad(mask, 1)
+    edge_up = mask & ~p[:-2, 1:-1]
+    edge_side = mask & (~p[1:-1, :-2] | ~p[1:-1, 2:])
+    for edge, horiz in ((edge_up, False), (edge_side, True)):
+        ys, xs = np.nonzero(edge)
+        for j in rng.permutation(len(ys))[: int(len(ys) * amount)]:
+            y, x = ys[j], xs[j]
+            tw, th = [(1, 2), (2, 1), (2, 2), (1, 3), (2, 3)][rng.integers(0, 5)]
+            if horiz:
+                dx = -tw if (x > 0 and not mask[y, x - 1]) else 1
+                m[max(0, y):min(h, y + th), max(0, x + dx):min(w, x + dx + tw)] = True
+            else:
+                m[max(0, y - th):y, max(0, x):min(w, x + tw)] = True
+    return m
+
+
+def notch(mask, rng, amount):
+    """가장자리를 파는 직사각형 홈."""
+    h, w = mask.shape
+    m = mask.copy()
+    p = np.pad(mask, 1)
+    edge = mask & (~p[:-2, 1:-1] | ~p[2:, 1:-1] | ~p[1:-1, :-2] | ~p[1:-1, 2:])
+    ys, xs = np.nonzero(edge)
+    for j in rng.permutation(len(ys))[: max(0, int(len(ys) * amount / 6))]:
+        y, x = ys[j], xs[j]
+        nw, nh = int(rng.integers(2, 4)), int(rng.integers(1, 3))
+        m[max(0, y - nh // 2):min(h, y + nh), max(0, x - nw // 2):min(w, x + nw)] = False
+    return m
+
+
+def clean_zigzag(mask, passes=2):
+    """1px 짜리 계단 대각선(가로 1 → 세로 1 반복)과 외톨이 점을 없앤다.
+    대각으로만 이어진 픽셀(가로·세로 이웃이 없는 칸)을 지우고, 한 칸짜리 구멍·톱니를 메운다."""
+    m = mask.copy()
+    for _ in range(passes):
+        p = np.pad(m, 1)
+        n4 = p[:-2, 1:-1].astype(int) + p[2:, 1:-1] + p[1:-1, :-2] + p[1:-1, 2:]
+        m = m & (n4 >= 1)                       # 외톨이 점
+        p = np.pad(m, 1)
+        n4 = p[:-2, 1:-1].astype(int) + p[2:, 1:-1] + p[1:-1, :-2] + p[1:-1, 2:]
+        m = m | (~m & (n4 >= 3))                # 한 칸짜리 홈 메우기
+    return m
+
+
+def zigzag_score(mask):
+    """1px 지그재그(대각선처럼 보이는 윤곽) 정도: 가장자리 중 '대각 계단 모서리'의 비율 (자동 점검용).
+    2×2 칸에서 대각 두 칸만 같은 상태(체커)이거나, 한 칸 가로·한 칸 세로로 꺾이는 모서리가 연속되면 센다."""
+    a = mask.astype(np.int8)
+    # 가장자리 모서리 수 (2×2 창에서 상태가 섞인 곳)
+    s = a[:-1, :-1] + a[1:, :-1] + a[:-1, 1:] + a[1:, 1:]
+    corner = (s == 1) | (s == 3)
+    # 연속 계단: 모서리가 대각으로 이어짐 (x+1, y+1) 또는 (x+1, y-1)
+    c = corner.astype(np.int8)
+    diag = (c[:-1, :-1] & c[1:, 1:]) | (c[1:, :-1] & c[:-1, 1:])
+    edges = max(1, int(corner.sum()))
+    return float(diag.sum()) / edges
+
+
+def ortho_path(points, rng, first_horizontal=None):
+    """점들을 ㄱ·ㄴ 자로 잇는 수평·수직 구간 목록 [(x0,y0,x1,y1), ...]."""
+    segs = []
+    for i in range(len(points) - 1):
+        (ax, ay), (bx, by) = points[i], points[i + 1]
+        ax, ay, bx, by = int(round(ax)), int(round(ay)), int(round(bx)), int(round(by))
+        hfirst = (rng.random() < 0.5) if first_horizontal is None else first_horizontal
+        if hfirst:
+            segs += [(ax, ay, bx, ay), (bx, ay, bx, by)]
+        else:
+            segs += [(ax, ay, ax, by), (ax, by, bx, by)]
+    return [s for s in segs if (s[0], s[1]) != (s[2], s[3])]
+
+
+def rect_stroke(w, h, segs, width):
+    """수평·수직 구간들을 굵기 width 의 직사각형으로 칠한 마스크. width 는 정수 또는 구간별 목록."""
+    m = np.zeros((h, w), bool)
+    for i, (x0, y0, x1, y1) in enumerate(segs):
+        ww = int(width[i] if hasattr(width, "__len__") else width)
+        ww = max(1, ww)
+        lo = -(ww // 2)
+        hi = lo + ww
+        if y0 == y1:
+            xa, xb = min(x0, x1), max(x0, x1)
+            m[max(0, y0 + lo):min(h, y0 + hi), max(0, xa + lo):min(w, xb + hi)] = True
+        else:
+            ya, yb = min(y0, y1), max(y0, y1)
+            m[max(0, ya + lo):min(h, yb + hi), max(0, x0 + lo):min(w, x0 + hi)] = True
+    return m
+
+
+def band_tones(mask, n, rng, lo=3, hi=8, top_frac=0.3, bot_frac=0.3, jitter=1.5):
+    """덩어리 안을 수평 경계로 나눈 명암 인덱스 (0 = 가장 어두움 … n-1 = 가장 밝음).
+    경계 높이는 열 구간마다 정수로 달라 계단이 되고, 구간 길이는 lo~hi 로 불규칙."""
+    h, w = mask.shape
+    idx = np.zeros((h, w), np.int8)
+    ys, xs = np.nonzero(mask)
+    if len(ys) == 0: return idx
+    x0, x1 = xs.min(), xs.max() + 1
+    # 열마다 덩어리의 위·아래
+    tops = np.full(w, h, int); bots = np.full(w, -1, int)
+    for x in range(x0, x1):
+        col_ = np.nonzero(mask[:, x])[0]
+        if len(col_): tops[x], bots[x] = col_.min(), col_.max()
+    # 경계 (n-1 개): 위에서 아래로 갈수록 어두움
+    cuts = []
+    for k in range(n - 1):
+        frac = top_frac + (1 - top_frac - bot_frac) * k / max(1, n - 2) if n > 2 else 0.45
+        cut = np.zeros(w, int)
+        x = x0
+        for L in runs(rng, x1 - x0, lo, hi):
+            off = int(round((rng.random() - 0.5) * 2 * jitter))
+            for xx in range(x, x + L):
+                hgt = bots[xx] - tops[xx]
+                cut[xx] = tops[xx] + int(round(hgt * frac)) + off
+            x += L
+        cuts.append(cut)
+    yy = np.mgrid[0:h, 0:w][0]
+    lvl = np.full((h, w), n - 1, np.int8)
+    for k, cut in enumerate(cuts):
+        lvl[yy > cut[None, :]] = n - 2 - k
+    idx[mask] = lvl[mask]
+    return idx
+
+
+def paint_index(cv, mask, idx, names, height=None):
+    for i, nm in enumerate(names):
+        m = mask & (idx == i)
+        cv.rgb[m] = col(nm)
+    cv.alpha[mask] = True
+    if height is not None:
+        cv.height[mask] = height if np.isscalar(height) else height[mask]
