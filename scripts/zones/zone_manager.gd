@@ -84,7 +84,6 @@ func _load(id: String, portal_id := "") -> void:
 	# 테스트 구역은 스스로 플레이어·카메라를 만든다 (1단계 구조 그대로)
 	Game.player = player if current is GameZone else Game.player
 	_preload_neighbors(id)
-	Controls.rebuild_pathing()
 	zone_changed.emit(id)
 	if Game.ui and Game.ui.hud: Game.ui.hud.on_zone_changed()
 

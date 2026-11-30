@@ -18,7 +18,7 @@ var aim_dir := Vector2.DOWN
 var move_input := Vector2.ZERO
 var spawn_point := Vector2.ZERO
 var cutscene_lock := false
-var pending_cast := {}          # PC '누르면 범위 표시, 떼면 시전' 중인 스킬
+var pending_cast := {}          # (예전 PC '누르면 범위 표시, 떼면 시전' — 7단계에서 입력은 없앴고 테스트 호환으로만 남김)
 
 # 대시
 var dash_charges := 2.0
@@ -233,7 +233,7 @@ func _handle_global_inputs() -> void:
 	if InputManager.consume("item_herb"): use_consumable("herb_bundle")
 	if InputManager.consume("item_candy"): use_consumable("stamina_candy")
 	if InputManager.consume("interact"): _interact()
-	for slot in ["slot_skill_1", "slot_skill_2", "slot_skill_3", "slot_skill_4", "slot_chrono_1", "slot_chrono_2"]:
+	for slot in HUD.SLOTS:
 		if InputManager.buffered(slot) and _can_start_skill() and has_weapon():
 			var sid := data.slot_skill(slot)
 			if sid == "":
@@ -245,10 +245,6 @@ func _handle_global_inputs() -> void:
 				var cb: Callable = recast[sid]
 				recast.erase(sid)
 				cb.call()
-				continue
-			if Controls.wants_release_cast(sid):
-				InputManager.consume(slot)
-				pending_cast = {"slot": slot, "id": sid}
 				continue
 			var err := SkillExecutor.try_start(self, sid, slot)
 			InputManager.consume(slot)
@@ -313,10 +309,7 @@ func _update_free(dt: float) -> void:
 	var target := mv * current_move_speed()
 	var acc := float(ctl("move_accel")) if mv != Vector2.ZERO else float(ctl("move_decel"))
 	velocity = velocity.move_toward(target, acc * dt)
-	if Controls.face_cursor():
-		facing = _snap8(intended_aim())
-		aim_dir = facing
-	elif mv != Vector2.ZERO:
+	if mv != Vector2.ZERO:          # 마지막으로 이동한 방향을 바라본다 (8방향)
 		facing = _snap8(mv)
 		aim_dir = facing
 		if state != S.MOVE: set_state(S.MOVE)
@@ -329,15 +322,13 @@ static func _snap8(v: Vector2) -> Vector2:
 	return Vector2.from_angle(round(v.angle() / (PI / 4)) * (PI / 4))
 
 # ---------- 대시 ----------
-## 겨눌 방향: PC 는 커서, 모바일은 가까운 적 → 조이스틱 → 바라보는 쪽 (Controls)
+## 겨눌 방향: 누르고 있는 방향키 → 바라보는 쪽 (모바일은 가까운 적 우선, Controls)
 func intended_aim() -> Vector2:
 	return Controls.intended_aim(self, move_input if move_input != Vector2.ZERO else facing)
 
 func start_dash(dir := Vector2.ZERO, speed := 0.0) -> void:
-	Controls.clear_path()      # 대시는 클릭 이동을 언제든 끊는다
-	if dir == Vector2.ZERO:
-		if Controls.mode == "pc": dir = intended_aim()       # PC: 커서 방향으로
-		else: dir = move_input if move_input != Vector2.ZERO else facing
+	if dir == Vector2.ZERO:          # 방향키를 누르고 있으면 그 방향, 아니면 바라보는 방향
+		dir = move_input if move_input != Vector2.ZERO else facing
 	dash_charges -= 1.0
 	dash_dir = dir.normalized()
 	dash_speed_override = speed
@@ -425,7 +416,7 @@ func start_parry() -> void:
 		"backstep_shot":
 			attacks.backstep_shot(); return
 		"blink":
-			var dir := intended_aim() if Controls.mode == "pc" else (move_input if move_input != Vector2.ZERO else -facing)
+			var dir := move_input if move_input != Vector2.ZERO else -facing
 			blink(dir, 2.5 * 16)
 			return
 	set_state(S.PARRY)

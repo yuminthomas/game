@@ -112,9 +112,9 @@ void fragment() {
 	// 나뭇잎 그림자 얼룩 (원칙 0: 직사각형): 6×4px 블록마다 켜지고 꺼지는 빛 조각, 바람에 정수 픽셀씩 밀림
 	if (dapple > 0.001 && m > 0.05) {
 		vec2 shift = floor(vec2(sin(TIME * 0.6), cos(TIME * 0.45)) * 3.0 * wind);
-		vec2 blk = floor((floor(w) + shift) / vec2(6.0, 4.0));
-		float n = noise(blk * 0.28) * 0.6 + hash(blk + floor(TIME * 0.5 * wind)) * 0.4;
-		float spot = step(0.66, n);
+		vec2 blk = floor((floor(w) + shift) / vec2(14.0, 8.0));      // 7단계: 큰 직사각형, 드물게 (자잘한 점무늬 방지)
+		float n = noise(blk * 0.35) * 0.7 + hash(blk + floor(TIME * 0.3 * wind)) * 0.3;
+		float spot = step(0.72, n);
 		float k = smoothstep(0.05, 0.6, m) * dapple;
 		c *= 1.0 - k * 0.22;
 		c += ray_color * spot * k * 0.32;

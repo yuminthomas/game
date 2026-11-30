@@ -20,56 +20,27 @@ def R(cv, x, y, w, h, c, hgt=1.0):
 
 
 def block(cv, rng, x, y, w, top, front, broken=0, moss=0.3, vines=0.3, flowers=0.2, light=False):
-    """돌 블록 하나 (x, y = 윗면 왼쪽 위). broken: 위 모서리를 계단으로 깎는 정도."""
-    R(cv, x, y, w, top, S_TOP_HI if light else S_TOP, 2.0)
-    R(cv, x, y, w, 1, S_TOP_HI if not light else "S5", 2.2)
-    fy = y + top
-    R(cv, x, fy, w, front, S_FRONT, 1.0)
-    # 수평 돌 줄 + 엇갈린 줄눈
-    row = 0
-    yy = fy + int(rng.integers(3, 6))
-    while yy < fy + front - 1:
-        R(cv, x, yy, w, 1, S_JOINT, 0.8)
-        xx = x + (int(rng.integers(2, 6)) if row % 2 else int(rng.integers(5, 9)))
-        prev = fy if row == 0 else yy - 4
-        while xx < x + w - 2:
-            R(cv, xx, max(fy, yy - 4), 1, 4, S_JOINT, 0.8)
-            xx += int(rng.integers(6, 11))
-        row += 1
-        yy += int(rng.integers(4, 6))
-    R(cv, x + w - 1, y, 1, top + front, S_SHADE, 0.9)          # 오른쪽 그늘
-    R(cv, x, fy + front - 1, w, 1, S_DARK, 0.5)                # 바닥 그늘
-    R(cv, x, fy, w, 1, S_DARK, 0.9)                            # 윗면·앞면 경계
-    # 부서진 위 모서리: 계단으로 깎음 (윗면이 비고 앞면 위가 드러남)
+    """돌 블록 = 상자 (x, y = 윗면 왼쪽 위). 7단계: 윗면 한 색 + 앞면 한 색 + 오른쪽 옆면 1px, 무늬 없음.
+    broken: 위 모서리를 불규칙한 큰 계단으로 깎는 정도. moss·vines·flowers 는 예전 호출과 맞추려 받기만 한다
+    (moss 가 크면 윗면 하나를 이끼색으로 — 면당 한 색 규칙 안에서)."""
+    from lib import box
+    top_col = ("T3" if moss >= 0.6 and rng.random() < 0.5 else (S_TOP_HI if light else S_TOP))
+    box(cv, x, y, w - 1, top, front, top_col, S_FRONT, S_SHADE, 1, 1.0)
     if broken > 0:
-        cx = x + (0 if rng.random() < 0.5 else w)
         sx = x
-        for L in runs(rng, w, 3, 8):
-            d = int(rng.integers(0, int(broken * top) + 2)) if rng.random() < broken else 0
+        for L in runs(rng, w, 4, 9):
+            d = int(rng.integers(0, int(broken * (top + front * 0.4)) + 2)) if rng.random() < broken else 0
             if d > 0:
-                cv.alpha[y:y + d, sx:sx + L] = False
-                R(cv, sx, y + d, L, 1, S_TOP_HI, 2.0)
+                cv.alpha[y:y + d, sx:min(sx + L, x + w)] = False
+                if d < top + front - 1:
+                    from lib import face, N_TOP
+                    face(cv, sx, y + d, min(L, x + w - sx), min(2, top), top_col, N_TOP, 2.0)
             sx += L
-    # 금: ㄱ자
-    if front > 6 and rng.random() < 0.6:
-        cx, cy = x + int(rng.integers(2, max(3, w - 6))), fy + int(rng.integers(2, max(3, front - 4)))
-        a, b = int(rng.integers(2, 5)), int(rng.integers(2, 4))
-        R(cv, cx, cy, a, 1, S_DARK, 0.7); R(cv, cx + a - 1, cy, 1, b, S_DARK, 0.7)
-    # 이끼: 윗면 가장자리 직사각형, 덩굴: 앞면으로 수직으로 늘어짐
-    if rng.random() < moss:
-        mx = x + int(rng.integers(0, max(1, w - 4))); mw = int(rng.integers(3, 8))
-        R(cv, mx, y, min(mw, x + w - mx), 2, "T3", 2.1); R(cv, mx, y, min(mw, x + w - mx), 1, "T4", 2.1)
-    if rng.random() < vines:
-        vx = x + int(rng.integers(1, max(2, w - 2)))
-        L = int(rng.integers(3, max(4, front)))
-        R(cv, vx, fy, 1, L, "T2", 1.2); R(cv, vx + (1 if rng.random() < 0.5 else -1), fy + L - 1, 1, 1, "T3", 1.2)
-    if rng.random() < flowers:
-        fx, fy2 = x + int(rng.integers(1, max(2, w - 3))), fy + front - 3
-        R(cv, fx, fy2, 2, 1, "P3", 1.1); R(cv, fx, fy2 + 1, 1, 1, "T2", 1.1)
 
 
 def ground_moss(cv, rng, x0, x1, y):
-    """밑동 둘레 풀 막대."""
+    """7단계: 질감 제거 — 아무것도 그리지 않는다 (호출은 남겨 둠)."""
+    return
     for x in range(int(x0), int(x1)):
         if rng.random() < 0.3:
             L = int(rng.integers(1, 4))
@@ -101,7 +72,7 @@ def ruin_house(v):
     # 안쪽 바닥 (돌·풀)
     R(cv, 1 + wall_t, back_h + 5, W - 2 * wall_t, D - 4, "T2", 0.1)
     for i in range(int(W * D / 120)):
-        R(cv, int(rng.integers(wall_t + 2, W - wall_t - 3)), int(rng.integers(back_h + 6, back_h + D - 2)), int(rng.integers(2, 5)), 1, "T1", 0.1)
+        pass  # 7단계: 질감 제거
     # 뒷벽: 부서진 높이를 구간마다
     x = 1
     for L in runs(rng, W, 6, 12):
@@ -227,7 +198,7 @@ def statue_aurelian():
     R(cv, 15, 30, 6, 2, "S2", 2.4)             # 허리띠
     for y in (24, 33, 41):
         R(cv, 12, y, 10, 1, "S2", 2.4)        # 옷 주름 (수평)
-    R(cv, 10, 40, 3, 2, "T3", 2.5); R(cv, 22, 27, 2, 3, "T2", 2.5)   # 이끼
+    pass  # 7단계: 질감 제거
     return cv
 
 
@@ -242,10 +213,8 @@ def statue_head(v):
     R(cv, 31, 22, 8, 3, "D1", 1.0)
     R(cv, 33 if v == 0 else 14, 23, 4, 1, "B4", 1.0)      # 한쪽 눈에 남은 빛
     R(cv, 24, 12, 4, 10, "S4", 2.0)                       # 투구 가운데 마루
-    # 땅에 묻힌 아래쪽: 풀이 덮음
-    for x in range(0, W):
-        L = int(rng.integers(2, 6))
-        R(cv, x, H - L, 1, L, "T2" if rng.random() < 0.6 else "T3", 0.3)
+    # 땅에 묻힌 아래쪽: 풀 덩어리 상자 하나 (풀 가닥 무늬 대신)
+    R(cv, 2, H - 4, W // 3, 2, "T4", 0.6); R(cv, 2, H - 2, W // 3, 2, "T1", 0.4)
     return cv
 
 
@@ -362,7 +331,7 @@ def stairs(v):
         y = 2 + i * 7
         R(cv, 1, y, W - 2, 4, "S3", 2.0 - i * 0.3); R(cv, 1, y, W - 2, 1, "S4", 2.1 - i * 0.3)
         R(cv, 1, y + 4, W - 2, 3, "S1", 1.6 - i * 0.3)
-        if rng.random() < 0.5: R(cv, int(rng.integers(2, W - 8)), y + 1, int(rng.integers(3, 7)), 1, "T3", 2.0)
+        pass  # 7단계: 질감 제거
     R(cv, 0, 0, 1, 30, "S1", 1.0); R(cv, W - 1, 0, 1, 30, "S0", 1.0)
     return cv
 
@@ -502,15 +471,10 @@ def windmill_ruin():
 
 
 def build():
+    """7단계: 기둥·벽·아치·동상·석상 머리·돌무더기·크로놀리스는 giants.py 가 웅장한 크기로 만든다."""
     out = {}
-    for v in range(4): out[f"props/ruin_wall_{v}"] = ruin_wall(v)
     for v in range(4): out[f"props/ruin_house_{v}"] = ruin_house(v)
-    for v in range(2): out[f"props/arch_{v}"] = arch(v)
-    for v in range(4): out[f"props/pillar_{v}"] = pillar(v)
     for v in range(2): out[f"props/pillar_fallen_{v}"] = pillar_fallen(v)
-    for v in range(3): out[f"props/rubble_{v}"] = rubble(v)
-    out["props/statue_aurelian"] = statue_aurelian()
-    for v in range(2): out[f"props/statue_head_{v}"] = statue_head(v)
     for v in range(2): out[f"props/relic_{v}"] = relic_block(v)
     out["props/fountain_dry"] = fountain_dry()
     out["props/well"] = well()
@@ -532,7 +496,6 @@ def build():
     out["props/chest_closed"] = chest(False)
     out["props/chest_open"] = chest(True)
     out["props/sword_in_ground"] = sword_in_ground()
-    out["props/chronolith_broken"] = chronolith_broken()
     out["props/windmill_ruin"] = windmill_ruin()
     for k, cv in out.items():
         save(cv, k)

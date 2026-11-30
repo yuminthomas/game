@@ -2,7 +2,7 @@ class_name HUD
 extends Control
 ## 플레이 화면 HUD (GDD 12-2). 막대와 글자는 _draw 로 그리고, 퀵슬롯만 드롭을 받는 SlotBox 로 만든다.
 
-const SLOTS := ["slot_skill_1", "slot_skill_2", "slot_skill_3", "slot_skill_4", "slot_chrono_1", "slot_chrono_2"]
+const SLOTS := ["slot_1", "slot_2", "slot_3", "slot_4", "slot_5", "slot_6", "slot_7", "slot_8"]
 
 var ui: UIRoot
 var slot_boxes := {}
@@ -39,7 +39,7 @@ func _ready() -> void:
 		b.on_click = func(btn, _dbl): if btn == MOUSE_BUTTON_RIGHT: Game.data.set_slot_skill(slot, "")
 		bottom.add_child(b)
 		slot_boxes[s] = b
-		x += 22 if s != "slot_skill_4" else 28
+		x += 22 if s != "slot_4" else 26           # Q W E R | A S D F
 	potion_box = SlotBox.new(Vector2(20, 20))
 	potion_box.ui = ui
 	potion_box.icon = SpriteFactory.item_icon("potion")
@@ -66,8 +66,7 @@ func _apply_scale() -> void:
 func _slot_kind_ok(slot: String, skill_id: String) -> bool:
 	var s: Dictionary = Data.skills.get(skill_id, {})
 	if s.is_empty() or Game.data.skill_level(skill_id) <= 0: return false
-	if slot.begins_with("slot_chrono"): return s.cls == "chrono"
-	return s.cls == Game.data.weapon_class()
+	return Game.data.slot_accepts(skill_id)
 
 func _skill_tip(id: String) -> Array:
 	if id == "": return [["빈 슬롯", UITheme.TEXT_DIM], ["스킬창(K)에서 스킬을 끌어다 놓으세요", UITheme.TEXT_DIM]]

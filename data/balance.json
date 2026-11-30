@@ -4,8 +4,8 @@
  "control": {
   "move_speed": 100,
   "move_speed_max": 140,
-  "move_accel": 1400,
-  "move_decel": 1800,
+  "move_accel": 2600,
+  "move_decel": 6000,
   "input_buffer": 0.15,
   "aim_assist_angle": 30,
   "aim_assist_range": 96,
@@ -43,7 +43,8 @@
   "mobile_aim_assist_angle": 60,
   "mobile_target_range": 140,
   "auto_quality_fps": 40,
-  "(decided) mobile": "모바일 조준 보정 ±60°(PC ±30°), 자동으로 바라보는 범위 140px(약 9칸), fps 40 미만이 5초 이어지면 품질 한 단계 낮춤"
+  "(decided) mobile": "모바일 조준 보정 ±60°(PC ±30°), 자동으로 바라보는 범위 140px(약 9칸), fps 40 미만이 5초 이어지면 품질 한 단계 낮춤",
+  "_move_accel": "(decided) 7단계 키보드 조작: 방향키를 놓으면 미끄러짐 없이 바로 멈추게 가감속을 아주 짧게 (0.04초 / 0.017초)"
  },
  "hitstop_frames": {
   "normal": 3,
@@ -253,7 +254,9 @@
   "lv3_cdr": 0.15,
   "offer_new_weight": 0.7,
   "offer_owned_weight": 0.3,
-  "offer_count": 3
+  "offer_count": 3,
+  "slot_count": 8,
+  "_slot_count": "(decided) 7단계 스킬 슬롯 8칸 (Q W E R A S D F). 무기 스킬·크로노 스킬 어디든, 무기군별로 배치를 따로 기억"
  },
  "weapon_attack_formula": {
   "base": 10,
@@ -273,5 +276,9 @@
   "per_level": 0.06,
   "max": 10
  },
- "status_icons_max": 8
+ "status_icons_max": 8,
+ "enemy": {
+  "aggro_range": 120,
+  "_aggro_range": "(decided) 7단계: 몬스터가 플레이어를 알아채는 거리(px). 카메라가 가까워져(세로 약 240~270px) 140 이면 화면 밖에서 쫓아와 120 으로 (화면 세로 절반쯤)"
+ }
 }

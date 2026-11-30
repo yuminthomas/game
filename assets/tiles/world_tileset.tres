@@ -1,39 +1,39 @@
 [gd_resource type="TileSet" load_steps=33 format=3]
 
-[ext_resource type="Texture2D" path="res://assets/sprites/tiles/grass.png" id="1_ihus8"]
-[ext_resource type="Texture2D" path="res://assets/sprites/tiles/grass_n.png" id="2_rits3"]
-[ext_resource type="Texture2D" path="res://assets/sprites/tiles/wang_meadow.png" id="3_0mdt3"]
-[ext_resource type="Texture2D" path="res://assets/sprites/tiles/wang_meadow_n.png" id="4_qvyxb"]
-[ext_resource type="Texture2D" path="res://assets/sprites/tiles/wang_dirt.png" id="5_4kxqi"]
-[ext_resource type="Texture2D" path="res://assets/sprites/tiles/wang_dirt_n.png" id="6_bavup"]
-[ext_resource type="Texture2D" path="res://assets/sprites/tiles/wang_stone.png" id="7_0e1m6"]
-[ext_resource type="Texture2D" path="res://assets/sprites/tiles/wang_stone_n.png" id="8_q74ql"]
-[ext_resource type="Texture2D" path="res://assets/sprites/tiles/wang_water.png" id="9_o16uc"]
-[ext_resource type="Texture2D" path="res://assets/sprites/tiles/wang_water_n.png" id="10_vgyoq"]
-[ext_resource type="Texture2D" path="res://assets/sprites/tiles/wang_rim.png" id="11_8seh3"]
-[ext_resource type="Texture2D" path="res://assets/sprites/tiles/wang_rim_n.png" id="12_i5hc2"]
-[ext_resource type="Texture2D" path="res://assets/sprites/tiles/wang_face.png" id="13_rmsa8"]
-[ext_resource type="Texture2D" path="res://assets/sprites/tiles/wang_face_n.png" id="14_qtihq"]
-[ext_resource type="Texture2D" path="res://assets/sprites/tiles/wang_void.png" id="15_mkqse"]
-[ext_resource type="Texture2D" path="res://assets/sprites/tiles/wang_void_n.png" id="16_ujw2f"]
+[ext_resource type="Texture2D" path="res://assets/sprites/tiles/grass.png" id="1_fhynd"]
+[ext_resource type="Texture2D" path="res://assets/sprites/tiles/grass_n.png" id="2_wqdmw"]
+[ext_resource type="Texture2D" path="res://assets/sprites/tiles/wang_meadow.png" id="3_prusm"]
+[ext_resource type="Texture2D" path="res://assets/sprites/tiles/wang_meadow_n.png" id="4_4vnck"]
+[ext_resource type="Texture2D" path="res://assets/sprites/tiles/wang_dirt.png" id="5_ih0q3"]
+[ext_resource type="Texture2D" path="res://assets/sprites/tiles/wang_dirt_n.png" id="6_54unq"]
+[ext_resource type="Texture2D" path="res://assets/sprites/tiles/wang_stone.png" id="7_bjhkx"]
+[ext_resource type="Texture2D" path="res://assets/sprites/tiles/wang_stone_n.png" id="8_fdnv2"]
+[ext_resource type="Texture2D" path="res://assets/sprites/tiles/wang_water.png" id="9_lew12"]
+[ext_resource type="Texture2D" path="res://assets/sprites/tiles/wang_water_n.png" id="10_7whwu"]
+[ext_resource type="Texture2D" path="res://assets/sprites/tiles/wang_rim.png" id="11_ij0kn"]
+[ext_resource type="Texture2D" path="res://assets/sprites/tiles/wang_rim_n.png" id="12_ks76a"]
+[ext_resource type="Texture2D" path="res://assets/sprites/tiles/wang_face.png" id="13_8c3lw"]
+[ext_resource type="Texture2D" path="res://assets/sprites/tiles/wang_face_n.png" id="14_lgb3e"]
+[ext_resource type="Texture2D" path="res://assets/sprites/tiles/wang_void.png" id="15_sy6s2"]
+[ext_resource type="Texture2D" path="res://assets/sprites/tiles/wang_void_n.png" id="16_2trst"]
 
-[sub_resource type="CanvasTexture" id="CanvasTexture_xxhek"]
-diffuse_texture = ExtResource("1_ihus8")
-normal_texture = ExtResource("2_rits3")
+[sub_resource type="CanvasTexture" id="CanvasTexture_4yefk"]
+diffuse_texture = ExtResource("1_fhynd")
+normal_texture = ExtResource("2_wqdmw")
 
-[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_jgo65"]
-texture = SubResource("CanvasTexture_xxhek")
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_er0ra"]
+texture = SubResource("CanvasTexture_4yefk")
 0:0/0 = 0
 1:0/0 = 0
 2:0/0 = 0
 3:0/0 = 0
 
-[sub_resource type="CanvasTexture" id="CanvasTexture_y6v48"]
-diffuse_texture = ExtResource("3_0mdt3")
-normal_texture = ExtResource("4_qvyxb")
+[sub_resource type="CanvasTexture" id="CanvasTexture_g0qs0"]
+diffuse_texture = ExtResource("3_prusm")
+normal_texture = ExtResource("4_4vnck")
 
-[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_mak2i"]
-texture = SubResource("CanvasTexture_y6v48")
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_p6p5u"]
+texture = SubResource("CanvasTexture_g0qs0")
 1:0/0 = 0
 2:0/0 = 0
 3:0/0 = 0
@@ -95,12 +95,12 @@ texture = SubResource("CanvasTexture_y6v48")
 14:3/0 = 0
 15:3/0 = 0
 
-[sub_resource type="CanvasTexture" id="CanvasTexture_u2he6"]
-diffuse_texture = ExtResource("5_4kxqi")
-normal_texture = ExtResource("6_bavup")
+[sub_resource type="CanvasTexture" id="CanvasTexture_gbgqi"]
+diffuse_texture = ExtResource("5_ih0q3")
+normal_texture = ExtResource("6_54unq")
 
-[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_r7hsd"]
-texture = SubResource("CanvasTexture_u2he6")
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_y3fld"]
+texture = SubResource("CanvasTexture_gbgqi")
 1:0/0 = 0
 2:0/0 = 0
 3:0/0 = 0
@@ -162,12 +162,12 @@ texture = SubResource("CanvasTexture_u2he6")
 14:3/0 = 0
 15:3/0 = 0
 
-[sub_resource type="CanvasTexture" id="CanvasTexture_j4gt2"]
-diffuse_texture = ExtResource("7_0e1m6")
-normal_texture = ExtResource("8_q74ql")
+[sub_resource type="CanvasTexture" id="CanvasTexture_u1lqm"]
+diffuse_texture = ExtResource("7_bjhkx")
+normal_texture = ExtResource("8_fdnv2")
 
-[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_b23gy"]
-texture = SubResource("CanvasTexture_j4gt2")
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_7ms5g"]
+texture = SubResource("CanvasTexture_u1lqm")
 1:0/0 = 0
 2:0/0 = 0
 3:0/0 = 0
@@ -229,12 +229,12 @@ texture = SubResource("CanvasTexture_j4gt2")
 14:3/0 = 0
 15:3/0 = 0
 
-[sub_resource type="CanvasTexture" id="CanvasTexture_n52r5"]
-diffuse_texture = ExtResource("9_o16uc")
-normal_texture = ExtResource("10_vgyoq")
+[sub_resource type="CanvasTexture" id="CanvasTexture_q77bg"]
+diffuse_texture = ExtResource("9_lew12")
+normal_texture = ExtResource("10_7whwu")
 
-[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_lne5x"]
-texture = SubResource("CanvasTexture_n52r5")
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_6t163"]
+texture = SubResource("CanvasTexture_q77bg")
 1:0/0 = 0
 2:0/0 = 0
 3:0/0 = 0
@@ -296,12 +296,12 @@ texture = SubResource("CanvasTexture_n52r5")
 14:3/0 = 0
 15:3/0 = 0
 
-[sub_resource type="CanvasTexture" id="CanvasTexture_yj82m"]
-diffuse_texture = ExtResource("11_8seh3")
-normal_texture = ExtResource("12_i5hc2")
+[sub_resource type="CanvasTexture" id="CanvasTexture_h1swh"]
+diffuse_texture = ExtResource("11_ij0kn")
+normal_texture = ExtResource("12_ks76a")
 
-[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_3mx4v"]
-texture = SubResource("CanvasTexture_yj82m")
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_mewda"]
+texture = SubResource("CanvasTexture_h1swh")
 1:0/0 = 0
 2:0/0 = 0
 3:0/0 = 0
@@ -363,12 +363,12 @@ texture = SubResource("CanvasTexture_yj82m")
 14:3/0 = 0
 15:3/0 = 0
 
-[sub_resource type="CanvasTexture" id="CanvasTexture_m60nf"]
-diffuse_texture = ExtResource("13_rmsa8")
-normal_texture = ExtResource("14_qtihq")
+[sub_resource type="CanvasTexture" id="CanvasTexture_l0v5j"]
+diffuse_texture = ExtResource("13_8c3lw")
+normal_texture = ExtResource("14_lgb3e")
 
-[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_xyihq"]
-texture = SubResource("CanvasTexture_m60nf")
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_pclh1"]
+texture = SubResource("CanvasTexture_l0v5j")
 1:0/0 = 0
 2:0/0 = 0
 3:0/0 = 0
@@ -430,12 +430,12 @@ texture = SubResource("CanvasTexture_m60nf")
 14:3/0 = 0
 15:3/0 = 0
 
-[sub_resource type="CanvasTexture" id="CanvasTexture_lj8p4"]
-diffuse_texture = ExtResource("15_mkqse")
-normal_texture = ExtResource("16_ujw2f")
+[sub_resource type="CanvasTexture" id="CanvasTexture_nqega"]
+diffuse_texture = ExtResource("15_sy6s2")
+normal_texture = ExtResource("16_2trst")
 
-[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_4cem8"]
-texture = SubResource("CanvasTexture_lj8p4")
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_470ah"]
+texture = SubResource("CanvasTexture_nqega")
 1:0/0 = 0
 2:0/0 = 0
 3:0/0 = 0
@@ -498,11 +498,11 @@ texture = SubResource("CanvasTexture_lj8p4")
 15:3/0 = 0
 
 [resource]
-sources/0 = SubResource("TileSetAtlasSource_jgo65")
-sources/1 = SubResource("TileSetAtlasSource_mak2i")
-sources/2 = SubResource("TileSetAtlasSource_r7hsd")
-sources/3 = SubResource("TileSetAtlasSource_b23gy")
-sources/4 = SubResource("TileSetAtlasSource_lne5x")
-sources/5 = SubResource("TileSetAtlasSource_3mx4v")
-sources/6 = SubResource("TileSetAtlasSource_xyihq")
-sources/7 = SubResource("TileSetAtlasSource_4cem8")
+sources/0 = SubResource("TileSetAtlasSource_er0ra")
+sources/1 = SubResource("TileSetAtlasSource_p6p5u")
+sources/2 = SubResource("TileSetAtlasSource_y3fld")
+sources/3 = SubResource("TileSetAtlasSource_7ms5g")
+sources/4 = SubResource("TileSetAtlasSource_6t163")
+sources/5 = SubResource("TileSetAtlasSource_mewda")
+sources/6 = SubResource("TileSetAtlasSource_pclh1")
+sources/7 = SubResource("TileSetAtlasSource_470ah")

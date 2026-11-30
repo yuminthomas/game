@@ -1,10 +1,11 @@
 class_name LayeredCharacter
 extends Node2D
 ## 레이어 캐릭터 '간단한 기사' (GDD 11-3, docs/ART_STYLE.md 4장):
-## 그림자 → 뒷망토 → 몸 → 신발 → 갑옷 → 장갑 → 결정 무늬 → 투구 → 무기 → 앞망토. 원점은 발밑 중앙.
+## 그림자 → 뒷망토 → 몸 → 신발 → 갑옷 → 장갑 → 결정 무늬 → 투구 → 눈 틈(발광) → 무기 → 앞망토. 원점은 발밑 중앙.
+## 7단계: 사각형 기사 (tools/art/character.py). 무기는 프레임마다 player/hands.json 의 앞손 자리를 따른다.
 ## 시트 규격은 docs/ASSETS.md. 장비를 바꾸면 해당 레이어만 바뀐다.
 
-const ORDER := ["cape_back", "body", "feet", "armor", "hands", "crystal", "helmet", "cape_front"]
+const ORDER := ["cape_back", "body", "feet", "armor", "hands", "crystal", "helmet", "eye", "cape_front"]
 const DIR_ROWS := [2, 1, 0, 1, 2, 3, 4, 3]       # 8방향(오른쪽부터 시계방향) → 시트 행
 const DIR_FLIP := [false, false, false, true, true, true, false, false]
 ## 무기를 쥔 손 위치 (tools/art/character.py 의 기본 자세와 맞춘 값)
@@ -30,8 +31,24 @@ var weapon_angle_override = null
 var weapon_extend := 0.0
 var weapon_class := "sword"
 var weapon_id := ""
+## 7단계 [6]: 공격은 타이머가 아니라 공격 단계(준비·휘두름·잔심·복귀)가 프레임을 정한다 (-1 = 자동 재생)
+var manual_frame := -1
+var attack_sheet := ""          # 이번 타의 공격 시트 (attack_slash, attack_slash2, attack_smash …)
 
 static var _rim_mat: ShaderMaterial
+static var _hands := {}
+
+## 지금 동작·프레임·방향의 앞손 자리 (발밑 기준). 표가 없으면 예전 고정값
+func hand_pos() -> Vector2:
+	if _hands.is_empty():
+		var t := FileAccess.get_file_as_string("res://assets/sprites/player/hands.json")
+		var d = JSON.parse_string(t) if t != "" else null
+		_hands = d if d is Dictionary else {"_": []}
+	var rows = _hands.get(sheet_anim)
+	if rows == null or rows.is_empty(): return HAND[dir8]
+	var fr: Array = rows[mini(frame, rows.size() - 1)]
+	var v: Array = fr[DIR_ROWS[dir8]]
+	return Vector2(-v[0] if DIR_FLIP[dir8] else v[0], v[1])
 
 func _ready() -> void:
 	# 림라이트: 레이어들이 부모 재질을 쓴다 (assets/shaders/rim.gdshader)
@@ -43,6 +60,7 @@ func _ready() -> void:
 	shadow = Sprite2D.new()
 	shadow.texture = _shadow_tex()
 	shadow.position = Vector2(0, -1)
+	shadow.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	shadow.modulate = Color(0.05, 0.03, 0.12, 0.4)
 	add_child(shadow)
 	for l in ORDER:
@@ -66,12 +84,12 @@ func _ready() -> void:
 static var _shadow: Texture2D
 func _shadow_tex() -> Texture2D:
 	if _shadow == null:
-		var img := Image.create(14, 5, false, Image.FORMAT_RGBA8)
-		for x in 14:
-			for y in 5:
-				var dx := (x - 6.5) / 7.0
-				var dy := (y - 2.0) / 2.5
-				if dx * dx + dy * dy <= 1.0: img.set_pixel(x, y, Color.WHITE)
+		# 7단계: 평평한 직사각형 그림자 (가운데 넓은 판 + 위아래 한 칸 좁은 판 = 각진 모양)
+		var img := Image.create(12, 4, false, Image.FORMAT_RGBA8)
+		for x in 12:
+			for y in 4:
+				if (y == 0 or y == 3) and (x < 2 or x > 9): continue
+				img.set_pixel(x, y, Color.WHITE)
 		_shadow = ImageTexture.create_from_image(img)
 	return _shadow
 
@@ -91,13 +109,16 @@ func apply_look(look: Dictionary) -> void:
 	tints.hands = Color(look.gloves_color).lightened(0.35) if look.get("gloves_color") != null else Color.WHITE
 	tints.feet = Color(look.boots_color).lightened(0.35) if look.get("boots_color") != null else Color.WHITE
 	variants.crystal = str(clampi(int(look.get("crystal", 0)), 0, 4))
+	# 눈 틈: 청백 발광 (HDR 이면 1.0 넘게 → 블룸)
+	var eg := float(Data.raw.graphics.get("knight_eye_glow", 1.8)) if Gfx.on("glow") else 1.0
+	tints.eye = Color(eg, eg, eg)
 	weapon_id = look.get("weapon_id", "")
 	weapon_class = Data.weapons.get(weapon_id, {}).get("class", "sword")
 	weapon_sprite.texture = SpriteFactory.weapon_texture(weapon_id) if weapon_id != "" else null
 	_refresh_all()
 
 func _sheet_name(name: String) -> String:
-	if name == "attack": return ATTACK_POSE.get(weapon_class, "attack_slash")
+	if name == "attack": return attack_sheet if attack_sheet != "" else ATTACK_POSE.get(weapon_class, "attack_slash")
 	return name
 
 func _refresh_all() -> void:
@@ -156,6 +177,10 @@ func _cape(dt: float) -> void:
 func _process(delta: float) -> void:
 	var dt := Clock.dt(delta, true)
 	_cape(minf(dt, 0.05))
+	if manual_frame >= 0:
+		frame = mini(manual_frame, frames - 1)
+		_apply_frame()
+		return
 	frame_t += dt * 10.0 * anim_speed
 	while frame_t >= 1.0:
 		frame_t -= 1.0
@@ -178,16 +203,21 @@ func _apply_frame() -> void:
 func _update_weapon() -> void:
 	if weapon_sprite == null: return
 	var face := Vector2.from_angle(dir8 * PI / 4)
-	weapon_sprite.position = (HAND[dir8] + Vector2.from_angle(weapon_sprite.rotation) * weapon_extend).round()
+	weapon_sprite.position = (hand_pos() + Vector2.from_angle(weapon_sprite.rotation) * weapon_extend).round()
 	var ang: float
 	if weapon_angle_override != null: ang = weapon_angle_override
-	elif weapon_class in ["bow", "staff"]: ang = face.angle() - (0.0 if weapon_class == "bow" else 0.9 * signf(face.x if abs(face.x) > 0.1 else 1.0))
-	else: ang = face.angle() + (1.1 if face.x >= -0.1 else -1.1)
+	# 7단계: 쉬는 자세 — 근접 무기는 옆에 아래로 늘어뜨림, 지팡이는 세워 듦, 활은 앞을 향함
+	# (6단계의 '바라보는 방향 + 63°' 는 90° 로 반올림되면 칼이 뒤로 가로 삐져나와 막대처럼 보였다)
+	elif weapon_class == "bow": ang = snappedf(face.angle(), PI / 2)
+	elif weapon_class == "staff": ang = -PI / 2
+	else: ang = PI / 2
 	# 원칙 0: 월드 스프라이트는 비스듬히 돌리지 않는다 → 90도 단위로만 (도트 직각 유지)
 	ang = snappedf(ang, PI / 2)
 	weapon_sprite.rotation = ang
 	weapon_sprite.flip_v = cos(ang) < -0.1 and weapon_class != "bow"
-	weapon_sprite.z_index = -1 if dir8 in [5, 6, 7] else 0
+	# 위쪽을 볼 때는 무기가 몸 뒤로 (공격 중 무기가 아래를 가리키면 앞으로)
+	var behind := dir8 in [5, 6, 7] and sin(ang) < 0.5
+	weapon_sprite.z_index = -1 if behind else 0
 
 ## 대시 잔상 (청백색 반투명)
 func make_ghost() -> Node2D:

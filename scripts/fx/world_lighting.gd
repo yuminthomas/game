@@ -124,6 +124,7 @@ func apply_quality() -> void:
 	var pk := Gfx.num("particles", 1.0)
 	for pt in particles: pt.amount = maxi(2, int(pt.get_meta("base") * pk))
 	for s in get_tree().get_nodes_in_group("sun_shadow"): s.visible = Gfx.on("shadows")
+	for s in get_tree().get_nodes_in_group("rect_shadow"): s.visible = Gfx.on("shadows")
 	for w in get_tree().get_nodes_in_group("water_layer"):
 		if w.material: w.material.set_shader_parameter("quality", Gfx.num("water"))
 
@@ -218,7 +219,7 @@ func _process(delta: float) -> void:
 		if fireflies and is_instance_valid(fireflies):
 			var wk2: String = Game.weather.kind if Game.weather else "clear"
 			fireflies.set_active((night or (DayNight.phase == "sunset" and DayNight.time > 1160)) and wk2 != "rain")
-		var vs := get_viewport().get_visible_rect().size
+		var vs: Vector2 = get_viewport().get_visible_rect().size / cam.zoom      # 카메라 줌(7단계)만큼 월드가 덜 보인다
 		post_mat.set_shader_parameter("cam_origin", center - vs / 2)
 		post_mat.set_shader_parameter("view_size", vs)
 		post_mat.set_shader_parameter("clouds", 0.0 if night else 1.0)

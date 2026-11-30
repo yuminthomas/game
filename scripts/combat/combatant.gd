@@ -116,7 +116,7 @@ func _hit_effects(hit: HitInfo, crit: bool) -> void:
 		if hit.shake != null: Fx.shake(hit.shake)
 		Fx.sparks(p, hit.dir, Color(1, 0.9, 0.55) if not crit else Color(1, 0.8, 0.2))
 		Fx.burst(p, Color(0.75, 0.95, 1.0), 4, 50, 0.35)   # 결정 조각
-		Fx.glow(p, 10 if not crit else 16, Color(1, 1, 0.9), 0.12)
+		Fx.glow(p, 5 if not crit else 8, Color(1, 1, 0.9), 0.1)          # 7단계: 작게 (큰 사각 빛 얼룩이 되지 않게)
 	else:
 		Fx.burst(p, Color(1, 0.35, 0.35), 6, 60, 0.3)
 		Fx.hitstop("normal")

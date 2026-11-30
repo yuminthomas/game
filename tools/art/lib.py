@@ -43,6 +43,7 @@ class Canvas:
         self.rgb = np.zeros((h, w, 3), np.uint8)
         self.alpha = np.zeros((h, w), bool)
         self.height = np.zeros((h, w), np.float32)
+        self.nrm = np.zeros((h, w, 3), np.float32)      # 면 단위 노멀 (0 이면 높이에서 계산)
 
     def grid(self):
         yy, xx = np.mgrid[0:self.h, 0:self.w]
@@ -74,6 +75,7 @@ class Canvas:
         sa = other.alpha[y0 - oy:y1 - oy, x0 - ox:x1 - ox]
         self.rgb[y0:y1, x0:x1][sa] = other.rgb[y0 - oy:y1 - oy, x0 - ox:x1 - ox][sa]
         self.height[y0:y1, x0:x1][sa] = other.height[y0 - oy:y1 - oy, x0 - ox:x1 - ox][sa]
+        self.nrm[y0:y1, x0:x1][sa] = other.nrm[y0 - oy:y1 - oy, x0 - ox:x1 - ox][sa]
         self.alpha[y0:y1, x0:x1] |= sa
 
     def shade_flat(self, mask, rmp, bias=0.0, step=2, base_h=1.0, bulge=6.0, top_light=0.5, rng=None, dither=0.0):
@@ -121,9 +123,47 @@ class Canvas:
         nx, ny, nz = -gx * 2.0, -gy * 2.0, np.ones_like(h)
         ln = np.sqrt(nx * nx + ny * ny + nz * nz)
         nx, ny, nz = nx / ln, ny / ln, nz / ln
+        # 상자 면 노멀이 있으면 그것을 쓴다 (윗면 = 위, 앞면 = 앞, 옆면 = 오른쪽)
+        has = np.abs(self.nrm).sum(2) > 0
+        nx = np.where(has, self.nrm[..., 0], nx); ny = np.where(has, self.nrm[..., 1], ny); nz = np.where(has, self.nrm[..., 2], nz)
         # Godot 2D 노멀: R = x, G = 위쪽(y 반전), B = z
         img = np.dstack([(nx * 0.5 + 0.5) * 255, (-ny * 0.5 + 0.5) * 255, (nz * 0.5 + 0.5) * 255, self.alpha * 255]).astype(np.uint8)
         return Image.fromarray(img, "RGBA")
+
+
+# ---------------- 상자 (7단계 기본 도형) ----------------
+N_TOP = (0.0, -0.55, 0.83)      # 화면 위쪽(하늘)을 향함
+N_FRONT = (0.0, 0.62, 0.78)     # 보는 쪽(남쪽)
+N_SIDE = (0.7, 0.1, 0.7)        # 오른쪽
+
+
+def face(cv, x, y, w, h, name, n, hgt=1.0):
+    """평평한 한 색 면 (직사각형) + 면 노멀."""
+    x, y, w, h = int(x), int(y), int(w), int(h)
+    x0, y0, x1, y1 = max(0, x), max(0, y), min(cv.w, x + w), min(cv.h, y + h)
+    if x1 <= x0 or y1 <= y0: return
+    cv.rgb[y0:y1, x0:x1] = col(name)
+    cv.alpha[y0:y1, x0:x1] = True
+    cv.height[y0:y1, x0:x1] = hgt
+    cv.nrm[y0:y1, x0:x1] = n
+
+
+def box(cv, x, y, w, top_h, front_h, top, front, side=None, side_w=0, hgt=1.0):
+    """위에서 비스듬히 내려다본 상자 (docs/ART_STYLE.md 1-2): 밝은 윗면 + 어두운 앞면 (+ 오른쪽 옆면).
+    x, y = 윗면 왼쪽 위. 면마다 한 색, 무늬 없음. 나중에 그린 상자가 앞(가림)."""
+    face(cv, x, y, w, top_h, top, N_TOP, hgt + 1.0)
+    face(cv, x, y + top_h, w, front_h, front, N_FRONT, hgt)
+    if side and side_w > 0:
+        face(cv, x + w, y + 1, side_w, top_h + front_h - 2, side, N_SIDE, hgt + 0.5)
+
+
+def steps_edge(cv, x, y, w, rng, depth=2, lo=2, hi=6):
+    """윗면 위 가장자리를 불규칙한 큰 계단으로 깎는다 (길이 lo~hi, 깊이 0~depth)."""
+    sx = x
+    for L in runs(rng, w, lo, hi):
+        d = int(rng.integers(0, depth + 1))
+        if d: cv.alpha[y:y + d, sx:sx + L] = False
+        sx += L
 
 
 # ---------------- 마스크 도구 ----------------
@@ -464,7 +504,7 @@ def destair(cv, min_run=2, passes=4):
                 for (dy, dx) in ((0, 1), (0, -1), (1, 0), (-1, 0)):
                     ny, nx = hy + dy, hx + dx
                     if 0 <= ny < cv.h and 0 <= nx < cv.w and cv.alpha[ny, nx]:
-                        cv.rgb[hy, hx] = cv.rgb[ny, nx]; cv.height[hy, hx] = cv.height[ny, nx]
+                        cv.rgb[hy, hx] = cv.rgb[ny, nx]; cv.height[hy, hx] = cv.height[ny, nx]; cv.nrm[hy, hx] = cv.nrm[ny, nx]
                         cv.alpha[hy, hx] = True; changed = True
                         break
         if not changed: break

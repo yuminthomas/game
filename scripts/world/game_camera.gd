@@ -22,6 +22,14 @@ func _ready() -> void:
 	limit_right = int(limit_rect.end.x); limit_bottom = int(limit_rect.end.y)
 	if target: global_position = target.global_position
 	_pos = global_position
+	_apply_zoom()
+	Gfx.changed.connect(_apply_zoom)
+	get_tree().root.size_changed.connect(_apply_zoom)
+
+## 7단계: 정수 배율을 지키는 카메라 줌 (Gfx.world_zoom)
+func _apply_zoom() -> void:
+	var z := Gfx.world_zoom()
+	zoom = Vector2(z, z)
 	_snap_ready = true
 	_t = randf() * 20.0
 

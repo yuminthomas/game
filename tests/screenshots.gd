@@ -50,7 +50,7 @@ func _run() -> void:
 		await tap("attack"); await frames(6)
 	await shot("02_combo")
 	await frames(20)
-	SkillExecutor.try_start(pl, "sw_whirl", "slot_skill_1")
+	SkillExecutor.try_start(pl, "sw_whirl", "slot_1")
 	await frames(14)
 	await shot("03_skill_whirl")
 	await frames(60)

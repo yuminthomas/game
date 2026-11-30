@@ -22,7 +22,7 @@ func _draw() -> void:
 		draw_rect(r, Color(0.34, 0.85, 0.78, 0.5), false, 1)
 		var mobile := Controls.is_mobile()
 		if a == "move":
-			var ks := ("◎ 조이스틱" if mobile else "클릭")
+			var ks := ("◎ 조이스틱" if mobile else ("WASD" if InputManager.wasd else "방향키"))
 			draw_string(UITheme.font_small, r.position + Vector2(4, 13), ks, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color(1, 1, 1, 0.7))
 		else:
 			draw_texture(SpriteFactory.action_icon(a), r.position + Vector2(2, 1), Color(1, 1, 1, 0.85))

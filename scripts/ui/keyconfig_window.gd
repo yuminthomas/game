@@ -14,7 +14,7 @@ const ROWS := [
 const U := 20.0
 
 const ACTION_NAMES := {"attack": "기본 공격", "dash": "대시", "parry": "패링", "interact": "상호작용",
-	"slot_skill_1": "스킬 1", "slot_skill_2": "스킬 2", "slot_skill_3": "스킬 3", "slot_skill_4": "스킬 4", "slot_chrono_1": "크로노 1", "slot_chrono_2": "크로노 2",
+	"slot_1": "스킬 1", "slot_2": "스킬 2", "slot_3": "스킬 3", "slot_4": "스킬 4", "slot_5": "스킬 5", "slot_6": "스킬 6", "slot_7": "스킬 7", "slot_8": "스킬 8",
 	"item_potion": "회복 물약", "item_herb": "약초 다발", "item_candy": "기력 사탕",
 	"win_inventory": "인벤토리", "win_equipment": "장비", "win_stats": "스탯", "win_skills": "스킬", "win_keyconfig": "키 설정",
 	"win_worldmap": "월드맵", "win_codex": "도감", "minimap": "미니맵 크기", "menu": "메뉴"}
@@ -55,14 +55,14 @@ func _ready() -> void:
 	var opts := HBoxContainer.new()
 	body.add_child(opts)
 	wasd_box = CheckBox.new()
-	wasd_box.text = "WASD 로 이동"
+	wasd_box.text = "WASD 로 이동 (스킬 키는 U I O P J K L ; 로)"
 	wasd_box.focus_mode = Control.FOCUS_NONE
 	wasd_box.toggled.connect(func(on): edit_wasd = on; if on: _strip_wasd(); _redraw_keys())
 	opts.add_child(wasd_box)
 	opts.add_child(UITheme.label("  우클릭/밖으로 끌기: 해제", 9, UITheme.TEXT_DIM))
 	var mouse_hint := UITheme.label("", 9, UITheme.CRYSTAL)
 	body.add_child(mouse_hint)
-	var upd := func(): mouse_hint.text = "마우스: 왼쪽·오른쪽 클릭 = 이동 (누르고 있으면 따라감), 몬스터 클릭 = 다가가 공격"
+	var upd := func(): mouse_hint.text = "이동은 방향키(또는 WASD), 마우스는 창·메뉴에만 씁니다. 스킬 8칸은 아무 키에나 놓을 수 있습니다"
 	upd.call()
 	Settings.changed.connect(func(_s, _k): upd.call())
 	palette = VBoxContainer.new()
@@ -89,7 +89,7 @@ func _load() -> void:
 	_redraw_keys()
 
 func _strip_wasd() -> void:
-	InputManager._strip_move_keys(edit)
+	InputManager.wasd_relayout(edit)
 
 func _move_keys() -> Dictionary:
 	var d := InputManager.ARROWS.duplicate()
@@ -159,12 +159,10 @@ func _drop(kc: int, d: Dictionary) -> void:
 
 ## 스킬을 키에 놓기: 그 키가 맞는 종류의 슬롯이면 슬롯 내용을 바꾸고, 아니면 빈 슬롯을 골라 키에 배정
 func _drop_skill(kc: int, sid: String) -> void:
-	var s: Dictionary = Data.skills[sid]
-	var chrono: bool = s.cls == "chrono"
-	if not chrono and s.cls != Game.data.weapon_class():
-		ui.show_notice("현재 무기군의 스킬만 배치할 수 있습니다", UITheme.RED); return
-	var prefix := "slot_chrono_" if chrono else "slot_skill_"
-	var count := 2 if chrono else 4
+	if not Game.data.slot_accepts(sid):
+		ui.show_notice("현재 무기군의 스킬과 크로노 스킬만 배치할 수 있습니다", UITheme.RED); return
+	var prefix := "slot_"
+	var count := HUD.SLOTS.size()
 	var cur = edit.get(kc)
 	var slot := ""
 	if cur != null and str(cur).begins_with(prefix): slot = cur

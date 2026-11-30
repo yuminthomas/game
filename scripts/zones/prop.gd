@@ -95,6 +95,16 @@ func _build() -> void:
 	var w := tex.get_width()
 	var h := tex.get_height()
 	var bottom := int(rule.get("bottom", 2))
+	# 7단계 나무: 잎 상자 자리를 따른 평평한 직사각형 그림자
+	if rule.get("box_shadow", false):
+		var rs := RectShadow.new()
+		rs.set_meta("prop_part", true)
+		rs.rects = RectShadow.rects_for(kind)
+		if flip:
+			var fl: Array = []
+			for r in rs.rects: fl.append([-r[0] - r[2], r[1], r[2], r[3]])
+			rs.rects = fl
+		add_child(rs)
 	# 해 방향 그림자 (가짜): 같은 그림을 납작하게 뒤집어 기울인다. 실제 기울기는 WorldLighting 이 바꾼다.
 	if rule.get("shadow", false):
 		shadow = Sprite2D.new()
@@ -156,6 +166,19 @@ func _build() -> void:
 		var au := ChronolithAura.new()
 		au.set_meta("prop_part", true)
 		add_child(au)
+	# 충돌 (여러 개: 문 기둥처럼 가운데를 비우는 거대 구조물)
+	if rule.has("colliders") and solid:
+		var mb := StaticBody2D.new()
+		mb.set_meta("prop_part", true)
+		mb.collision_layer = 4
+		mb.collision_mask = 0
+		for cr in rule.colliders:
+			var mcs := CollisionShape2D.new()
+			var rr := RectangleShape2D.new(); rr.size = Vector2(cr[2], cr[3])
+			mcs.shape = rr
+			mcs.position = Vector2(-cr[0] if flip else cr[0], cr[1])
+			mb.add_child(mcs)
+		add_child(mb)
 	# 충돌
 	if rule.has("collider") and solid:
 		var body := StaticBody2D.new()
