@@ -134,6 +134,7 @@ func _build() -> void:
 		ps.offset = -pivot
 		ps.position = Vector2(pd.pos[0], pd.pos[1]) + pivot
 		ps.set_meta("anim", pd.anim)
+		ps.set_meta("px", pivot.x)
 		add_child(ps)
 		parts.append(ps)
 	# 점광원
@@ -145,7 +146,8 @@ func _build() -> void:
 		pl.color = Color(L[1], L[2], L[3])
 		pl.energy = float(L[4])
 		pl.emissive = float(L[5]) if L.size() > 5 else 0.0
-		pl.position = Vector2(0, -h * 0.5)
+		var la: Array = rule.get("light_at", [0, -h * 0.5])
+		pl.position = Vector2(la[0], la[1])
 		add_child(pl)
 	if rule.has("sound") and not Engine.is_editor_hint():
 		var snd: Node = Audio.make_source(self, rule.sound, Vector2(0, -h * 0.4))
@@ -167,7 +169,9 @@ func _build() -> void:
 			var c := CircleShape2D.new(); c.radius = float(rule.collider.circle)
 			cs.shape = c
 		else:
-			var r := RectangleShape2D.new(); r.size = Vector2(rule.collider.rect[0], rule.collider.rect[1])
+			var rw := float(rule.collider.rect[0])
+			if rule.collider.has("auto_w"): rw = roundf(w * float(rule.collider.auto_w))
+			var r := RectangleShape2D.new(); r.size = Vector2(rw, rule.collider.rect[1])
 			cs.shape = r
 		body.add_child(cs)
 		add_child(body)
@@ -184,9 +188,9 @@ func _process(delta: float) -> void:
 		sprite.position.x = roundf(sin(_t * 26.0) * _rustle * 1.4)
 	for ps in parts:
 		match ps.get_meta("anim"):
-			"swing": ps.rotation = sin(_t * 1.7 + _phase) * 0.32       # 아무도 없는데 혼자 흔들리는 그네
-			"cloth": ps.rotation = sin(_t * 2.3 + _phase + ps.position.x * 0.2) * 0.12
-			"spin": ps.rotation = _t * 0.6
+			# 원칙 0: 돌리지 않고 정수 픽셀로 밀어 흔들림을 낸다
+			"swing": ps.offset.x = -ps.get_meta("px") + roundf(sin(_t * 1.7 + _phase) * 3.0)     # 아무도 없는데 혼자 흔들리는 그네
+			"cloth": ps.offset.x = -ps.get_meta("px") + roundf(sin(_t * 2.3 + _phase + ps.position.x * 0.2) * 1.0)
 	if rule.get("occlude", false) and sprite and Game.player:
 		var pp: Vector2 = Game.player.global_position
 		var r := Rect2(global_position + sprite.offset, sprite.texture.get_size())

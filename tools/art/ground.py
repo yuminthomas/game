@@ -138,15 +138,15 @@ def p_stone(cv, ox, oy, inside, d, rng, row, mb):
 
 
 def p_water(cv, ox, oy, inside, d, rng, row, mb):
-    put(cv, ox, oy, inside, "B1", -0.5)
-    put(cv, ox, oy, inside & (d >= 4), "B2", -0.5)    # 안쪽이 더 밝음 (빛이 흘러나옴) — 거리 띠도 직각
+    """빛나는 물: 몸통은 밝은 청색(빛이 흘러나옴), 둑은 짙은 남색, 그 안쪽 한 줄은 어두운 띠. 무늬는 셰이더가 더한다."""
+    put(cv, ox, oy, inside, "B3", -0.5)
+    put(cv, ox, oy, inside & (d == 2), "B2", -0.4)
     up, down, left, right = edges(inside)
     put(cv, ox, oy, up | down | left | right, "D2", -0.3)     # 짙은 둑
-    inner = inside & (d == 2)
-    put(cv, ox, oy, inner & (rng.random((T, T)) < 2.0), "B3", -0.5)   # 안쪽 밝은 테두리
-    for _ in range(int(rng.integers(1, 3))):                  # 수평 물결 막대
+    put(cv, ox, oy, down & inside, "B1", -0.3)                # 아래 둑은 물빛이 비친 청색
+    for _ in range(int(rng.integers(1, 3))):                  # 수평 물결 막대 (고정)
         x, y = int(rng.integers(2, 11)), int(rng.integers(3, 13))
-        rect(cv, ox, oy, inside & (d >= 3), x, y, int(rng.integers(2, 5)), 1, "B3", hgt=-0.5)
+        rect(cv, ox, oy, inside & (d >= 3), x, y, int(rng.integers(2, 5)), 1, "B4", hgt=-0.5)
 
 
 def p_face(cv, ox, oy, inside, d, rng, row, mb):

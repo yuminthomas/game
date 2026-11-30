@@ -104,7 +104,7 @@ func _process(delta: float) -> void:
 		for i in 3:
 			var p := center + Vector2(randf_range(-330, 330), randf_range(-190, 190))
 			var cell: int = Game.world.cell(Vector2i(floor(p.x / 16), floor(p.y / 16)))
-			if cell in [1, 2, 3]: ripples.append([p.round(), randf() * 0.1])
+			if cell in [1, 2, 3, 6, 8]: ripples.append([p.round(), randf() * 0.1])
 	queue_redraw()
 
 func _draw() -> void:
