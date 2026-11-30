@@ -31,6 +31,9 @@ var weapon_angle_override = null
 var weapon_extend := 0.0
 var weapon_class := "sword"
 var weapon_id := ""
+## 7단계 [6]: 공격은 타이머가 아니라 공격 단계(준비·휘두름·잔심·복귀)가 프레임을 정한다 (-1 = 자동 재생)
+var manual_frame := -1
+var attack_sheet := ""          # 이번 타의 공격 시트 (attack_slash, attack_slash2, attack_smash …)
 
 static var _rim_mat: ShaderMaterial
 static var _hands := {}
@@ -115,7 +118,7 @@ func apply_look(look: Dictionary) -> void:
 	_refresh_all()
 
 func _sheet_name(name: String) -> String:
-	if name == "attack": return ATTACK_POSE.get(weapon_class, "attack_slash")
+	if name == "attack": return attack_sheet if attack_sheet != "" else ATTACK_POSE.get(weapon_class, "attack_slash")
 	return name
 
 func _refresh_all() -> void:
@@ -174,6 +177,10 @@ func _cape(dt: float) -> void:
 func _process(delta: float) -> void:
 	var dt := Clock.dt(delta, true)
 	_cape(minf(dt, 0.05))
+	if manual_frame >= 0:
+		frame = mini(manual_frame, frames - 1)
+		_apply_frame()
+		return
 	frame_t += dt * 10.0 * anim_speed
 	while frame_t >= 1.0:
 		frame_t -= 1.0
@@ -205,7 +212,9 @@ func _update_weapon() -> void:
 	ang = snappedf(ang, PI / 2)
 	weapon_sprite.rotation = ang
 	weapon_sprite.flip_v = cos(ang) < -0.1 and weapon_class != "bow"
-	weapon_sprite.z_index = -1 if dir8 in [5, 6, 7] else 0
+	# 위쪽을 볼 때는 무기가 몸 뒤로 (공격 중 무기가 아래를 가리키면 앞으로)
+	var behind := dir8 in [5, 6, 7] and sin(ang) < 0.5
+	weapon_sprite.z_index = -1 if behind else 0
 
 ## 대시 잔상 (청백색 반투명)
 func make_ghost() -> Node2D:

@@ -112,14 +112,28 @@ func _basic_desc(i: int) -> Dictionary:
 			var d := _shot_desc(mult, kind)
 			d.dur = st
 			return d
-		"spear":
-			return {"kind": kind, "mult": mult, "dur": st, "active": act, "shape": "line", "range": _range_px(), "width": float(cd().width) * tile(),
-				"pierce": last and bool(cd().traits.get("last_hit_pierce", false)) or ut() == "extra_pierce", "extra_pierce": int(unique().params.get("count", 0)) if ut() == "extra_pierce" else 0,
-				"lunge": 3.0, "swing": "thrust", "anim": "attack", "star_beam": true}
-	var swing := "slash_a" if i % 2 == 0 else "slash_b"
-	if last: swing = "smash" if cls() == "greatsword" else "slash_wide"
-	return {"kind": kind, "mult": mult, "dur": st, "active": act, "shape": "arc", "range": _range_px() + 6.0, "angle": float(cd().arc) + (20.0 if last else 0.0),
-		"lunge": 4.0 if cls() != "greatsword" else 2.0, "swing": swing, "anim": "attack", "finisher": last}
+	# 7단계 [6]: 콤보 타마다 동작을 바꾼다 (모션 표 SWING_*) — 판정 모양도 동작에 맞춘다 (베기 = 부채꼴, 찌르기 = 직선)
+	var plan: Array = COMBO_PLAN.get(cls(), COMBO_PLAN.sword)
+	var swing: String = plan[mini(i, plan.size() - 1)]
+	if cls() == "dagger": swing = "thrust" if i % 2 == 0 else ("slash_a" if (i / 2) % 2 == 0 else "slash_b")
+	var lunge := float(LUNGE.get(cls(), 2))
+	if swing == "thrust":
+		var tr := _range_px() + (6.0 if cls() != "spear" else 0.0)
+		var wd = cd().get("width")
+		return {"kind": kind, "mult": mult, "dur": st, "active": act, "shape": "line", "range": tr, "width": (float(wd) if wd != null else 0.8) * tile(),
+			"pierce": cls() == "spear" and ((last and bool(cd().traits.get("last_hit_pierce", false))) or ut() == "extra_pierce"),
+			"extra_pierce": int(unique().params.get("count", 0)) if ut() == "extra_pierce" and cls() == "spear" else 0,
+			"lunge": lunge + 1.0, "swing": "thrust", "anim": "attack", "star_beam": true, "finisher": last}
+	var arc := float(cd().arc) if float(cd().arc) > 0 else 150.0          # 창 휩쓸기는 150°
+	return {"kind": kind, "mult": mult, "dur": st, "active": act, "shape": "arc", "range": _range_px() + 6.0, "angle": arc + (20.0 if last else 0.0),
+		"lunge": lunge, "swing": swing, "anim": "attack", "finisher": last,
+		"pierce": cls() == "spear" and last and bool(cd().traits.get("last_hit_pierce", false))}
+
+## 무기군별 콤보 동작 (단검은 찌르기·짧은 베기를 번갈아 — 위 코드)
+const COMBO_PLAN := {"sword": ["slash_a", "slash_b", "smash", "thrust"], "greatsword": ["slash_wide", "slash_b", "smash"],
+	"spear": ["thrust", "thrust", "slash_wide"]}
+## 공격할 때 몸이 앞으로 나가는 거리 (px): 대검 3, 한손검·창 2, 단검 1 (지시값). 찌르기는 +1
+const LUNGE := {"sword": 2, "greatsword": 3, "dagger": 1, "spear": 2}
 
 func _shot_desc(mult: float, kind: String) -> Dictionary:
 	var c := cd()
@@ -135,6 +149,25 @@ func _shot_desc(mult: float, kind: String) -> Dictionary:
 		"proj": {"speed": float(c.projectile_speed), "dist": float(c.range) * tile(), "visual": "bolt", "color": Color(0.6, 0.85, 1.0), "count": count, "spread": spread,
 			"explode": float(c.explode_radius) * tile(), "tag": "staff_bolt"}}
 
+## 7단계 [6] 공격 모션 표: 프레임 0 준비 / 1 당김 / 2 휘두름(판정·이펙트) / 3~4 잔심 / 5 복귀.
+## 무기 각도는 바라보는 방향(90° 단위)에서 90° 몇 번 돌렸는지, 뻗음은 손에서 앞으로 px. (원칙 0: 무기는 90° 단위로만)
+const SWING_SHEET := {"slash_a": "attack_slash", "slash_b": "attack_slash2", "slash_wide": "attack_slash", "smash": "attack_smash",
+	"thrust": "attack_thrust", "shoot": "attack_shoot", "cast": "attack_cast"}
+const SWING_ANGLE := {"slash_a": [1, 1, 0, -1, -1, 0], "slash_b": [-1, -1, 0, 1, 1, 0], "slash_wide": [1, 1, 0, -1, -1, -1],
+	"smash": [2, 2, 0, 0, 0, 0], "thrust": [0, 0, 0, 0, 0, 0], "shoot": [0, 0, 0, 0, 0, 0], "cast": [0, 0, 0, 0, 0, 0]}
+const SWING_EXTEND := {"slash_a": [0, -1, 2, 1, 0, 0], "slash_b": [0, -1, 2, 1, 0, 0], "slash_wide": [0, -1, 3, 2, 1, 0],
+	"smash": [0, 0, 3, 2, 1, 0], "thrust": [-2, -3, 6, 6, 3, 0], "shoot": [0, 0, -1, -1, 0, 0], "cast": [0, -1, 3, 3, 1, 0]}
+
+## 공격 단계 → 프레임 (판정 창 active 에 휘두름 프레임이 오게)
+static func phase_frame(f: float, a0: float, a1: float) -> int:
+	if f < a0 * 0.5: return 0
+	if f < a0: return 1
+	if f <= a1: return 2
+	var r := (f - a1) / maxf(0.01, 1.0 - a1)
+	if r < 0.35: return 3
+	if r < 0.75: return 4
+	return 5
+
 func _start(d: Dictionary) -> void:
 	desc = d
 	t = 0.0
@@ -144,7 +177,14 @@ func _start(d: Dictionary) -> void:
 	_swoosh_done = false
 	p.set_state(Player.S.ATTACK)
 	p.begin_action(d.kind)
-	p.look.play_for(d.get("anim", "attack"), d.dur)
+	if d.get("anim", "attack") == "attack":
+		p.look.attack_sheet = SWING_SHEET.get(d.get("swing", "slash_a"), "attack_slash")
+		p.look.anim = ""              # 같은 'attack' 이어도 시트를 다시 읽게
+		p.look.play("attack", 1.0, false)
+		p.look.manual_frame = 0
+	else:
+		p.look.manual_frame = -1
+		p.look.play_for(d.get("anim", "attack"), d.dur)
 	if bool(cd().traits.get("swing_superarmor", false)) and d.kind != "dash": p.superarmor += 1; d["_sa"] = true
 	p.velocity = Vector2.ZERO
 
@@ -153,6 +193,8 @@ func end_attack() -> void:
 		p.superarmor = maxi(0, p.superarmor - 1); desc["_sa"] = false
 	p.look.weapon_angle_override = null
 	p.look.weapon_extend = 0.0
+	p.look.manual_frame = -1
+	p.look.attack_sheet = ""
 	last_end = Clock.game_time
 
 # ---------- 진행 ----------
@@ -278,14 +320,20 @@ func _swing_fx() -> void:
 			Fx.line(c, c + p.aim_dir * float(desc.lunge), col, 3, 0.18)
 
 func _animate_weapon(f: float) -> void:
-	var ang := p.aim_dir.angle()
-	var k := clampf(f / maxf(0.01, desc.active[1]), 0, 1)
-	match desc.get("swing", "slash_a"):
-		"slash_a", "slash_wide": p.look.weapon_angle_override = ang - 1.4 + k * 2.8; p.look.weapon_extend = 0
-		"slash_b": p.look.weapon_angle_override = ang + 1.4 - k * 2.8
-		"smash": p.look.weapon_angle_override = ang - 2.2 + k * 2.2
-		"thrust": p.look.weapon_angle_override = ang; p.look.weapon_extend = sin(k * PI) * 6.0
-		"shoot", "cast": p.look.weapon_angle_override = ang
+	var sw: String = desc.get("swing", "slash_a")
+	var fi := phase_frame(f, desc.active[0], desc.active[1])
+	if desc.get("anim", "attack") == "attack": p.look.manual_frame = fi
+	# 바라보는 방향을 90° 단위로 맞추고, 표대로 90° 씩 돌림 → 무기가 준비(뒤) → 휘두름(앞) → 잔심(반대쪽)으로 지나간다
+	var base := snappedf(p.aim_dir.angle(), PI / 2)
+	var steps: Array = SWING_ANGLE.get(sw, SWING_ANGLE.slash_a)
+	var ext: Array = SWING_EXTEND.get(sw, SWING_EXTEND.slash_a)
+	# 왼쪽을 볼 때는 그림이 뒤집히므로 회전 방향도 거울로
+	var mirror := -1.0 if cos(p.aim_dir.angle()) < -0.1 else 1.0
+	p.look.weapon_angle_override = base + float(steps[fi]) * PI / 2 * mirror
+	p.look.weapon_extend = float(ext[fi])
+	if sw == "cast" and fi == 2 and not desc.get("_tip_glow", false):     # 지팡이: 앞으로 내밀며 끝의 결정이 빛남
+		desc["_tip_glow"] = true
+		Fx.glow(p.global_position + Vector2(0, -9) + p.aim_dir * 12, 7, Color(0.6, 0.85, 1.0), 0.18)
 
 func _spawn_projectiles() -> void:
 	var pr: Dictionary = desc.proj
