@@ -100,9 +100,11 @@ def make(kind, var, size, ci):
         face(cv, ex, cb - 4, 1, y - cb + 5, BARK, N_FRONT, 0.8)          # 위로 꺾여 잎 속으로
     # 잎 직사각형 (한 직사각형 = 한 색)
     tones = COLORS[ci]
+    # 9단계: 잎은 두 톤만 — 밝음(L) → 중간(M), 맨 아래 그늘(X) → 어두움(D). 직사각형 배치·윤곽은 그대로
+    TWO_TONE = [1, 1, 2, 2]
     normals = [N_TOP, N_MID, N_FRONT, N_FRONT]
     for (x, y, w, h, t) in rects(kind, rng, x0, y0, cw, ch, var):
-        face(cv, x, y, w, h, tones[t], normals[t], 2.0 - t * 0.3)
+        face(cv, x, y, w, h, tones[TWO_TONE[t]], normals[t], 2.0 - t * 0.3)
     shadow = [[-round(cw * 0.42) + 2, -2, round(cw * 0.84), 4], [-tw // 2 - 2, -1, tw + 4, 2]]
     return cv, shadow
 
