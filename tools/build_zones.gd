@@ -242,17 +242,17 @@ func laila(ts: TileSet) -> void:
 	b.path("dirt", [P, Vector2(50, 85)], 4)
 	b.path("dirt", [P, Vector2(100, 40)], 4)
 	b.path("dirt", [P, Vector2(0, 40)], 4)
-	b.path("stone", [P, Vector2(50, 22)], 4, true, 1)
-	b.path("stone", [P, Vector2(50, 60)], 4, true, 1)
-	b.path("stone", [P, Vector2(82, 40)], 4, true, 1)
-	b.path("stone", [P, Vector2(18, 40)], 4, true, 1)
+	b.path("stone", [P, Vector2(50, 22)], 4, true)
+	b.path("stone", [P, Vector2(50, 60)], 4, true)
+	b.path("stone", [P, Vector2(82, 40)], 4, true)
+	b.path("stone", [P, Vector2(18, 40)], 4, true)
 	b.area("stone", P + Vector2(0, 1), Vector2(12, 7), 2)
 	b.area("stone", P + Vector2(-5, -3), Vector2(5, 3), 1)
 	# 고리 길 (폭 2칸, 꺾이는 자리가 제각각) + 사당 계단으로 가는 길
 	for seg in [[Vector2(21, 30), Vector2(36, 28), Vector2(64, 28), Vector2(79, 30)], [Vector2(79, 30), Vector2(81, 44), Vector2(79, 58)],
 			[Vector2(79, 58), Vector2(62, 60), Vector2(38, 59), Vector2(21, 58)], [Vector2(21, 58), Vector2(19, 43), Vector2(21, 30)],
 			[Vector2(65, 28), Vector2(65, rb + 4)], [Vector2(65, rb - 2), Vector2(68, 9)]]:
-		b.path("dirt", seg, 2, true, 1)
+		b.path("dirt", seg, 2, true)
 	# 남동 낭떠러지
 	b.area("void", Vector2(88, 74), Vector2(6, 4), 1, false)
 	# 버려진 밭 (흙 바닥에 풀이 다시 자람)

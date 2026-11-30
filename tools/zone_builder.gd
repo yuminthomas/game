@@ -68,25 +68,25 @@ func rect(layer: String, x0: int, y0: int, x1: int, y1: int, walkable := true, o
 			set_v(layer, x, y, on)
 			if walkable and layer != "walk" and on: set_v("walk", x, y)
 
-## 직교 덩어리: 타원 윤곽을 3~6줄 묶음마다 같은 폭으로 붙잡고, 좌우 끝을 정수만큼 따로 밀어
-## 수직 경계가 불규칙한 간격으로 직각으로 꺾이게 한다 (원칙 0). layer 가 "walk" 면 걸을 땅.
+## 직교 덩어리 (11단계 [2]): 타원 윤곽을 4~7줄 묶음마다 같은 폭으로 붙잡고, 폭은 2칸 단위로 맞춰
+## 경계가 길게 곧게 달리다 큰 직각 계단으로만 꺾인다 (작은 톱니·좌우 흔들기 없음). jitter 는 예전 호출 호환용(쓰지 않음).
 func area(layer: String, c: Vector2, r: Vector2, jitter := 2, walkable := true, on := true) -> void:
 	var y := int(c.y - r.y)
 	var y_end := int(c.y + r.y)
 	while y <= y_end:
-		var L := rng.randi_range(2, 5)
+		var L := rng.randi_range(4, 7)
+		if y_end - (y + L - 1) < 3: L = y_end - y + 1        # 끝에 짧은 줄이 남지 않게 합친다
 		var mid := y + L * 0.5
 		var t := clampf((mid - c.y) / r.y, -1.0, 1.0)
 		var hw := r.x * sqrt(maxf(0.0, 1.0 - t * t))
-		hw = maxf(hw, r.x * 0.35)
-		var x0 := int(round(c.x - hw)) + rng.randi_range(-jitter, jitter)
-		var x1 := int(round(c.x + hw)) + rng.randi_range(-jitter, jitter)
-		rect(layer, x0, y, x1, mini(y + L - 1, y_end), walkable, on)
+		hw = maxf(hw, r.x * 0.45)
+		hw = maxf(2.0, roundf(hw / 2.0) * 2.0)
+		rect(layer, int(round(c.x - hw)), y, int(round(c.x + hw)), mini(y + L - 1, y_end), walkable, on)
 		y += L
 
-## 직교 길: 점 사이를 가로→세로 (또는 세로→가로) 두 다리로 잇는다. 다리는 3~8칸 구간마다
-## 옆으로 0~±jitter 칸 밀려 계단처럼 꺾인다 (처음·끝 구간은 0: 모퉁이에서 이어지게). width = 칸 수.
-func path(layer: String, pts: Array, width := 2, walkable := true, jitter := 1) -> void:
+## 직교 길: 점 사이를 가로→세로 (또는 세로→가로) 두 다리로 잇는다. width = 칸 수.
+## 11단계 [2]: 기본 jitter 0 — 다리는 곧은 직선, 꺾이는 곳은 모퉁이의 직각뿐.
+func path(layer: String, pts: Array, width := 2, walkable := true, jitter := 0) -> void:
 	for i in pts.size() - 1:
 		var a := Vector2i(pts[i])
 		var b := Vector2i(pts[i + 1])
