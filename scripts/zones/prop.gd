@@ -95,6 +95,16 @@ func _build() -> void:
 	var w := tex.get_width()
 	var h := tex.get_height()
 	var bottom := int(rule.get("bottom", 2))
+	# 7단계 나무: 잎 상자 자리를 따른 평평한 직사각형 그림자
+	if rule.get("box_shadow", false):
+		var rs := RectShadow.new()
+		rs.set_meta("prop_part", true)
+		rs.rects = RectShadow.rects_for(kind)
+		if flip:
+			var fl: Array = []
+			for r in rs.rects: fl.append([-r[0] - r[2], r[1], r[2], r[3]])
+			rs.rects = fl
+		add_child(rs)
 	# 해 방향 그림자 (가짜): 같은 그림을 납작하게 뒤집어 기울인다. 실제 기울기는 WorldLighting 이 바꾼다.
 	if rule.get("shadow", false):
 		shadow = Sprite2D.new()

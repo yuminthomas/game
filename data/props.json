@@ -10,34 +10,37 @@
    "match": "^tree_.*_l_",
    "dir": "nature",
    "collider": {
-    "circle": 6
+    "circle": 3
    },
-   "sway": 1.2,
+   "sway": 1.0,
    "occlude": true,
-   "shadow": true,
-   "bottom": 3
+   "shadow": false,
+   "bottom": 3,
+   "box_shadow": true
   },
   {
    "match": "^tree_.*_m_",
    "dir": "nature",
    "collider": {
-    "circle": 5
+    "circle": 2
    },
-   "sway": 1.0,
+   "sway": 0.9,
    "occlude": true,
-   "shadow": true,
-   "bottom": 3
+   "shadow": false,
+   "bottom": 3,
+   "box_shadow": true
   },
   {
    "match": "^tree_",
    "dir": "nature",
    "collider": {
-    "circle": 4
+    "circle": 2
    },
    "sway": 0.8,
    "occlude": true,
-   "shadow": true,
-   "bottom": 3
+   "shadow": false,
+   "bottom": 3,
+   "box_shadow": true
   },
   {
    "match": "^bush_thicket_",

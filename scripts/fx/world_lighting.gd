@@ -124,6 +124,7 @@ func apply_quality() -> void:
 	var pk := Gfx.num("particles", 1.0)
 	for pt in particles: pt.amount = maxi(2, int(pt.get_meta("base") * pk))
 	for s in get_tree().get_nodes_in_group("sun_shadow"): s.visible = Gfx.on("shadows")
+	for s in get_tree().get_nodes_in_group("rect_shadow"): s.visible = Gfx.on("shadows")
 	for w in get_tree().get_nodes_in_group("water_layer"):
 		if w.material: w.material.set_shader_parameter("quality", Gfx.num("water"))
 

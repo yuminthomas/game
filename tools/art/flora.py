@@ -68,14 +68,14 @@ def grass(v):
     rng = rng_for("grass8", v)
     W, H = 10 + v * 2, 8 + (v % 3) * 2
     cv = Canvas(W, H)
-    cluster(cv, rng, 1 + v % 3, max(5, W - 4 - v % 3), max(4, H - 2), ("T4", "T1", "D2"), H - 1)
+    cluster(cv, rng, 1 + v % 3, max(5, W - 4 - v % 3), max(4, H - 2), ("T3", "T1", "D2"), H - 1)
     return cv
 
 
 def tuft(v):
     rng = rng_for("tuft8", v)
     cv = Canvas(10, 8)
-    cluster(cv, rng, 1 + v % 2, 5 + v % 3, 4, ("T3", "T1", "D2"), 7)
+    cluster(cv, rng, 1 + v % 2, 5 + v % 3, 4, ("T3", "T2", "T1"), 7)
     return cv
 
 

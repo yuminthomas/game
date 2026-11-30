@@ -77,8 +77,8 @@ func light_set(b: ZoneBuilder, items: Array) -> void:
 # =====================================================================
 func awakening(ts: TileSet) -> void:
 	var b := ZoneBuilder.new("awakening", 60, 45, 101)
-	b.tree_mix = {"broad": 3, "willow": 2, "tall": 1, "old": 1}
-	b.leaf_pref = ["leaf", "leaf_mint"]
+	b.tree_mix = {"target": 5, "broad": 2, "tall": 1, "old": 1}
+	b.leaf_pref = ["green", "teal"]
 	b.begin("awakening")
 	b.area("walk", Vector2(30, 26), Vector2(24, 15), 2)
 	b.area("walk", Vector2(30, 9), Vector2(6, 5), 1)
@@ -121,7 +121,7 @@ func awakening(ts: TileSet) -> void:
 	scatter_ruins(b, 6, keep)
 	b.scatter_small(["rock_s_0_0", "rock_s_1_1", "rock_m_0_1", "rock_m_2_0", "rock_l_1_1"], 8, 18, ZoneBuilder.GROUND, null, true, keep)
 	b.glow_flora(10, keep)
-	b.ground_decor(260, 40, [Rect2(16, 25, 6, 5)])
+	b.ground_decor(110, 30, [Rect2(16, 25, 6, 5)])
 	b.foreground_branches(10)
 	b.save("res://scenes/zones/awakening.tscn")
 
@@ -131,8 +131,8 @@ func awakening(ts: TileSet) -> void:
 # =====================================================================
 func wind_meadow(ts: TileSet) -> void:
 	var b := ZoneBuilder.new("wind_meadow", 130, 80, 202)
-	b.tree_mix = {"broad": 3, "willow": 1, "tall": 1, "old": 1}
-	b.leaf_pref = ["leaf_mint", "leaf"]
+	b.tree_mix = {"target": 4, "broad": 3, "tall": 1, "old": 1}
+	b.leaf_pref = ["green", "teal"]
 	b.begin("wind_meadow")
 	b.area("walk", Vector2(65, 41), Vector2(60, 35), 3)
 	b.rect("walk", 0, 41, 6, 47)
@@ -196,7 +196,7 @@ func wind_meadow(ts: TileSet) -> void:
 	light_set(b, [["crystal_0", Vector2(64, 68)], ["crystal_1", Vector2(92, 61)], ["device_1", Vector2(48, 58)], ["torch_wall_0", Vector2(38.5, 9)], ["torch_wall_1", Vector2(42.5, 9)]])
 	b.scatter_small(["rock_s_0_0", "rock_s_2_1", "rock_m_1_0", "rock_m_0_1", "rock_l_2_1", "rock_l_0_0"], 26, 20, ZoneBuilder.GROUND, null, true, keep)
 	b.glow_flora(26, keep)
-	b.ground_decor(1000, 160, keep)
+	b.ground_decor(380, 110, keep)
 	b.foreground_branches(18)
 	b.save("res://scenes/zones/wind_meadow.tscn")
 
@@ -216,8 +216,8 @@ const LAILA_HOUSES := [
 
 func laila(ts: TileSet) -> void:
 	var b := ZoneBuilder.new("laila", 100, 85, 404)
-	b.tree_mix = {"broad": 2, "old": 2, "tall": 1, "willow": 1}
-	b.leaf_pref = ["leaf", "leaf_deep", "leaf_dusk"]
+	b.tree_mix = {"target": 3, "old": 3, "tall": 1, "broad": 1}
+	b.leaf_pref = ["teal", "deep", "green"]
 	b.begin("laila")
 	b.area("walk", Vector2(50, 43), Vector2(47, 40), 2)
 	var P := Vector2(50, 40)
@@ -288,7 +288,7 @@ func laila(ts: TileSet) -> void:
 	for it in [["arch_0", Vector2(50, 24.2)], ["arch_1", Vector2(50, 57.4)], ["arch_1", Vector2(68, 8.6)]]:
 		b.reserve(it[1] * 16, 30); b.prop(it[0], it[1] * 16, false, null, 0.02, true)
 	# 기억의 장면: 그네 틀(큰 나무 옆), 깨진 그릇 놓인 돌 식탁, 끊어진 빨랫줄, 빈 우물
-	b.reserve(Vector2(12, 63) * 16, 70); b.prop("tree_old_3_l_0", Vector2(12, 63) * 16, true, null, 0.02, true)
+	b.reserve(Vector2(12, 63) * 16, 70); b.prop("tree_target_3_l_0", Vector2(12, 63) * 16, true, null, 0.02, true)
 	b.reserve(Vector2(16, 65) * 16, 30); b.prop("swing_frame", Vector2(16, 65.5) * 16, true, null, 0.02, true)
 	b.reserve(Vector2(31, 46.5) * 16, 30); b.prop("stone_table", Vector2(31, 46.6) * 16, true, null, 0.02, true)
 	b.reserve(Vector2(87, 25) * 16, 60); b.prop("laundry_posts", Vector2(87, 25) * 16, true, null, 0.02, true)
@@ -327,6 +327,6 @@ func laila(ts: TileSet) -> void:
 		var p := Vector2(b.rng.randi_range(int(core.position.x * 16), int(core.end.x * 16)), b.rng.randi_range(int(core.position.y * 16), int(core.end.y * 16)))
 		if b.free_at(p, 14) and b.prop(b.bush_kind(false), p, false) != null: b.reserve(p, 14)
 	b.glow_flora(10, avoid)
-	b.ground_decor(900, 80, fields + [Rect2(38, 32, 24, 16)])
+	b.ground_decor(340, 60, fields + [Rect2(38, 32, 24, 16)])
 	b.foreground_branches(12)
 	b.save("res://scenes/zones/laila.tscn")

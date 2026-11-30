@@ -29,12 +29,13 @@ var stats := {}
 ## 비워 둘 곳: [중심(px), 반지름(px)] — 포탈, 구역 입구, 마커 주변. 장애물이 여기 들어가지 않는다.
 var keepout: Array = []
 ## 나무 색: 구역 분위기 (data 없이 구역마다 정함 (decided)). 나무 종류 → 색 번호 가중치
-var tree_mix := {"broad": 3, "tall": 2, "willow": 1, "old": 1}
-var leaf_pref := ["leaf", "leaf_mint"]
+var tree_mix := {"target": 4, "broad": 2, "tall": 1, "old": 1}
+var leaf_pref := ["green", "teal"]
 var _codes := PackedByteArray()
 
-const TREE_COLORS := {"broad": ["leaf", "leaf_mint", "leaf_blue"], "tall": ["leaf_deep", "leaf", "leaf_blue"],
-	"willow": ["leaf_mint", "leaf", "leaf_deep"], "old": ["leaf", "leaf_deep", "leaf_dusk"]}
+## 7단계 나무 색 번호 (tools/art/trees.py COLORS): 0 탁한 초록, 1 청록, 2 짙은 녹청 — 모든 종류 같음
+const TREE_COLORS := {"target": ["green", "teal", "deep"], "broad": ["green", "teal", "deep"],
+	"tall": ["green", "teal", "deep"], "old": ["green", "teal", "deep"]}
 
 func _init(zone_id: String, width: int, height: int, s: int) -> void:
 	id = zone_id; w = width; h = height; seed = s
@@ -397,7 +398,7 @@ func tree_kind(size: String) -> String:
 	var total := 0
 	for k in tree_mix: total += tree_mix[k]
 	var r := rng.randi() % total
-	var t := "broad"
+	var t := "target"
 	for k in tree_mix:
 		r -= tree_mix[k]
 		if r < 0: t = k; break
@@ -447,7 +448,7 @@ func scatter_bushes(clusters: int, avoid: Array = []) -> void:
 
 ## 숲: 막힌 칸과 가장자리에 나무를 빽빽하게, 안쪽으로 갈수록 듬성하게
 func scatter_forest(edge_spill := 2, density := 1.0) -> void:
-	var tries := int(w * h * 1.4 * density)
+	var tries := int(w * h * 0.75 * density)          # 7단계: 상자 나무는 크고 또렷해 덜 빽빽하게
 	for i in tries:
 		var p := Vector2(rng.randi_range(0, w * T), rng.randi_range(0, h * T))
 		var c := Vector2i(p / T)
@@ -458,7 +459,7 @@ func scatter_forest(edge_spill := 2, density := 1.0) -> void:
 		if not inside and df > edge_spill: continue
 		var keep := 1.0 if inside else 0.3 / df
 		if rng.randf() > keep: continue
-		var size := "l" if rng.randf() < (0.5 if inside else 0.25) else ("m" if rng.randf() < 0.6 else "s")
+		var size := "l" if rng.randf() < (0.6 if inside else 0.3) else ("m" if rng.randf() < 0.6 else "s")
 		var r: float = {"l": 34.0, "m": 27.0, "s": 19.0}[size]
 		if not free_at(p, r): continue
 		if prop(tree_kind(size), p, not inside) == null: continue
@@ -571,7 +572,7 @@ func foreground_branches(count: int) -> void:
 			1: pos = Vector2(-rng.randi_range(0, 20), along * h * T)
 			_: pos = Vector2(w * T + rng.randi_range(0, 20), along * h * T)
 		var s := Sprite2D.new()
-		s.texture = load("res://assets/sprites/nature/tree_%s_%d_l_%d.png" % [["broad", "tall", "willow", "old"][rng.randi() % 4], rng.randi() % 4, rng.randi() % 3])
+		s.texture = load("res://assets/sprites/nature/tree_%s_%d_l_%d.png" % [["target", "broad", "tall", "old"][rng.randi() % 4], rng.randi() % 4, rng.randi() % 3])
 		s.position = pos.round()
 		s.offset = Vector2(-s.texture.get_width() / 2, -s.texture.get_height() + 10)
 		s.name = "Branch%d" % i
