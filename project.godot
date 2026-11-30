@@ -75,6 +75,10 @@ environment/defaults/default_clear_color=Color(0.07, 0.07, 0.11, 1)
 
 [shader_globals]
 
+sun_shadow={
+"type": "vec4",
+"value": Vector4(0, 0.1, 0, 1)
+}
 sun_dir={
 "type": "vec2",
 "value": Vector2(0.6, 0.5)

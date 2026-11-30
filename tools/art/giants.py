@@ -244,6 +244,27 @@ def meridian_remnant():
     return cv
 
 
+def portal_gate():
+    """11단계 [6] 구역을 잇는 포탈의 돌 문틀: 직각 상자 기둥 둘 + 윗돌(오른쪽 끝이 큰 계단으로 부서짐) + 바닥 단.
+    52×70 (캐릭터의 약 4배). 문 안(빛의 막·알갱이·바닥 문양)은 게임(Portal)이 그린다. 기둥 안쪽 모서리에 청백 빛 틈.
+    문 안쪽 빈 곳: x 14~37, y 17~61 (Portal.OPENING 과 맞춘다)."""
+    rng = rng_for("portalgate11", 0)
+    W, H = 52, 70
+    cv = Canvas(W, H)
+    box(cv, 1, 60, 50, 3, 7, *STONE_LIGHT, 0)                              # 바닥 단 (밑 y 69)
+    box(cv, 3, 14, 11, 3, 47, *STONE, 1)                                    # 왼쪽 기둥
+    box(cv, 37, 18, 11, 3, 43, *STONE, 1)                                   # 오른쪽 기둥 (조금 낮게)
+    box(cv, 0, 5, 49, 4, 9, *STONE_LIGHT, 0)                                # 윗돌
+    cv.alpha[5:10, 43:49] = False                                           # 윗돌 오른쪽 끝이 큰 계단으로 부서짐
+    cv.alpha[5:14, 46:49] = False
+    face(cv, 43, 10, 3, 2, STONE_LIGHT[0], N_TOP, 2.0)
+    broken_top(cv, rng, 0, 5, 42, 3, 8, 14)                                 # 윗돌 위 가장자리 몇 군데 깎임
+    face(cv, 13, 24, 1, 30, "B4", N_FRONT, 2.6)                             # 기둥 안쪽 모서리 빛 틈
+    face(cv, 37, 28, 1, 24, "B4", N_FRONT, 2.6)
+    face(cv, 20, 9, 10, 1, "B4", N_FRONT, 2.6)                              # 윗돌 아래 빛 줄
+    return cv
+
+
 def chrono_shard(v):
     """크로놀리스 둘레 결정 파편 상자 (일부는 게임에서 떠 있음)."""
     W, H = [(12, 26), (18, 34), (8, 16), (14, 20)][v]
@@ -268,6 +289,7 @@ def build():
     out["props/giant_buried"] = giant_buried()
     out["props/chronolith_broken"] = chronolith_broken()
     out["props/meridian_remnant"] = meridian_remnant()
+    out["props/portal_gate"] = portal_gate()
     for v in range(4): out[f"props/chrono_shard_{v}"] = chrono_shard(v)
     for k, cv in out.items():
         save(cv, k)

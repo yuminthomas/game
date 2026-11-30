@@ -39,7 +39,7 @@ func _ready() -> void:
 		b.on_click = func(btn, _dbl): if btn == MOUSE_BUTTON_RIGHT: Game.data.set_slot_skill(slot, "")
 		bottom.add_child(b)
 		slot_boxes[s] = b
-		x += 22 if s != "slot_4" else 26           # Q W E R | A S D F
+		x += 22 if s != "slot_4" else 26           # Q W E T | A S D F
 	potion_box = SlotBox.new(Vector2(20, 20))
 	potion_box.ui = ui
 	potion_box.icon = SpriteFactory.item_icon("potion")
@@ -283,14 +283,24 @@ func _draw_minimap(r: Rect2) -> void:
 		for cx in cells.x:
 			if not visited.has(Vector2i(cx, cy)):
 				draw_rect(Rect2(r.position + Vector2(cx * 64 * sx, cy * 64 * sy), Vector2(64 * sx + 1, 64 * sy + 1)).intersection(r), Color(0.03, 0.04, 0.08, 1.0))
+	# 포탈: 가 보지 않은 곳이어도 문틀 아이콘으로 보인다 (구역 출구, 11단계 [6])
 	for p in w.find_children("*", "Portal", true, false):
-		if visited.has(Vector2i(p.global_position / 64.0)):
-			draw_rect(Rect2(r.position + p.global_position * Vector2(sx, sy) - Vector2(1.5, 1.5), Vector2(3, 3)), Color(0.85, 0.97, 1.0))
+		portal_icon(self, r.position + p.global_position * Vector2(sx, sy), 1.0 if visited.has(Vector2i(p.global_position / 64.0)) else 0.6)
 	for e in Game.enemies():
 		if not e.dead and visited.has(Vector2i(e.global_position / 64.0)):
 			draw_rect(Rect2(r.position + e.global_position * Vector2(sx, sy) - Vector2(1, 1), Vector2(2, 2)), Color(1, 0.4, 0.4) if not e.def.get("infinite", false) else Color(0.9, 0.8, 0.5))
 	var pp: Vector2 = r.position + Game.player.global_position * Vector2(sx, sy)
 	draw_rect(Rect2(pp - Vector2(1.5, 1.5), Vector2(3, 3)), UITheme.CRYSTAL)
+
+## 포탈 아이콘: 작은 문틀(기둥 둘 + 윗돌) + 안쪽 빛. p = 아이콘 밑 가운데
+static func portal_icon(ci: CanvasItem, p: Vector2, a := 1.0, k := 1.0) -> void:
+	var stone := Color(0.78, 0.82, 0.9, a)
+	var lightc := Color(0.75, 0.95, 1.0, a)
+	p = p.round()
+	ci.draw_rect(Rect2(p + Vector2(-3, -7) * k, Vector2(7, 2) * k), stone)
+	ci.draw_rect(Rect2(p + Vector2(-3, -5) * k, Vector2(2, 5) * k), stone)
+	ci.draw_rect(Rect2(p + Vector2(2, -5) * k, Vector2(2, 5) * k), stone)
+	ci.draw_rect(Rect2(p + Vector2(-1, -5) * k, Vector2(3, 5) * k), lightc)
 
 func on_zone_changed() -> void:
 	visited.clear()

@@ -122,7 +122,7 @@ func apply_quality() -> void:
 	Prop.set_sway_enabled(Gfx.on("sway"))
 	var pk := Gfx.num("particles", 1.0)
 	for pt in particles: pt.amount = maxi(2, int(pt.get_meta("base") * pk))
-	for s in get_tree().get_nodes_in_group("rect_shadow"): s.visible = Gfx.on("shadows")
+	for s in get_tree().get_nodes_in_group("sun_shadows"): s.visible = Gfx.on("shadows")
 	for w in get_tree().get_nodes_in_group("water_layer"):
 		if w.material: w.material.set_shader_parameter("quality", Gfx.num("water"))
 
@@ -220,9 +220,9 @@ func _process(delta: float) -> void:
 		_budget_t = 0.4
 		_light_budget()
 
-## 10단계 [7] 해 그림자: 해 방향(아침 한쪽·저녁 반대쪽)과 높이(아침·저녁 길게, 한낮 짧게)로 '높이 1px 당 밀림'을 정하고,
-## 단계(sun_shadow.quant)로 끊어 바뀔 때만 RectShadow 를 모두 다시 그린다. 밤은 달빛 방향으로 아주 옅게.
-var _shadow_key := Vector3(INF, INF, INF)
+## 11단계 [3] 해 그림자: 해 방향(아침 한쪽·저녁 반대쪽)과 높이(아침·저녁 길게, 한낮 짧게)로 '높이 1px 당 밀림'을 정해
+## 전역 셰이더 값 sun_shadow 로 넣고(물체 그림자 사본이 이 값으로 기울어진다), 색·투명도·흐림은 SunShadows 묶음 재질에.
+## 밤은 달빛 방향으로 아주 옅게. 매 프레임 값 몇 개만 바꾼다.
 func _sun_shadows(sd: Vector2, night: bool) -> void:
 	var c: Dictionary = Data.raw.graphics.sun_shadow
 	var v: Vector2
@@ -231,21 +231,17 @@ func _sun_shadows(sd: Vector2, night: bool) -> void:
 		v = Vector2(float(c.moon[0]), float(c.moon[1]))
 		a = float(c.night_alpha)
 	else:
-		var low := clampf(absf(sd.x) / float(c.sd_max), 0.0, 1.0)     # 0 한낮 ~ 1 해가 낮음 (DayNight.shadow_dir x 의 가장 큰 값)
+		var low := clampf(absf(sd.x) / float(c.sd_max), 0.0, 1.0)     # 0 한낮 ~ 1 해가 낮음
 		var L := lerpf(float(c.len_noon), float(c.len_low), low)
 		var dir := Vector2(sd.x, float(c.down)).normalized()
 		v = Vector2(dir.x * L, dir.y * L * float(c.y_squash))
 		a = lerpf(float(c.night_alpha), float(c.alpha), clampf(DayNight.sun_k * 1.6, 0.0, 1.0))
-	var q := float(c.quant)
-	v = (v / q).round() * q
-	a = snappedf(a, 0.02)
-	if not Gfx.on("shadows"): a = 0.0
-	var key := Vector3(v.x, v.y, a)
-	if key == _shadow_key: return
-	_shadow_key = key
-	RectShadow.sun_v = v
-	RectShadow.alpha = a
-	get_tree().call_group("rect_shadow", "queue_redraw")
+	RenderingServer.global_shader_parameter_set("sun_shadow", Vector4(v.x, v.y, 0.0, 1.0))
+	if SunShadows.group_mat:
+		var col: Array = c.color
+		SunShadows.group_mat.set_shader_parameter("color", Color(col[0], col[1], col[2], a))
+		SunShadows.group_mat.set_shader_parameter("soft", Gfx.num("shadow_soft", 1.0))
+		SunShadows.group_mat.set_shader_parameter("taps", int(Gfx.num("shadow_taps", 5)))
 
 ## 동적 점광원은 화면 가까운 것부터 품질별 최대 개수만 켠다 (GDD 12-6)
 func _light_budget() -> void:

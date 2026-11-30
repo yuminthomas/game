@@ -9,8 +9,8 @@ wang_<층>.png (256×64)  : 코너 오토타일. 가로 = 마스크 0~15 (왼위
   face   : 절벽 옆면 (짙은 남색 + 수평 돌 줄무늬 + 수직으로 늘어진 덩굴)
   rim    : 높은 땅 윗면 (한 단계 밝게, 남·동·서 가장자리 밝은 입술)
   void   : 낭떠러지 (깊은 남색, 가장자리 단)
-경계 만들기: 칸을 네 사분면으로 나눠 꼭짓점 값대로 채우고, 사분면 경계선(x=8, y=8)을 구간마다 정수만큼 밀어
-직선으로 달리다 직각으로 꺾이는 경계를 만든다. 칸 가장자리 2px 안에서는 밀지 않아 이웃 타일과 이음매가 맞는다.
+경계 만들기: 칸을 네 사분면으로 나눠 꼭짓점 값대로 채운다. 11단계 [2]: 사분면 경계선(x=8, y=8)을 밀지 않아
+경계는 완전한 수평·수직 직선, 꺾이는 곳만 직각 (픽셀 톱니 없음). 큰 꺾임은 구역 설계(ZoneBuilder)가 칸 단위로 만든다.
 """
 import numpy as np
 
@@ -123,8 +123,9 @@ def p_void(cv, ox, oy, inside, d, rng, row, mb):
     put(cv, ox, oy, inside & (d <= 2), "D0", -1.0)
 
 
-PAINTERS = {"meadow": (p_meadow, 3), "dirt": (p_dirt, 3), "stone": (p_stone, 2), "water": (p_water, 3),
-            "face": (p_face, 2), "rim": (p_rim, 2), "void": (p_void, 3)}
+# 11단계 [2]: 모든 층 경계 흔들기 0 (완전한 직선)
+PAINTERS = {"meadow": (p_meadow, 0), "dirt": (p_dirt, 0), "stone": (p_stone, 0), "water": (p_water, 0),
+            "face": (p_face, 0), "rim": (p_rim, 0), "void": (p_void, 0)}
 
 
 def build():

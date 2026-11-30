@@ -1,6 +1,6 @@
 class_name WorldMapWindow
 extends GameWindow
-## 월드맵 (M): 번영의 숲 구역 연결도 (GDD 10-3). 지금 있는 구역은 청백색, 가 본 구역은 밝게.
+## 월드맵 (M): 번영의 숲 구역 연결도 (GDD 10-3). 지금 있는 구역은 청백색, 가 본 구역은 밝게. 연결선 위 문틀 아이콘 = 포탈.
 ## 대륙 전체(7지역)·빠른 이동은 크로놀리스 복구 뒤 (7단계).
 
 const NODES := {"awakening": Vector2(250, 120), "wind_meadow": Vector2(170, 120), "laila": Vector2(110, 70)}
@@ -32,6 +32,8 @@ func _draw_map() -> void:
 		canvas.draw_string(UITheme.font_small, PLANNED[k] + Vector2(-30, 14), "? " + k, HORIZONTAL_ALIGNMENT_CENTER, 60, 9, Color(0.4, 0.4, 0.45))
 	for l in LINKS:
 		canvas.draw_line(NODES[l[0]], NODES[l[1]], Color(0.75, 0.95, 1.0, 0.5), 2)
+		# 구역을 잇는 포탈: 연결선 가운데에 문틀 아이콘 (11단계 [6])
+		HUD.portal_icon(canvas, (NODES[l[0]] + NODES[l[1]]) * 0.5 + Vector2(0, 6), 1.0, 1.5)
 	for id in NODES:
 		var cur: bool = Game.zones != null and Game.zones.current_id == id
 		var seen: bool = Game.data.flags.get("visited_" + id, false) or cur

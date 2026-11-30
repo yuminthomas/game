@@ -28,9 +28,9 @@ scripts/core/  PlayerData(스탯·인벤토리·스킬), Items(아이템 인스�
 scripts/combat/ HitInfo, Combat(피해 공식·판정 도형), Combatant, StatusSet, Projectile, Zone
 scripts/player/ Player(상태 머신·방어·기력·고유 효과), PlayerAttacks(콤보·차지·대시 공격), LayeredCharacter(레이어 스프라이트)
 scripts/skills/ SkillExecutor(시전 조건·공용 연출), SkillRun(동작 유형 28종), GhostActor(크로노 '잔상')
-scripts/enemies/ Enemy(허수아비·테스트 몬스터 AI)
+scripts/enemies/ Enemy(허수아비·테스트 몬스터 AI), EnemyTelegraph(바닥 공격 예고)
 scripts/world/ TestZone(1단계 테스트 구역, 디버그 `zone test`), ZoneGround, GameCamera, LootDrop
-scripts/zones/ GameZone(구역 장면 뿌리, 연출층·원경 층을 만듦), ZoneManager(이동·페이드·미리 불러오기), Prop(편집 가능한 오브젝트), RectShadow(해 방향 직사각형 그림자: 나무·유적·소품), FarLayer(낭떠러지 너머 원경), Portal, RestLantern, Workbench, StorageBox, TreasureChest, SwordPickup, MonsterSpawner, KeyHint, Butterfly
+scripts/zones/ GameZone(구역 장면 뿌리, 연출층·원경 층을 만듦), ZoneManager(이동·페이드·미리 불러오기), Prop(편집 가능한 오브젝트), SunShadows(해 그림자 층: 물체 실루엣을 셰이더로 바닥에 비춤, 구역마다 CanvasGroup 하나), FarLayer(낭떠러지 너머 원경), Portal(돌 문틀 + 빛의 막, G 로 이동), RestLantern, Workbench, StorageBox, TreasureChest, SwordPickup, MonsterSpawner, KeyHint, Butterfly
 scripts/fx/    WorldLighting(낮밤 환경광·햇빛·그림자·점광원 예산·숲 그늘·후처리·LUT·입자), GlowLight(겹 광원), Weather(날씨), Wading(물에 잠김), Footsteps, ChronolithAura, Fireflies(흩어지는 반딧불)
 scenes/zones/  구역 장면 (tools/build_zones 가 생성, 에디터에서 편집 가능)
 assets/        sprites(생성 PNG + _n 노멀맵), tiles(타일셋), shaders, audio, fonts
@@ -40,7 +40,7 @@ tools/build_zones.tscn  구역 장면 생성 (godot --headless --path . res://to
 scripts/ui/    UIRoot, HUD, TouchControls(모바일 버튼·조이스틱·배치 편집), GameWindow(드래그·위치 저장, 모바일 큰 패널), SlotBox(탭·길게 누르기), 각 창, SkillbookPicker, PauseMenu, UITheme
 scripts/player/pathing.gd  길찾기 격자 (7단계부터 시험 도구: 길이 이어지는지 확인)
 tools/fonts/   글꼴 서브셋 (python3 tools/fonts/subset_fonts.py)
-tests/         run_tests(자동 테스트), screenshots·zone_shots·zone_overview(구역 전체 지도)·control_shots·atmo_shots(분위기·UI 전후 비교)·combo_shots(무기군별 콤보 연속 프레임)·giant_shots(거대 유적과 캐릭터)·time_shots(깨어난 풀밭 아침·낮·저녁·밤과 북쪽 유적)(화면 캡처), perf(fps 측정)
+tests/         run_tests(자동 테스트), screenshots·zone_shots·zone_overview(구역 전체 지도)·control_shots·atmo_shots(분위기·UI 전후 비교)·combo_shots(무기군별 콤보 연속 프레임)·giant_shots(거대 유적과 캐릭터)·time_shots(깨어난 풀밭 아침·낮·저녁·밤과 북쪽 유적)·fix_shots(11단계 전/후: 바닥·경계·그림자·예고·포탈)(화면 캡처), perf(fps 측정)
 play/          웹 빌드 결과물 (GitHub Pages 에서 /play/ 로 열림). Godot 가 읽지 않도록 .gdignore 가 있다
 ```
 
