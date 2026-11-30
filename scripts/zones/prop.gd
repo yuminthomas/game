@@ -20,7 +20,6 @@ extends Node2D
 		if is_inside_tree(): _build()
 
 var sprite: Sprite2D
-var shadow: Sprite2D
 var rule := {}
 var parts: Array = []
 var _t := 0.0
@@ -30,7 +29,6 @@ var _rustle := 0.0
 static var _rules: Array = []
 static var _cfg := {}
 static var _mats := {}
-static var _shadow_mat: ShaderMaterial
 
 static func rules() -> Array:
 	if _rules.is_empty():
@@ -54,13 +52,6 @@ static func sway_material(strength: float) -> ShaderMaterial:
 		m.set_shader_parameter("speed", float(_cfg.get("sway_speed", 1.6)))
 		_mats[key] = m
 	return _mats[key]
-
-## 해 그림자 공용 재질 (가장자리 흐림, 흐림 반경은 품질별로 WorldLighting 이 정한다)
-static func shadow_material() -> ShaderMaterial:
-	if _shadow_mat == null:
-		_shadow_mat = ShaderMaterial.new()
-		_shadow_mat.shader = load("res://assets/shaders/soft_shadow.gdshader")
-	return _shadow_mat
 
 static func set_sway_enabled(on: bool) -> void:
 	var sh: Shader = load("res://assets/shaders/sway.gdshader" if Gfx.on("rim") else "res://assets/shaders/sway_basic.gdshader")
@@ -95,31 +86,17 @@ func _build() -> void:
 	var w := tex.get_width()
 	var h := tex.get_height()
 	var bottom := int(rule.get("bottom", 2))
-	# 7단계 나무: 잎 상자 자리를 따른 평평한 직사각형 그림자
-	if rule.get("box_shadow", false):
+	# 10단계 [7] 해 그림자: 높이 상자를 땅에 비춘 평평한 직사각형들 (나무는 줄기·잎 상자, 유적·소품은 그림 윤곽 열 높이)
+	if rule.get("box_shadow", false) or rule.get("shadow", false):
 		var rs := RectShadow.new()
 		rs.set_meta("prop_part", true)
-		rs.rects = RectShadow.rects_for(kind)
+		var bx: Array = RectShadow.rects_for(kind) if rule.get("box_shadow", false) else RectShadow.boxes_from_texture(kind, tex, h - bottom)
 		if flip:
 			var fl: Array = []
-			for r in rs.rects: fl.append([-r[0] - r[2], r[1], r[2], r[3]])
-			rs.rects = fl
+			for r in bx: fl.append([-r[0] - r[1], r[1], r[2], r[3], r[4]])
+			bx = fl
+		rs.boxes = bx
 		add_child(rs)
-	# 해 방향 그림자 (가짜): 같은 그림을 납작하게 뒤집어 기울인다. 실제 기울기는 WorldLighting 이 바꾼다.
-	if rule.get("shadow", false):
-		shadow = Sprite2D.new()
-		shadow.set_meta("prop_part", true)
-		shadow.texture = texture_for(kind, rule.get("dir", "props"), false)
-		shadow.centered = false
-		shadow.offset = Vector2(-w / 2.0, -h + bottom)
-		shadow.scale = Vector2(1, -0.42)
-		shadow.modulate = Color(0.1, 0.06, 0.2, 0.32)
-		shadow.flip_h = flip
-		shadow.z_index = -9
-		shadow.z_as_relative = false
-		shadow.material = shadow_material()
-		shadow.add_to_group("sun_shadow")
-		add_child(shadow)
 	sprite = Sprite2D.new()
 	sprite.set_meta("prop_part", true)
 	sprite.texture = tex
