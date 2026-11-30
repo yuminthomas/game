@@ -43,7 +43,7 @@ void fragment() {
 		vec3 dark = vec3(0.02, 0.02, 0.06);
 		vec4 src = texture(frozen, uv - vec2(0.0, fall));
 		float e = min(min(f.x, rw - f.x), min(f.y, 1.0 - f.y));
-		float edge = step(e, 0.03);
+		float edge = step(e, 0.012);
 		float alive = 1.0 - step(0.8, t);
 		vec3 c = mix(dark, src.rgb * (1.0 - t * 0.5), alive);
 		c += vec3(0.75, 0.95, 1.0) * edge * step(0.04, progress) * alive * 0.9 * hdr;

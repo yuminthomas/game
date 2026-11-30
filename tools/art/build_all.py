@@ -6,7 +6,7 @@ import sys
 import time
 
 sys.path.insert(0, os.path.dirname(__file__))
-import character, flora, gear, ground, luts, ruins, trees  # noqa: E402
+import character, flora, gear, ground, luts, ruins, trees, ui  # noqa: E402
 
 t = time.time()
 print("바닥·지형 타일", ground.build())
@@ -15,5 +15,6 @@ print("덤불·풀·바위", flora.build())
 print("폐허·소품", ruins.build())
 print("기사 시트", character.build())
 print("무기·아이콘·몬스터", gear.build())
+print("UI 틀·커서", ui.build())
 print("LUT", luts.build())
 print("완료 %.1f초" % (time.time() - t))

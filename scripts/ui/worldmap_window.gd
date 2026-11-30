@@ -28,7 +28,7 @@ func _draw_map() -> void:
 	UITheme.fonts()
 	canvas.draw_rect(Rect2(Vector2.ZERO, canvas.custom_minimum_size), Color(0.03, 0.05, 0.06, 0.8))
 	for k in PLANNED:
-		canvas.draw_circle(PLANNED[k], 4, Color(0.3, 0.3, 0.35))
+		Ortho.disc(canvas, PLANNED[k], 4, Color(0.3, 0.3, 0.35))
 		canvas.draw_string(UITheme.font_small, PLANNED[k] + Vector2(-30, 14), "? " + k, HORIZONTAL_ALIGNMENT_CENTER, 60, 9, Color(0.4, 0.4, 0.45))
 	for l in LINKS:
 		canvas.draw_line(NODES[l[0]], NODES[l[1]], Color(0.75, 0.95, 1.0, 0.5), 2)
@@ -36,6 +36,6 @@ func _draw_map() -> void:
 		var cur: bool = Game.zones != null and Game.zones.current_id == id
 		var seen: bool = Game.data.flags.get("visited_" + id, false) or cur
 		var col := UITheme.CRYSTAL if cur else (Color(0.9, 0.85, 0.6) if seen else Color(0.4, 0.4, 0.45))
-		canvas.draw_circle(NODES[id], 7 if cur else 5, col)
+		Ortho.disc(canvas, NODES[id], 7 if cur else 5, col)
 		var nm: String = Data.raw.zones.zones[id].name if seen else "???"
 		canvas.draw_string(UITheme.font, NODES[id] + Vector2(-40, -10), nm, HORIZONTAL_ALIGNMENT_CENTER, 80, 11, col)

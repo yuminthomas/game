@@ -57,6 +57,10 @@ func sparks(pos: Vector2, dir: Vector2, color := Color(1, 0.9, 0.5)) -> void:
 func swoosh(center: Vector2, radius: float, from_angle: float, to_angle: float, color: Color, width := 3.0, life := 0.16) -> void:
 	if layer: layer.add_arc(center, radius, from_angle, to_angle, color, width, life)
 
+## 클릭 표시: "move" 청록 각진 마름모 파동 + 결정·사각 알갱이, "enemy" 마젠타 각진 모서리, "near" 갈 수 있는 가장 가까운 곳(옅게)
+func marker(pos: Vector2, kind := "move", target: Node2D = null) -> void:
+	if layer: layer.add_marker(pos, kind, target)
+
 func ring(center: Vector2, radius: float, color: Color, life := 0.3, width := 2.0) -> void:
 	if layer: layer.add_ring(center, radius, color, life, width)
 

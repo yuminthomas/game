@@ -55,6 +55,7 @@ func _run() -> void:
 	check(offers2.size() == 3, "수련자 단검술서 3장")
 	check(offers2.any(func(o): return Data.skills[o.id].tier == "trainee"), "최고 등급 최소 1장")
 	print("== 키 배치")
+	check(InputManager.DEFAULT_KEYS.get(KEY_SPACE) == "attack" and InputManager.DEFAULT_KEYS.get(KEY_SHIFT) == "dash", "6단계 기본 배치: Space 공격, Shift 대시")
 	var m := {KEY_X: "attack", KEY_Z: "dash"}
 	InputManager.assign(m, KEY_Z, "attack")
 	check(m[KEY_Z] == "attack" and m[KEY_X] == "dash", "이미 배정된 키에 놓으면 서로 교체")

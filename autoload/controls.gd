@@ -107,17 +107,8 @@ func _input(event: InputEvent) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if mode != "pc" or not event is InputEventMouseButton or event.device == InputEvent.DEVICE_ID_EMULATION: return
 	if get_tree().paused or InputManager.blocked or Game.player == null or not Game.player.is_inside_tree(): return
-	var swap: bool = Settings.get_value("control", "swap_mouse", false)
-	var attack_btn := MOUSE_BUTTON_RIGHT if swap else MOUSE_BUTTON_LEFT
-	var move_btn := MOUSE_BUTTON_LEFT if swap else MOUSE_BUTTON_RIGHT
-	if event.button_index == attack_btn:
-		if event.pressed:
-			clear_path()
-			InputManager.virtual_press("attack")
-		else:
-			InputManager.virtual_release("attack")
-		get_viewport().set_input_as_handled()
-	elif event.button_index == move_btn:
+	# 6단계: 좌·우 클릭 모두 이동 (누르고 있으면 커서를 따라감), 몬스터 위면 다가가 공격. 공격은 Space.
+	if event.button_index == MOUSE_BUTTON_LEFT or event.button_index == MOUSE_BUTTON_RIGHT:
 		move_held = event.pressed
 		if event.pressed:
 			_order_at(cursor_world(), true)
@@ -127,13 +118,13 @@ func cursor_world() -> Vector2:
 	var vp := get_viewport()
 	return vp.get_canvas_transform().affine_inverse() * vp.get_mouse_position()
 
-## 우클릭 명령: 몬스터 위면 공격 목표, 아니면 그 지점으로 이동
+## 클릭 명령: 몬스터 위면 공격 목표, 아니면 그 지점으로 이동
 func _order_at(p: Vector2, show_marker: bool) -> void:
 	var e := enemy_at(p)
 	if e:
 		target_enemy = e
 		path = PackedVector2Array()
-		if show_marker: Fx.ring(e.global_position, 10, Color(1, 0.4, 0.35), 0.35, 1)
+		if show_marker: Fx.marker(e.global_position, "enemy", e)
 		return
 	target_enemy = null
 	move_to(p, show_marker)
@@ -143,8 +134,9 @@ func move_to(p: Vector2, show_marker := true) -> void:
 	var pl: Node2D = Game.player
 	path = pathing.find(pl.global_position, p) if pl else PackedVector2Array()
 	if show_marker:
-		Fx.ring(p, 7, Color(0.75, 0.95, 1.0) if not path.is_empty() else Color(1, 0.5, 0.5), 0.35, 1)
-		Fx.burst(p, Color(0.75, 0.95, 1.0), 3, 15, 0.25)
+		# 갈 수 없는 곳을 누르면 갈 수 있는 가장 가까운 곳에 옅은 표시
+		var end: Vector2 = path[path.size() - 1] if not path.is_empty() else p
+		Fx.marker(p if end.distance_to(p) < 6.0 else end, "move" if end.distance_to(p) < 6.0 else "near")
 
 func enemy_at(p: Vector2) -> Node:
 	var best: Node = null
@@ -250,6 +242,22 @@ func _physics_process(delta: float) -> void:
 			_order_at(cursor_world(), false)
 	_auto_quality(delta)
 	_update_pending_indicator()
+	_update_cursor()
+
+## 픽셀 커서 (원칙 0): 보통 = 계단 화살표, 몬스터 위 = 마젠타 괄호. 화면 배율만큼 최근접으로 키운다.
+var _cursor_kind := ""
+var _cursor_scale := 0
+func _update_cursor() -> void:
+	if mode != "pc" or DisplayServer.get_name() == "headless": return
+	var k := "cursor"
+	if Game.player and not get_tree().paused and enemy_at(cursor_world()) != null: k = "cursor_attack"
+	var sc := clampi(int(floor(float(get_window().size.y) / 360.0)), 1, 4)
+	if k == _cursor_kind and sc == _cursor_scale: return
+	_cursor_kind = k; _cursor_scale = sc
+	var img: Image = load("res://assets/sprites/ui/%s.png" % k).get_image()
+	img.resize(img.get_width() * sc, img.get_height() * sc, Image.INTERPOLATE_NEAREST)
+	var hot := Vector2.ZERO if k == "cursor" else Vector2(img.get_width(), img.get_height()) / 2
+	Input.set_custom_mouse_cursor(ImageTexture.create_from_image(img), Input.CURSOR_ARROW, hot)
 
 ## PC '누르면 범위 표시, 떼면 시전': 누르고 있는 동안 커서 위치에 범위 원
 func _update_pending_indicator() -> void:

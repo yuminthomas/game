@@ -318,10 +318,12 @@ func _draw() -> void:
 			var isz := icon.get_size() * k
 			draw_texture_rect(icon, Rect2(c - isz / 2, isz), false, Color(1, 1, 1, a) if not dim else Color(0.4, 0.4, 0.45, a))
 		if cd_ratio > 0.001:
-			var pts := PackedVector2Array([c])
-			for s in 25:
-				pts.append(c + Vector2.from_angle(-PI / 2 + TAU * cd_ratio * s / 24.0) * r)
-			draw_colored_polygon(pts, Color(0, 0, 0, 0.55))
+			# 사각 덮개 (팔각 버튼 안쪽 정사각형, 위에서 아래로 줄어듦)
+			var side := roundf(r * 1.4)
+			var hgt := roundf(side * cd_ratio)
+			var top := (c + Vector2(-side / 2, side / 2 - hgt)).round()
+			draw_rect(Rect2(top, Vector2(side, hgt)), Color(0, 0, 0, 0.55))
+			draw_rect(Rect2(top, Vector2(side, 1)), Color(0.34, 0.85, 0.78, 0.7))
 		if count != "":
 			var cp := c + Vector2(r * 0.35, r * 0.85)
 			draw_string(UITheme.font_small, cp + Vector2(1, 1), count, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(0, 0, 0.04, 0.8))
@@ -335,14 +337,14 @@ func _draw() -> void:
 		draw_string(UITheme.font, cancel_rect.position + Vector2(0, 22), "✕ 취소", HORIZONTAL_ALIGNMENT_CENTER, cancel_rect.size.x, 12, Color.WHITE)
 	if editing: _draw_guides()
 
-## 메리디안 유물 버튼: 반투명 남색 원 + 어두운 바깥선 + 금 테두리 + 안쪽 남색 선, 네 방위에 결정 점.
+## 메리디안 유물 버튼 (원칙 0: 계단 팔각형): 반투명 남색 + 어두운 바깥선 + 청록 테두리 + 안쪽 남색 선.
 ## 누르면 테두리가 결정빛이 되고 안이 밝아진다. 크기·터치 영역은 그대로
 func _relic_button(c: Vector2, r: float, a: float, pressed: bool, fill_a := 0.55) -> void:
-	draw_circle(c, r, Color(0.07, 0.08, 0.2, (fill_a if not pressed else 0.82) * a))
-	if pressed: draw_circle(c, r * 0.8, Color(0.75, 0.95, 1.0, 0.16 * a))
-	draw_arc(c, r + 1.5, 0, TAU, 36, Color(0.02, 0.02, 0.06, 0.6 * a), 1.0)
-	draw_arc(c, r, 0, TAU, 36, (Color(0.75, 0.95, 1.0, 0.95 * a) if pressed else Color(0.85, 0.68, 0.4, 0.85 * a)), 1.5)
-	draw_arc(c, r - 2.0, 0, TAU, 36, Color(0.3, 0.36, 0.62, 0.55 * a), 1.0)
+	Ortho.disc(self, c, r, Color(0.07, 0.08, 0.2, (fill_a if not pressed else 0.82) * a))
+	if pressed: Ortho.disc(self, c, r * 0.8, Color(0.75, 0.95, 1.0, 0.16 * a))
+	Ortho.ring(self, c, r + 2.0, Color(0.02, 0.02, 0.06, 0.6 * a), 1.0)
+	Ortho.ring(self, c, r, (Color(0.84, 0.96, 1.0, 0.95 * a) if pressed else Color(0.34, 0.85, 0.78, 0.85 * a)), 2.0)
+	Ortho.ring(self, c, r - 3.0, Color(0.3, 0.36, 0.62, 0.55 * a), 1.0)
 	for k in 4:
 		var p := c + Vector2.from_angle(k * PI / 2 - PI / 2) * r
 		draw_rect(Rect2(p - Vector2(1, 1), Vector2(2, 2)), Color(0.8, 0.97, 1.0, 0.9 * a))
@@ -355,10 +357,10 @@ func _draw_joystick() -> void:
 	if floating and not joy_active and not editing: a *= 0.45
 	_relic_button(c, r, a * 0.75, false, 0.35)
 	var knob := c + (joy_knob if joy_active else Vector2.ZERO)
-	draw_circle(knob, r * 0.42, Color(0.3, 0.45, 0.7, 0.4 * a))
-	draw_circle(knob, r * 0.3, Color(0.75, 0.95, 1.0, 0.18 * a))
-	draw_arc(knob, r * 0.42, 0, TAU, 24, Color(0.75, 0.95, 1.0, 0.9 * a), 1.5)
-	draw_arc(knob, r * 0.42 + 1.5, 0, TAU, 24, Color(0.02, 0.02, 0.06, 0.6 * a), 1.0)
+	Ortho.disc(self, knob, r * 0.42, Color(0.3, 0.45, 0.7, 0.4 * a))
+	Ortho.disc(self, knob, r * 0.3, Color(0.75, 0.95, 1.0, 0.18 * a))
+	Ortho.ring(self, knob, r * 0.42, Color(0.75, 0.95, 1.0, 0.9 * a), 1.5)
+	Ortho.ring(self, knob, r * 0.42 + 1.5, Color(0.02, 0.02, 0.06, 0.6 * a), 1.0)
 	if editing: _draw_edit_marks("joystick", center_of("joystick"), r)
 
 # ---------- 편집 모드 (버튼 배치 설정) ----------
@@ -506,14 +508,14 @@ func _overlaps() -> Array:
 func _draw_edit_marks(id: String, c: Vector2, r: float) -> void:
 	var over := _overlaps().any(func(p): return id in p)
 	var col := Color(1, 0.3, 0.3) if over else (UITheme.CRYSTAL if id == edit_sel else Color(1, 1, 1, 0.6))
-	draw_arc(c, r + 2, 0, TAU, 32, col, 2.0 if id == edit_sel or over else 1.0)
+	Ortho.ring(self, c, r + 2, col, 2.0 if id == edit_sel or over else 1.0)
 	draw_string(UITheme.font_small, c + Vector2(-r, r + 11), NAMES.get(id, id), HORIZONTAL_ALIGNMENT_CENTER, r * 2, 9, col)
 
 func _draw_guides() -> void:
 	var vs := get_viewport_rect().size
 	draw_rect(Rect2(Vector2.ZERO, vs), Color(0, 0, 0, 0.25))
 	for g in _guides:
-		draw_line(g[0], g[1], Color(0.75, 0.95, 1.0, 0.6), 1)
+		Ortho.line(self, g[0], g[1], Color(0.75, 0.95, 1.0, 0.6), 1)
 	var ov := _overlaps()
 	if not ov.is_empty() and not warn_label.has_meta("confirm"):
 		warn_label.text = "겹침: " + ", ".join(ov.map(func(p): return "%s·%s" % [NAMES[p[0]], NAMES[p[1]]]))

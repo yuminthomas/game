@@ -165,19 +165,11 @@ func _draw() -> void:
 	elif empty_hint != "":
 		draw_string(UITheme.font_small, Vector2(2, size.y / 2 + 4), empty_hint, HORIZONTAL_ALIGNMENT_CENTER, size.x - 4, 9, Color(1, 1, 1, 0.25))
 	if cooldown > 0.0:
-		# 시계 방향으로 걷히는 어두운 덮개 (12시에서 시작)
-		var c := size / 2
-		var rad := size.length() * 0.6
-		var pts := PackedVector2Array([c])
-		var steps := 24
-		var a0 := -PI / 2 + TAU * (1.0 - cooldown)
-		for i in steps + 1:
-			var a := a0 + (TAU * cooldown) * i / steps
-			pts.append(c + Vector2(cos(a), sin(a)) * rad)
-		var clip := Rect2(Vector2(1, 1), size - Vector2(2, 2))
-		var cp := PackedVector2Array()
-		for q in pts: cp.append(Vector2(clampf(q.x, clip.position.x, clip.end.x), clampf(q.y, clip.position.y, clip.end.y)))
-		draw_colored_polygon(cp, Color(0.02, 0.02, 0.06, 0.68))
+		# 원칙 0: 위에서 아래로 줄어드는 사각 덮개 + 경계에 청록 1px 선
+		var inner := Rect2(Vector2(1, 1), size - Vector2(2, 2))
+		var hgt := roundf(inner.size.y * cooldown)
+		draw_rect(Rect2(inner.position + Vector2(0, inner.size.y - hgt), Vector2(inner.size.x, hgt)), Color(0.02, 0.02, 0.06, 0.68))
+		draw_rect(Rect2(inner.position + Vector2(0, inner.size.y - hgt), Vector2(inner.size.x, 1)), Color(0.34, 0.85, 0.78, 0.7))
 	if _flash > 0.0:
 		draw_rect(r.grow(-1), Color(1, 1, 1, 0.55 * _flash))
 		draw_rect(r.grow(1 + 2 * (1.0 - _flash)), Color(0.8, 0.97, 1.0, 0.8 * _flash), false, 1)
