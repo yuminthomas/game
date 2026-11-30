@@ -44,10 +44,13 @@ func make_tileset() -> TileSet:
 	return ts
 
 # ---------------------------------------------------------------- 공용
+## 포탈 (11단계 [6]): 돌 문틀이 길 끝에 서고, 문 앞·둘레를 비워 나무·소품이 가리지 않게. off = 이 포탈로 들어왔을 때 서는 자리
 func portal(b: ZoneBuilder, nm: String, pid: String, zone: String, target: String, cell: Vector2, off: Vector2) -> void:
 	var p := Portal.new(); p.name = nm; p.portal_id = pid; p.target_zone = zone; p.target_portal = target
 	p.position = cell * 16; p.spawn_offset = off
 	b.add(p, b.entities)
+	b.reserve(p.position + Vector2(0, -20), 34)
+	b.reserve(p.position + off, 16)
 
 ## 큰 구조물 (폐허 집·벽·동상 …): 길 위 배치 금지 규칙 대신 경고만 하고 직접 놓는다. 둘레를 예약해 나무가 덮지 않게.
 func structure(b: ZoneBuilder, kind: String, cell: Vector2, front_clear := true) -> Prop:
@@ -99,13 +102,13 @@ func awakening(ts: TileSet) -> void:
 	b.plateau(Vector2(46, 13), Vector2(8, 4))
 	var sx := 44
 	b.stairs(sx, b.rim_bottom(sx + 1), 2)
-	b.path("dirt", [Vector2(17, 27), Vector2(34, 26), Vector2(60, 23)], 2)
+	b.path("dirt", [Vector2(17, 27), Vector2(34, 26), Vector2(57, 23)], 2)          # 동쪽 끝은 포탈 문 앞에서 멈춤
 	b.path("dirt", [Vector2(34, 26), Vector2(31, 12)], 2)
 	b.path("dirt", [Vector2(45, b.rim_bottom(sx + 1) + 3), Vector2(45, 24)], 2)
 	b.path("water", [Vector2(41, 46), Vector2(46, 37), Vector2(61, 33)], 3, false)
 	b.forest_floor(2)
 	b.area("meadow", Vector2(19, 27), Vector2(3, 2), 1, false)
-	b.keep_clear(Vector2(59, 23.5), 4.5)
+	b.keep_clear(Vector2(57, 21.5), 4.0)                        # 동쪽 포탈 문틀 둘레
 	b.keep_clear(Vector2(18.5, 27), 3.0)
 	b.build_tiles(ts)
 	b.build_blockers()
@@ -123,7 +126,7 @@ func awakening(ts: TileSet) -> void:
 	for kh in [[["move"], Vector2(18.5, 30.2)], [["attack"], Vector2(23, 22.6)], [["dash"], Vector2(37, 28.2)]]:
 		var k := KeyHint.new(); k.action_list = ",".join(kh[0]); k.position = kh[1] * 16; k.name = "KeyHint_" + kh[0][0]
 		b.add(k)
-	portal(b, "PortalEast", "east", "wind_meadow", "west", Vector2(59, 23.5), Vector2(-26, 0))
+	portal(b, "PortalEast", "east", "wind_meadow", "west", Vector2(57, 22.4), Vector2(-4, 20))
 	var sp := MonsterSpawner.new(); sp.name = "Slimes"; sp.monster_id = "dew_slime"; sp.count = 2; sp.radius = 40; sp.position = Vector2(40, 31) * 16; sp.spawner_id = "aw_slime"
 	b.add(sp, b.entities)
 	b.scatter_forest(2, 1.0)
@@ -156,9 +159,9 @@ func wind_meadow(ts: TileSet) -> void:
 	var s2 := 24
 	var rb2 := b.rim_bottom(s2 + 1)
 	b.stairs(s2, rb2, 2)
-	b.path("dirt", [Vector2(0, 44), Vector2(28, 40), Vector2(45, 38), Vector2(62, 41), Vector2(80, 38), Vector2(100, rb1 + 4)], 2)
+	b.path("dirt", [Vector2(3, 44), Vector2(8, 44), Vector2(28, 40), Vector2(45, 38), Vector2(62, 41), Vector2(80, 38), Vector2(100, rb1 + 4)], 2)
 	b.path("dirt", [Vector2(100, rb1 - 2), Vector2(104, 17)], 2)
-	b.path("dirt", [Vector2(45, 38), Vector2(40, 14), Vector2(40, 0)], 2)
+	b.path("dirt", [Vector2(45, 38), Vector2(40, 14), Vector2(40, 7)], 2)          # 북쪽 끝은 포탈 문 앞에서 멈춤
 	b.path("dirt", [Vector2(62, 41), Vector2(66, 54), Vector2(75, 62)], 2)
 	b.path("dirt", [Vector2(25, rb2 + 4), Vector2(28, 40)], 2)
 	# 물: 연못 + 남쪽 개울
@@ -170,8 +173,8 @@ func wind_meadow(ts: TileSet) -> void:
 	# 낭떠러지: 남서
 	b.area("void", Vector2(14, 64), Vector2(6, 5), 1, false)
 	b.forest_floor(2)
-	b.keep_clear(Vector2(1, 44), 4.5)
-	b.keep_clear(Vector2(40, 1.5), 4.5)
+	b.keep_clear(Vector2(3, 42.5), 4.0)
+	b.keep_clear(Vector2(40, 5), 4.0)
 	b.keep_clear(Vector2(72, 30), 2.0)
 	b.build_tiles(ts)
 	b.build_blockers()
@@ -192,8 +195,8 @@ func wind_meadow(ts: TileSet) -> void:
 	chest.contents_list = "book:old:auto"; chest.position = Vector2(72, 30) * 16
 	b.add(chest, b.entities); b.reserve(chest.position, 30)
 	structure(b, "ruin_wall_2", Vector2(72, 28.4), false)
-	portal(b, "PortalWest", "west", "awakening", "east", Vector2(1, 44), Vector2(26, 0))
-	portal(b, "PortalNorth", "north", "laila", "south", Vector2(40, 1.5), Vector2(0, 30))
+	portal(b, "PortalWest", "west", "awakening", "east", Vector2(3, 43.4), Vector2(8, 20))
+	portal(b, "PortalNorth", "north", "laila", "south", Vector2(40, 6.2), Vector2(0, 22))
 	var spawns := [["dew_slime", Vector2(30, 46), 3, 1, 2], ["dew_slime", Vector2(58, 50), 4, 1, 3], ["dew_slime", Vector2(84, 42), 3, 2, 3],
 		["thorn_rabbit", Vector2(50, 28), 2, 2, 3], ["thorn_rabbit", Vector2(80, 52), 3, 2, 3], ["dew_slime", Vector2(108, 42), 3, 2, 3], ["thorn_rabbit", Vector2(20, 32), 2, 2, 2]]
 	for i in spawns.size():
@@ -239,7 +242,7 @@ func laila(ts: TileSet) -> void:
 	b.stairs(sx, rb, 3)
 	# 큰길 (폭 4칸): 마을 안은 돌길, 밖은 흙길
 	b.path("dirt", [P, Vector2(50, 0)], 4)
-	b.path("dirt", [P, Vector2(50, 85)], 4)
+	b.path("dirt", [P, Vector2(50, 83)], 4)          # 남쪽 끝은 포탈에서 멈춤
 	b.path("dirt", [P, Vector2(100, 40)], 4)
 	b.path("dirt", [P, Vector2(0, 40)], 4)
 	b.path("stone", [P, Vector2(50, 22)], 4, true)
@@ -260,7 +263,7 @@ func laila(ts: TileSet) -> void:
 	for f in fields:
 		b.area("dirt", f.get_center(), f.size * 0.5, 1)
 	b.forest_floor(2)
-	b.keep_clear(Vector2(50, 83.5), 4.5)
+	b.keep_clear(Vector2(50, 81.5), 4.0)
 	b.keep_clear(Vector2(1, 40), 4.5)
 	b.keep_clear(Vector2(49, 3), 3.5)
 	b.keep_clear(Vector2(99, 40), 3.5)
@@ -328,7 +331,7 @@ func laila(ts: TileSet) -> void:
 	# 낭떠러지 둘레
 	for it in [["fence_broken_1", Vector2(83, 69.5)], ["fence_broken_0", Vector2(91, 69.4)]]:
 		b.prop(it[0], it[1] * 16, true, null, 0.02)
-	portal(b, "PortalSouth", "south", "wind_meadow", "north", Vector2(50, 83.5), Vector2(0, -30))
+	portal(b, "PortalSouth", "south", "wind_meadow", "north", Vector2(50, 82.6), Vector2(0, 14))
 	var avoid := fields.duplicate(); avoid.append(core)
 	b.scatter_forest(2, 1.0)
 	b.scatter_groves(8, avoid)

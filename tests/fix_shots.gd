@@ -70,6 +70,6 @@ func _run() -> void:
 		await shot(spot[2])
 		for e in Game.enemies(): e.queue_free()
 		await frames(2)
-	await goto("awakening", Vector2(55.5, 23.5)); await shot("portal_awakening_east")
-	await goto("wind_meadow", Vector2(40, 4.5)); await shot("portal_wind_meadow_north")
+	await goto("awakening", Vector2(56.6, 23.9)); await frames(40); await shot("portal_awakening_east")
+	await goto("wind_meadow", Vector2(40.4, 7.6)); await frames(40); await shot("portal_wind_meadow_north")
 	get_tree().quit()
