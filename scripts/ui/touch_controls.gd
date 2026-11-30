@@ -6,10 +6,10 @@ extends Control
 ## 편집 모드(버튼 배치 설정)에서는 끌어서 위치, 크기 60~150%, 투명도, 안내선·스냅, 겹침 경고, 프리셋 3개.
 
 const ACTIONS := {"attack": "attack", "dash": "dash", "parry": "parry", "potion": "item_potion", "interact": "interact",
-	"skill_1": "slot_skill_1", "skill_2": "slot_skill_2", "skill_3": "slot_skill_3", "skill_4": "slot_skill_4",
-	"chrono_1": "slot_chrono_1", "chrono_2": "slot_chrono_2"}
+	"skill_1": "slot_1", "skill_2": "slot_2", "skill_3": "slot_3", "skill_4": "slot_4",
+	"skill_5": "slot_5", "skill_6": "slot_6", "skill_7": "slot_7", "skill_8": "slot_8"}
 const NAMES := {"joystick": "이동", "attack": "공격", "dash": "대시", "parry": "패링", "potion": "물약", "interact": "상호작용",
-	"skill_1": "스킬1", "skill_2": "스킬2", "skill_3": "스킬3", "skill_4": "스킬4", "chrono_1": "크로노1", "chrono_2": "크로노2"}
+	"skill_1": "스킬1", "skill_2": "스킬2", "skill_3": "스킬3", "skill_4": "스킬4", "skill_5": "스킬5", "skill_6": "스킬6", "skill_7": "스킬7", "skill_8": "스킬8"}
 const DRAG_DEADZONE := 10.0
 const AIM_DRAG_FULL := 70.0           # 이만큼 끌면 스킬 최대 사거리
 
@@ -47,10 +47,11 @@ static func default_layout() -> Dictionary:
 	d["joystick"] = {"anchor": "bl", "offset": Vector2(80, -80), "r": 42.0}
 	var atk := Vector2(-62, -62)
 	d["attack"] = {"anchor": "br", "offset": atk, "r": 30.0}
-	var ring1 := [["dash", 180.0, 20.0], ["skill_1", 208.0, 18.0], ["skill_2", 236.0, 18.0], ["skill_3", 264.0, 18.0], ["parry", 292.0, 16.0]]
-	for e in ring1: d[e[0]] = {"anchor": "br", "offset": atk + Vector2.from_angle(deg_to_rad(e[1])) * 82.0, "r": e[2]}
-	var ring2 := [["skill_4", 196.0, 18.0], ["chrono_1", 222.0, 16.0], ["chrono_2", 248.0, 16.0], ["potion", 274.0, 15.0]]
-	for e in ring2: d[e[0]] = {"anchor": "br", "offset": atk + Vector2.from_angle(deg_to_rad(e[1])) * 130.0, "r": e[2]}
+	# 7단계: 스킬 8칸 — 안쪽 고리 대시·스킬1~4·패링, 바깥 고리 스킬5~8·물약
+	var ring1 := [["dash", 178.0, 19.0], ["skill_1", 202.0, 16.0], ["skill_2", 226.0, 16.0], ["skill_3", 250.0, 16.0], ["skill_4", 274.0, 16.0], ["parry", 298.0, 15.0]]
+	for e in ring1: d[e[0]] = {"anchor": "br", "offset": atk + Vector2.from_angle(deg_to_rad(e[1])) * 80.0, "r": e[2]}
+	var ring2 := [["skill_5", 192.0, 15.0], ["skill_6", 212.0, 15.0], ["skill_7", 232.0, 15.0], ["skill_8", 252.0, 15.0], ["potion", 274.0, 14.0]]
+	for e in ring2: d[e[0]] = {"anchor": "br", "offset": atk + Vector2.from_angle(deg_to_rad(e[1])) * 124.0, "r": e[2]}
 	d["interact"] = {"anchor": "bl", "offset": Vector2(160, -64), "r": 22.0}
 	for k in d:
 		d[k]["scale"] = 1.0

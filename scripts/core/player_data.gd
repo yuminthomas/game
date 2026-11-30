@@ -27,8 +27,7 @@ var inv_books := {}                 # "tier:cls" -> 개수
 var equipment := {"weapon": null, "helmet": null, "chest": null, "gloves": null, "boots": null, "ring1": null, "ring2": null, "necklace": null}
 var cores: Array = [null, null, null, null, null, null]   # {region, level}
 var skills := {}                    # skill_id -> 레벨
-var slots := {}                     # cls -> [skill_id x4] (무기군별 따로)
-var chrono_slots := ["", ""]
+var slots := {}                     # cls -> [skill_id x8] (무기군별 따로, 무기 스킬·크로노 스킬 어느 칸이든)
 var mastery := {}                   # cls -> {level, exp}
 var region_requirement := 0         # 현재 지역 요구 크로노포스
 var flags := {}                     # 상자 열림, 등불 켜짐, 프롤로그 진행, 도감 기록 등
@@ -44,7 +43,10 @@ func _init() -> void:
 	inv_equip.resize(int(Data.items_cfg.get("inventory", {}).get("equip_slots", 48)))
 	storage.resize(int(Data.items_cfg.get("inventory", {}).get("storage", 100)))
 	for c in Data.CLASSES:
-		slots[c] = ["", "", "", ""]
+		var arr := []
+		arr.resize(int(Data.bal("skills.slot_count", 8)))
+		arr.fill("")
+		slots[c] = arr
 		mastery[c] = {"level": 1, "exp": 0.0}
 	stats.str = int(Data.bal("stats.start", 5)); stats.dex = stats.str; stats.int = stats.str; stats.vit = stats.str
 	potion_max = int(Data.bal("potion.charges", 3)); potion_charges = potion_max
@@ -349,36 +351,44 @@ func skill_level(id: String) -> int:
 func learn_skill(id: String) -> int:
 	var mx := int(Data.bal("skills.max_level"))
 	skills[id] = mini(skill_level(id) + 1, mx)
-	# 처음 배우면 빈 슬롯에 자동 배치
+	# 처음 배우면 빈 슬롯에 자동 배치: 무기 스킬은 그 무기군의 앞 칸부터, 크로노 스킬은 모든 무기군의 뒤 칸부터
 	if skills[id] == 1:
 		var s: Dictionary = Data.skills[id]
 		if s.cls == "chrono":
-			var i := chrono_slots.find("")
-			if i >= 0: chrono_slots[i] = id
-		else:
+			for c in slots:
+				var arr: Array = slots[c]
+				for i in range(arr.size() - 1, -1, -1):
+					if arr[i] == "": arr[i] = id; break
+		elif slots.has(s.cls):
 			var arr: Array = slots[s.cls]
 			var i := arr.find("")
 			if i >= 0: arr[i] = id
 	changed.emit("skills")
 	return skills[id]
 
+## 스킬 슬롯 'slot_1' ~ 'slot_8' (지금 무기군의 배치)
+static func slot_index(slot_action: String) -> int:
+	if not slot_action.begins_with("slot_"): return -1
+	return int(slot_action.substr(5)) - 1
+
 func slot_skill(slot_action: String) -> String:
-	if slot_action.begins_with("slot_skill_"):
-		return slots[weapon_class()][int(slot_action.right(1)) - 1]
-	if slot_action.begins_with("slot_chrono_"):
-		return chrono_slots[int(slot_action.right(1)) - 1]
-	return ""
+	var i := slot_index(slot_action)
+	var arr: Array = slots.get(weapon_class(), [])
+	return arr[i] if i >= 0 and i < arr.size() else ""
+
+## 이 칸에 넣을 수 있는 스킬: 지금 무기군 스킬 또는 크로노 스킬
+func slot_accepts(id: String) -> bool:
+	if id == "" or not Data.skills.has(id): return id == ""
+	var c: String = Data.skills[id].cls
+	return c == "chrono" or c == weapon_class()
 
 func set_slot_skill(slot_action: String, id: String) -> void:
-	if slot_action.begins_with("slot_skill_"):
-		var arr: Array = slots[weapon_class()]
-		var i := arr.find(id)
-		if i >= 0: arr[i] = ""
-		arr[int(slot_action.right(1)) - 1] = id
-	elif slot_action.begins_with("slot_chrono_"):
-		var i := chrono_slots.find(id)
-		if i >= 0: chrono_slots[i] = ""
-		chrono_slots[int(slot_action.right(1)) - 1] = id
+	var i := slot_index(slot_action)
+	var arr: Array = slots.get(weapon_class(), [])
+	if i < 0 or i >= arr.size() or not slot_accepts(id): return
+	var j := arr.find(id) if id != "" else -1
+	if j >= 0: arr[j] = arr[i]          # 이미 다른 칸에 있으면 서로 바꾼다
+	arr[i] = id
 	changed.emit("skills")
 
 ## 스킬서 제안: 3장. 안 배운 스킬 70% / 배운 스킬 30%, 최고 등급 최소 1장. GDD 8-1.

@@ -51,9 +51,7 @@ func _ready() -> void:
 	settings_scroll.add_child(settings_box)
 	settings_box.add_child(UITheme.label("조작", 11, UITheme.GOLD.lightened(0.3)))
 	_choice("조작 방식", "control", "input_mode", [["auto", "자동"], ["pc", "PC"], ["mobile", "모바일"]])
-	_check_cb("WASD 로도 이동 (W A S D 의 기능은 빈 키로 옮김)", "control", "wasd", func(on): InputManager.set_wasd(on))
-	_check("캐릭터가 항상 커서 쪽을 바라봄", "control", "face_cursor")
-	_choice("범위 스킬", "control", "cast_mode", [["instant", "즉시 (커서 위치)"], ["release", "누르면 범위 표시·떼면 시전"]])
+	_move_keys_row()
 	_choice("조이스틱", "control", "joystick", [["floating", "손가락 위치"], ["fixed", "고정"]])
 	_check("fps 가 낮으면 그래픽 품질 자동으로 낮추기", "graphics", "auto_quality")
 	settings_box.add_child(UITheme.label("화면·소리", 11, UITheme.GOLD.lightened(0.3)))
@@ -130,6 +128,41 @@ func _mark_choice(row: Control, sec: String, key: String) -> void:
 	var cur = Settings.get_value(sec, key, row.get_child(1).get_meta("v"))
 	for c in row.get_children():
 		if c is Button: c.add_theme_color_override("font_color", UITheme.CRYSTAL if str(c.get_meta("v")) == str(cur) else UITheme.TEXT_DIM)
+
+## 이동 키: 방향키 / WASD. WASD 를 고르면 스킬 키(A S D)와 겹치므로 스킬 키를 옮길지 묻는다 (7단계)
+func _move_keys_row() -> void:
+	var row := HBoxContainer.new()
+	var l := UITheme.label("이동 키", 10)
+	l.custom_minimum_size.x = 70
+	row.add_child(l)
+	var mark := func():
+		for c in row.get_children():
+			if c is Button: c.add_theme_color_override("font_color", UITheme.CRYSTAL if bool(c.get_meta("v")) == InputManager.wasd else UITheme.TEXT_DIM)
+	var b1 := UITheme.button("방향키", func(): Settings.set_value("control", "wasd", false); InputManager.set_wasd(false); mark.call(), 10)
+	b1.set_meta("v", false)
+	var b2 := UITheme.button("WASD", func(): if not InputManager.wasd: _ask_wasd(mark), 10)
+	b2.set_meta("v", true)
+	row.add_child(b1); row.add_child(b2)
+	settings_box.add_child(row)
+	mark.call()
+
+func _ask_wasd(mark: Callable) -> void:
+	var d := ConfirmationDialog.new()
+	d.process_mode = Node.PROCESS_MODE_ALWAYS
+	d.title = "이동 키: WASD"
+	d.dialog_text = "WASD 는 스킬 키(A S D)와 겹칩니다.\n스킬 키를 U I O P J K L ; 로 옮길까요?\n(아니오: W A S D 에 있던 기능만 빈 키로 옮김)"
+	d.ok_button_text = "옮기기"
+	d.cancel_button_text = "아니오"
+	d.theme = UITheme.theme()
+	add_child(d)
+	var done := func(move_skills: bool):
+		Settings.set_value("control", "wasd", true)
+		InputManager.set_wasd(true, move_skills)
+		mark.call()
+		d.queue_free()
+	d.confirmed.connect(func(): done.call(true))
+	d.canceled.connect(func(): done.call(false))
+	d.popup_centered()
 
 func _check_cb(label: String, sec: String, key: String, cb: Callable) -> void:
 	var c := CheckBox.new()

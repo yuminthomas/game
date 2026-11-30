@@ -1,7 +1,8 @@
 extends Node
 ## 입력 시스템: 키 배치(메이플식 키→기능), 재설정, 선입력 버퍼, 설정 저장. GDD 5-1, 12-4.
-## 3단계: PC 는 AOS 방식(마우스 이동·공격 + 키보드 스킬), 모바일은 터치 버튼. 마우스·터치는
-## virtual_press/virtual_release 로 같은 기능 이름을 눌러 선입력 버퍼와 '누르고 있기'를 그대로 쓴다. docs/CONTROLS.md
+## 7단계: PC 는 키보드 조작(방향키 이동, X 공격, Z 대시, C 패링, Q W E R A S D F 스킬 8칸, Space 상호작용).
+## 마우스는 UI 에만 쓴다. 모바일 터치 버튼은 virtual_press/virtual_release 로 같은 기능 이름을 눌러
+## 선입력 버퍼와 '누르고 있기'를 그대로 쓴다. docs/CONTROLS.md
 
 signal bindings_changed
 
@@ -10,24 +11,26 @@ const REQUIRED := ["attack", "dash", "menu"]   # 비울 수 없는 기능 (이�
 ## 배정 가능한 기능 목록. 키 설정창 아래 팔레트에 이 순서로 나온다.
 const BINDABLE := {
 	"basic": ["attack", "dash", "parry", "interact"],
-	"skill": ["slot_skill_1", "slot_skill_2", "slot_skill_3", "slot_skill_4", "slot_chrono_1", "slot_chrono_2"],
+	"skill": ["slot_1", "slot_2", "slot_3", "slot_4", "slot_5", "slot_6", "slot_7", "slot_8"],
 	"item": ["item_potion", "item_herb", "item_candy"],
 	"window": ["win_inventory", "win_equipment", "win_stats", "win_skills", "win_keyconfig", "win_worldmap", "win_codex", "minimap", "menu"],
 }
-## 키 배치 판(버전). 저장된 배치의 버전이 낮으면 새 기본 배치로 바꾼다.
-const KEYMAP_VERSION := 3
-## 기본 배치 (6단계): 기본 공격 Space(커서 방향, 연타 콤보, 누르고 있으면 차지), 대시 Shift, 패링 E, 상호작용 R,
-## 스킬 A S D F / Q W. 마우스는 좌·우 모두 이동(누르고 있으면 따라감), 몬스터를 누르면 다가가 공격. X 도 공격.
+## 키 배치 판(버전). 저장된 배치의 버전이 낮으면 새 기본 배치로 바꾼다. (7단계 = 4)
+const KEYMAP_VERSION := 4
+## 7단계 기본 배치: 이동 방향키, 공격 X, 대시 Z, 패링 C, 스킬 8칸 Q W E R A S D F, 상호작용 Space, 소모품 1 2 3,
+## 창은 스킬 키와 겹치지 않게 I U T K O M J, 미니맵 Tab, 메뉴 Esc.
 const DEFAULT_KEYS := {
-	KEY_SPACE: "attack", KEY_X: "attack", KEY_SHIFT: "dash", KEY_E: "parry", KEY_R: "interact",
-	KEY_A: "slot_skill_1", KEY_S: "slot_skill_2", KEY_D: "slot_skill_3", KEY_F: "slot_skill_4",
-	KEY_Q: "slot_chrono_1", KEY_W: "slot_chrono_2",
+	KEY_X: "attack", KEY_Z: "dash", KEY_C: "parry", KEY_SPACE: "interact",
+	KEY_Q: "slot_1", KEY_W: "slot_2", KEY_E: "slot_3", KEY_R: "slot_4",
+	KEY_A: "slot_5", KEY_S: "slot_6", KEY_D: "slot_7", KEY_F: "slot_8",
 	KEY_1: "item_potion", KEY_2: "item_herb", KEY_3: "item_candy",
-	KEY_I: "win_inventory", KEY_C: "win_equipment", KEY_T: "win_stats", KEY_K: "win_skills",
+	KEY_I: "win_inventory", KEY_U: "win_equipment", KEY_T: "win_stats", KEY_K: "win_skills",
 	KEY_O: "win_keyconfig", KEY_M: "win_worldmap", KEY_J: "win_codex", KEY_TAB: "minimap", KEY_ESCAPE: "menu",
 }
+## WASD 이동을 고르고 '스킬 키 옮기기'에 동의하면: 스킬 8칸을 이 키로, 그 자리에 있던 창 키는 WASD_FALLBACK 의 빈 키로
+const WASD_SKILL_KEYS := [KEY_U, KEY_I, KEY_O, KEY_P, KEY_J, KEY_K, KEY_L, KEY_SEMICOLON]
 ## WASD 이동을 켜면 W A S D 에 있던 기능을 이 순서대로 빈 키로 옮긴다
-const WASD_FALLBACK := [KEY_Z, KEY_V, KEY_G, KEY_B, KEY_H, KEY_N, KEY_Y, KEY_U]
+const WASD_FALLBACK := [KEY_F2, KEY_F3, KEY_F4, KEY_F5, KEY_F6, KEY_F7, KEY_F8, KEY_F9, KEY_G, KEY_H, KEY_V, KEY_B, KEY_N, KEY_Y]
 const ARROWS := {KEY_UP: "move_up", KEY_DOWN: "move_down", KEY_LEFT: "move_left", KEY_RIGHT: "move_right"}
 const WASD := {KEY_W: "move_up", KEY_S: "move_down", KEY_A: "move_left", KEY_D: "move_right"}
 
@@ -88,6 +91,12 @@ static func _strip_move_keys(map: Dictionary) -> void:
 				map[fk] = action
 				break
 
+## WASD 이동 + 스킬 키 옮기기: 스킬 8칸 → U I O P J K L ;, 밀려난 기능과 W A S D 의 기능은 빈 키로
+static func wasd_relayout(map: Dictionary) -> void:
+	for i in 8:
+		assign(map, WASD_SKILL_KEYS[i], "slot_%d" % (i + 1))
+	_strip_move_keys(map)
+
 ## 편집용 복사본을 검증해서 적용. 필수 기능이 빠졌으면 그 이름 목록을 돌려준다.
 func missing_required(map: Dictionary) -> Array:
 	var have := map.values()
@@ -134,10 +143,12 @@ func _add_key(action: String, keycode: int) -> void:
 	ev.physical_keycode = keycode
 	InputMap.action_add_event(action, ev)
 
-## 설정에서 WASD 이동 켜기/끄기 (켜면 W A S D 에 있던 기능을 빈 키로 옮긴다)
-func set_wasd(on: bool) -> void:
+## 설정에서 WASD 이동 켜기/끄기 (켜면 W A S D 에 있던 기능을 빈 키로 옮긴다).
+## move_skills: 스킬 8칸을 U I O P J K L ; 로 옮긴다 (설정창이 물어본 뒤 넘김)
+func set_wasd(on: bool, move_skills := false) -> void:
 	wasd = on
-	if on: _strip_move_keys(keymap)
+	if on and move_skills: wasd_relayout(keymap)
+	elif on: _strip_move_keys(keymap)
 	_apply()
 	save_bindings()
 
@@ -146,7 +157,7 @@ func key_for(action: String) -> int:
 		if keymap[k] == action: return k
 	return -1
 
-const SHORT := {KEY_SPACE: "Spc", KEY_ESCAPE: "Esc", KEY_TAB: "Tab", KEY_SHIFT: "Shft", KEY_CTRL: "Ctrl", KEY_ALT: "Alt",
+const SHORT := {KEY_SPACE: "Spc", KEY_F2: "F2", KEY_F3: "F3", KEY_F4: "F4", KEY_F5: "F5", KEY_F6: "F6", KEY_F7: "F7", KEY_F8: "F8", KEY_F9: "F9", KEY_ESCAPE: "Esc", KEY_TAB: "Tab", KEY_SHIFT: "Shft", KEY_CTRL: "Ctrl", KEY_ALT: "Alt",
 	KEY_ENTER: "Ent", KEY_BACKSPACE: "BS", KEY_QUOTELEFT: "`", KEY_MINUS: "-", KEY_EQUAL: "=", KEY_BRACKETLEFT: "[",
 	KEY_BRACKETRIGHT: "]", KEY_SEMICOLON: ";", KEY_APOSTROPHE: "'", KEY_COMMA: ",", KEY_PERIOD: ".", KEY_SLASH: "/",
 	KEY_BACKSLASH: "\\", KEY_UP: "↑", KEY_DOWN: "↓", KEY_LEFT: "←", KEY_RIGHT: "→"}

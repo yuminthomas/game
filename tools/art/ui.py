@@ -1,7 +1,7 @@
 """UI 틀·커서 (docs/ART_STYLE.md 8장, 원칙 0: 둥근 모서리 없음, 꺾인 모서리).
 
 ui/panel 24×24 (여백 6) · ui/tip 24×24 · ui/btn_* 12×12 (여백 4) · ui/slot·slot_rim 20×20 (여백 4) · ui/bar 16×10 (여백 4)
-ui/divider 24×3 · ui/gem 7×9 · ui/gem_big 9×11 · ui/cursor 12×14 (끝점 0,0) · ui/cursor_attack 13×13 (가운데)
+ui/divider 24×3 · ui/gem 7×9 · ui/gem_big 9×11
 반투명이 필요해 Canvas(불리언 알파) 대신 RGBA 배열에 팔레트 색 + 알파로 그린다. 색은 팔레트 검사를 거친다.
 """
 import os
@@ -108,23 +108,6 @@ def build():
     dv.save("divider"); n += 1
     gem(7, 9, "P3").save("gem"); n += 1
     gem(9, 11, "P3").save("gem_big"); n += 1
-    # 커서: 계단 화살표 (2줄마다 1px 넓어짐 → 2px 계단), 남색 테두리
-    cur = Img(12, 14)
-    widths = [1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 3, 2, 2, 1]
-    for y, wd in enumerate(widths):
-        cur.r(0, y, wd + 2, 1, "D0")
-    for y, wd in enumerate(widths[:-1]):
-        if y == 0: continue
-        cur.r(1, y, wd, 1, "S6")
-    cur.r(1, 2, 1, 7, "B5")
-    cur.r(4, 11, 2, 3, "D0"); cur.r(4, 11, 1, 2, "S6")    # 꼬리
-    cur.save("cursor"); n += 1
-    ca = Img(13, 13)                                  # 공격 커서: 마젠타 네 모서리 괄호 + 가운데 점
-    for (x, y, sx, sy) in ((0, 0, 1, 1), (12, 0, -1, 1), (0, 12, 1, -1), (12, 12, -1, -1)):
-        for k in range(4):
-            ca.r(x + sx * k, y, 1, 1, "P3"); ca.r(x, y + sy * k, 1, 1, "P3")
-    ca.r(5, 5, 3, 3, "D0"); ca.r(6, 6, 1, 1, "P4")
-    ca.save("cursor_attack"); n += 1
     return n
 
 

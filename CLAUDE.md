@@ -7,7 +7,7 @@
 2. `docs/PROGRESS.md` — 단계별 진행, **기획서에 없어서 정한 값(decided)**, 기획서와 다르게 한 부분, 남은 문제.
 3. `docs/ASSETS.md` — 스프라이트 규격과 교체 규칙.
 4. `docs/ART_STYLE.md` — 아트 스타일 가이드(Hyper Light Drifter 방향), 푸른빛 팔레트 43색, 도트 규칙. 그래픽은 `tools/art/` 스크립트로 만든다.
-5. `docs/CONTROLS.md` — PC(AOS)·모바일 조작. 입력은 `Controls` 가 이동·조준 방향으로 바꿔 Player 에 준다.
+5. `docs/CONTROLS.md` — PC(키보드)·모바일 조작. 입력은 `Controls` 가 이동·조준 방향으로 바꿔 Player 에 준다.
 
 ## 규칙
 - **기획서 수치는 임의로 바꾸지 않는다.** 바꿔야 하면 이유를 `docs/PROGRESS.md` 에 적는다.
@@ -21,7 +21,7 @@
 
 ## 폴더
 ```
-autoload/      전역: Data(데이터 로더·검증) Text Settings Gfx(품질·화면 효과 켜고 끄기, 렌더링 구조) InputManager Controls(PC/모바일 입력→이동·조준) Clock DayNight Game Fx DebugConsole Audio(버스·배경음·환경음 층·위치 소리) Transition(화면 전환)
+autoload/      전역: Data(데이터 로더·검증) Text Settings Gfx(품질·화면 효과 켜고 끄기, 렌더링 구조) InputManager(키 배치·선입력) Controls(키보드/모바일 입력→이동·조준) Clock DayNight Game Fx DebugConsole Audio(버스·배경음·환경음 층·위치 소리) Transition(화면 전환)
 data/          balance, weapon_classes, grades, weapons(54), skills(54), status_effects, items, monsters, text_ko, graphics(품질 프리셋·광원·공기·날씨·카메라·소리 값), luts(색보정 LUT 값)
 scripts/core/  PlayerData(스탯·인벤토리·스킬), Items(아이템 인스턴스·옵션·툴팁), SpriteFactory(그래픽 공급·임시 도트), FxLayer, Ortho(원·호·대각선을 계단으로 그리는 공용 도구)
 scripts/combat/ HitInfo, Combat(피해 공식·판정 도형), Combatant, StatusSet, Projectile, Zone
@@ -37,7 +37,7 @@ tools/art/     도트 생성 (python3 tools/art/build_all.py). lib(직교 도형
 tools/audio/   소리 합성: make_audio(구역 바탕음) make_sfx(효과음·환경음 층·UI) make_music(배경음·전투 층). 모두 자체 합성
 tools/build_zones.tscn  구역 장면 생성 (godot --headless --path . res://tools/build_zones.tscn [-- 구역id])
 scripts/ui/    UIRoot, HUD, TouchControls(모바일 버튼·조이스틱·배치 편집), GameWindow(드래그·위치 저장, 모바일 큰 패널), SlotBox(탭·길게 누르기), 각 창, SkillbookPicker, PauseMenu, UITheme
-scripts/player/pathing.gd  클릭 이동 길찾기
+scripts/player/pathing.gd  길찾기 격자 (7단계부터 시험 도구: 길이 이어지는지 확인)
 tools/fonts/   글꼴 서브셋 (python3 tools/fonts/subset_fonts.py)
 tests/         run_tests(자동 테스트), screenshots·zone_shots·zone_overview(구역 전체 지도)·control_shots·atmo_shots(분위기·UI 전후 비교)(화면 캡처), perf(fps 측정)
 play/          웹 빌드 결과물 (GitHub Pages 에서 /play/ 로 열림). Godot 가 읽지 않도록 .gdignore 가 있다
@@ -57,7 +57,7 @@ GDScript 는 `var x := dict.get(...)` 처럼 타입을 알 수 없는 값에 `:=
 
 ## 조작을 고칠 때
 - 새 입력은 `InputManager.virtual_press/release/tap(기능)` 으로 넣으면 선입력 버퍼·누르고 있기가 그대로 된다.
-- 머리 없는 테스트에는 마우스 커서가 없다. 전투 테스트는 모바일 모드(가까운 적 자동 조준)나 몬스터 우클릭 흐름(`Controls.target_enemy`)으로 한다.
+- PC 는 키보드 조작(바라보는 방향으로 공격·스킬). 머리 없는 테스트는 `Input.action_press("move_right")` 나 `InputManager.virtual_tap("attack")`, 바라보는 방향(`player.facing`) 설정, 또는 모바일 모드(가까운 적 자동 조준)로 한다. 길이 이어지는지는 `Pathing`(시험 도구)으로 확인한다.
 - 새 글자(예: 문구)를 넣었으면 `python3 tools/fonts/subset_fonts.py` 를 다시 돌린다 (안 그러면 그 글자가 안 보일 수 있다).
 
 ## 그래픽·구역을 고칠 때

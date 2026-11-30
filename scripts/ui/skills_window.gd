@@ -13,7 +13,7 @@ var inner_scroll: ScrollContainer
 func _slot_ok(slot: String, sid: String) -> bool:
 	var s: Dictionary = Data.skills.get(sid, {})
 	if s.is_empty() or Game.data.skill_level(sid) <= 0: return false
-	return s.cls == "chrono" if slot.begins_with("slot_chrono") else s.cls == Game.data.weapon_class()
+	return Game.data.slot_accepts(sid)
 
 func _init() -> void:
 	super._init("skills", "스킬", Vector2(180, 24))
@@ -34,7 +34,7 @@ func _ready() -> void:
 	list.add_theme_constant_override("separation", 2)
 	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sc.add_child(list)
-	# 버튼 칸: 스킬을 끌어다 놓으면 그 슬롯(PC 키 A S D F/Q W, 모바일 스킬 버튼)에 배치
+	# 버튼 칸 8개: 스킬(무기 스킬·크로노 스킬 아무거나)을 끌어다 놓으면 그 슬롯(PC 키 Q W E R A S D F, 모바일 스킬 버튼)에 배치
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 3)
 	row.add_child(UITheme.label("버튼 칸", 10, UITheme.GOLD.lightened(0.3)))

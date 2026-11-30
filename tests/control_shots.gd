@@ -51,12 +51,12 @@ func _run() -> void:
 	if mode == "pc":
 		Game.zones.start("wind_meadow", "west")
 		await frames(30)
-		Controls.move_to(Game.player.global_position + Vector2(120, 40))
+		Input.action_press("move_right")
 		await frames(12)
-		await shot("01_click_move")
+		Input.action_release("move_right")
+		await shot("01_keyboard_move")
 		await frames(80)
-		Game.player.pending_cast = {"slot": "slot_skill_1", "id": "sw_power_strike"}
-		Settings.set_value("control", "cast_mode", "release", false)
+		Game.player.pending_cast = {"slot": "slot_1", "id": "sw_power_strike"}
 		Input.warp_mouse(get_viewport().get_visible_rect().size / 2 + Vector2(60, 10))
 		await frames(4)
 		Game.player.pending_cast = {}

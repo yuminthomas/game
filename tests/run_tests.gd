@@ -55,7 +55,31 @@ func _run() -> void:
 	check(offers2.size() == 3, "수련자 단검술서 3장")
 	check(offers2.any(func(o): return Data.skills[o.id].tier == "trainee"), "최고 등급 최소 1장")
 	print("== 키 배치")
-	check(InputManager.DEFAULT_KEYS.get(KEY_SPACE) == "attack" and InputManager.DEFAULT_KEYS.get(KEY_SHIFT) == "dash", "6단계 기본 배치: Space 공격, Shift 대시")
+	var dk := InputManager.DEFAULT_KEYS
+	check(dk.get(KEY_X) == "attack" and dk.get(KEY_Z) == "dash" and dk.get(KEY_C) == "parry" and dk.get(KEY_SPACE) == "interact", "7단계 기본 배치: X 공격, Z 대시, C 패링, Space 상호작용")
+	var skeys := [KEY_Q, KEY_W, KEY_E, KEY_R, KEY_A, KEY_S, KEY_D, KEY_F]
+	check(range(8).all(func(i): return dk.get(skeys[i]) == "slot_%d" % (i + 1)), "스킬 8칸 = Q W E R A S D F")
+	var acts := dk.values()
+	check(acts.size() == dk.size() and acts.all(func(a): return acts.count(a) == 1 or a == "attack"), "기본 배치에 한 기능이 두 키에 겹치지 않음")
+	var wm := dk.duplicate()
+	InputManager.wasd_relayout(wm)
+	var wkeys := InputManager.WASD_SKILL_KEYS
+	var lost := InputManager.all_actions().filter(func(a): return not a in InputManager.MOVE_ACTIONS and dk.values().has(a) and not wm.values().has(a))
+	check(range(8).all(func(i): return wm.get(wkeys[i]) == "slot_%d" % (i + 1)) and not wm.has(KEY_W) and not wm.has(KEY_A) and lost.is_empty(),
+		"WASD 이동 + 스킬 키 옮기기: 스킬은 U I O P J K L ;, W A S D 비움, 잃은 기능 없음 %s" % str(lost))
+	# 스킬 8칸: 무기 스킬·크로노 스킬 아무 칸에나, 무기군별로 따로 기억
+	var sd := PlayerData.new()
+	sd.equipment.weapon = Items.make_weapon("sword_old_meridian")
+	var sw_id := ""
+	var ch_id := ""
+	for sid in Data.skills:
+		if Data.skills[sid].cls == "sword" and sw_id == "": sw_id = sid
+		if Data.skills[sid].cls == "chrono" and ch_id == "": ch_id = sid
+	sd.skills[sw_id] = 1; sd.skills[ch_id] = 1
+	sd.set_slot_skill("slot_1", ch_id); sd.set_slot_skill("slot_8", sw_id)
+	check(sd.slot_skill("slot_1") == ch_id and sd.slot_skill("slot_8") == sw_id and sd.slots.sword.size() == 8, "스킬 8칸: 크로노 스킬을 1번, 무기 스킬을 8번에")
+	sd.equipment.weapon = Items.make_weapon("bw_breeze")
+	check(sd.slot_skill("slot_1") == "" and not sd.slot_accepts(sw_id), "무기를 바꾸면 그 무기군 배치 (다른 무기군 스킬은 못 넣음)")
 	var m := {KEY_X: "attack", KEY_Z: "dash"}
 	InputManager.assign(m, KEY_Z, "attack")
 	check(m[KEY_Z] == "attack" and m[KEY_X] == "dash", "이미 배정된 키에 놓으면 서로 교체")
@@ -72,20 +96,19 @@ func _run() -> void:
 	check(Game.world is GameZone and Game.world.entities.get_child_count() > 100, "구역 오브젝트 배치 (%d)" % Game.world.entities.get_child_count())
 	var portal: Portal = Game.world.find_portal("east")
 	check(portal != null, "빛의 통로 있음")
-	print("== 클릭 이동·길찾기")
+	print("== 키보드 이동 (방향키 8방향)")
 	await frames(6)
+	Controls._set_mode("pc", false)
 	var start_pos: Vector2 = Game.player.global_position
-	var goal: Vector2 = start_pos + Vector2(14 * 16, 4 * 16)   # 쓰러진 나무 너머
-	Controls.move_to(goal, false)
-	check(not Controls.path.is_empty(), "경로 찾음 (%d 지점)" % Controls.path.size())
-	for i in 400:
-		await get_tree().physics_frame
-		if Game.player.global_position.distance_to(goal) < 6: break
-	check(Game.player.global_position.distance_to(goal) < 8, "클릭한 곳까지 이동 (남은 거리 %.1f)" % Game.player.global_position.distance_to(goal))
-	var blocked_goal := Vector2(2, 2) * 16        # 숲 안쪽 (못 가는 곳) → 가장 가까운 열린 곳
-	Controls.move_to(blocked_goal, false)
-	check(Controls.path.is_empty() or Game.world.is_walkable(Controls.path[Controls.path.size() - 1]), "막힌 곳 클릭 시 갈 수 있는 곳까지만")
-	Controls.clear_path()
+	Input.action_press("move_right"); Input.action_press("move_down")
+	for i in 30: await get_tree().physics_frame
+	check(Game.player.global_position.distance_to(start_pos) > 20, "방향키로 이동 (%.0fpx)" % Game.player.global_position.distance_to(start_pos))
+	check(Game.player.facing.dot(Vector2(1, 1).normalized()) > 0.99, "마지막 이동 방향(오른쪽 아래)을 바라봄")
+	Input.action_release("move_right"); Input.action_release("move_down")
+	await get_tree().physics_frame; await get_tree().physics_frame
+	check(Game.player.velocity.length() < 1.0, "방향키를 놓으면 바로 멈춤 (속도 %.1f)" % Game.player.velocity.length())
+	check(Game.player.facing.dot(Vector2(1, 1).normalized()) > 0.99, "멈춰도 바라보는 방향 유지")
+	Controls._set_mode("mobile", false)
 	await Game.zones.travel("wind_meadow", "west")
 	await frames(5)
 	check(Game.zones.current_id == "wind_meadow", "포탈로 바람 초원 이동")
@@ -98,21 +121,24 @@ func _run() -> void:
 	chest.interact(Game.player)
 	await frames(2)
 	check(chest.opened() and get_tree().get_nodes_in_group("loot").any(func(l): return l.book_key != ""), "스킬서 상자 열림")
-	print("== 몬스터 우클릭 → 다가가 공격")
+	print("== 바라보는 방향 공격 (±30° 보정)")
 	var near_slime: Enemy = null
 	for e in Game.enemies():
 		if e.kind == "dew_slime" and (near_slime == null or e.global_position.distance_to(Game.player.global_position) < near_slime.global_position.distance_to(Game.player.global_position)): near_slime = e
 	Game.god_mode = true
 	Game.data.equipment.weapon = Items.make_weapon("sword_old_meridian"); Game.data.changed.emit("equipment")
-	Game.player.global_position = near_slime.global_position + Vector2(-90, 0)
+	Controls._set_mode("pc", false)
+	# 적은 오른쪽에서 20° 위에, 캐릭터는 오른쪽을 바라봄 → 보정으로 맞아야 한다
+	Game.player.global_position = near_slime.global_position - Vector2.from_angle(deg_to_rad(-20)) * 20
+	Game.player.facing = Vector2.RIGHT
 	await frames(3)
 	var hp0: float = near_slime.hp
-	Controls.target_enemy = near_slime
-	for i in 400:
-		await get_tree().physics_frame
+	for i in 6:
+		InputManager.virtual_tap("attack")
+		for j in 12: await get_tree().physics_frame
 		if near_slime.dead or near_slime.hp < hp0: break
-	check(near_slime.dead or near_slime.hp < hp0, "목표 몬스터에게 다가가 기본 공격")
-	Controls.clear_path()
+	check(near_slime.dead or near_slime.hp < hp0, "X 공격이 바라보는 방향 ±30° 안의 적에게 맞음")
+	Controls._set_mode("mobile", false)
 	Game.god_mode = false
 	await Game.zones.travel("laila", "south")
 	await frames(5)
@@ -227,7 +253,7 @@ func _run() -> void:
 				pl.set_state(Player.S.IDLE)
 				pl.global_position = dummy.global_position + Vector2(-40, 0)
 				pl.facing = Vector2.RIGHT; pl.aim_dir = Vector2.RIGHT
-				var err := SkillExecutor.try_start(pl, s.id, "slot_skill_1")
+				var err := SkillExecutor.try_start(pl, s.id, "slot_1")
 				check(err == "" or (s.behavior.type == "teleport_behind" and err == ""), "%s Lv%d 시전 (%s)" % [s.name, lv, err])
 				if pl.recast.has(s.id): await frames(20); pl.recast[s.id].call(); pl.recast.erase(s.id)
 				await frames(150 if s.behavior.type in ["charge_slam", "aimed_shot"] else 70)
@@ -291,11 +317,11 @@ func _controls_check(m: String) -> void:
 		e.respawn = false
 		var hp0 := e.hp
 		if m == "pc":
-			Controls.target_enemy = e      # 몬스터 우클릭 (머리 없는 실행엔 커서가 없어 우클릭 흐름으로 시험)
-			for i in 120:
-				await get_tree().physics_frame
+			pl.facing = Vector2.RIGHT          # 키보드: 바라보는 방향(오른쪽)으로 X 공격
+			for i in 6:
+				InputManager.virtual_tap("attack")
+				for j in 12: await get_tree().physics_frame
 				if e.dead or e.hp < hp0: break
-			Controls.clear_path()
 		else:
 			for i in 6:
 				InputManager.virtual_press("attack"); await frames(2); InputManager.virtual_release("attack"); await frames(12)
@@ -336,10 +362,13 @@ func _controls_check(m: String) -> void:
 	Game.god_mode = false
 
 ## 라일라 마을 길 (6단계 돌 폐허 마을) — 광장에서 마을 끝·포탈·모든 돌집 앞·광장 시설·높은 땅 사당(계단)까지
-## 우클릭 길찾기가 이어지는지, 실제로 걸어서 도착하는지, 좁은 길에서 조이스틱으로 걸려도 미끄러져 빠지는지.
+## 길이 이어지는지(길찾기 격자로 확인), 실제로 걸어서 도착하는지(경로를 따라 방향 입력), 좁은 길에서 조이스틱으로 걸려도 빠지는지.
+## 7단계: 클릭 이동은 없앴다. Pathing 은 '갈 수 있는 길이 있는가'를 확인하는 시험 도구로만 쓴다.
 func _village_paths() -> void:
 	print("== 라일라 마을 길")
 	var z: GameZone = Game.world
+	var pathing := Pathing.new()
+	pathing.build(z, z.bounds())
 	var plaza := Vector2(50, 44.5) * 16
 	var goals := {"북쪽 끝": Vector2(50, 3), "서쪽 출구": Vector2(2, 40), "동쪽 끝": Vector2(97, 40), "남쪽 포탈": Vector2(50, 80),
 		"사당(계단 위)": Vector2(68, 10.5), "북서 밭": Vector2(33, 10), "동쪽 밭": Vector2(89, 50), "서쪽 밭": Vector2(10, 51),
@@ -349,7 +378,7 @@ func _village_paths() -> void:
 		goals[n] = node.global_position / 16 + Vector2(0, 1.5)
 	for k in goals:
 		var to: Vector2 = goals[k] * 16
-		var path := Controls.pathing.find(plaza, to)
+		var path := pathing.find(plaza, to)
 		var ok := not path.is_empty() and path[path.size() - 1].distance_to(to) < 20
 		check(ok, "광장 → %s 길 있음" % k)
 	# 모든 돌집 앞
@@ -359,7 +388,7 @@ func _village_paths() -> void:
 		if not p.kind.begins_with("ruin_house_"): continue
 		doors += 1
 		var to: Vector2 = p.global_position + Vector2(0, 14)
-		var path := Controls.pathing.find(plaza, to)
+		var path := pathing.find(plaza, to)
 		if not path.is_empty() and path[path.size() - 1].distance_to(to) < 20: door_ok += 1
 		else: print("   집 앞 길 없음: ", p.kind, " ", p.global_position / 16)
 	check(doors >= 10 and door_ok == doors, "돌집 %d채 (10채 이상), 앞까지 모두 길 있음 (%d/%d)" % [doors, door_ok, doors])
@@ -371,17 +400,19 @@ func _village_paths() -> void:
 	for i in 40: await frames(1)
 	check(house.sprite.modulate.a < 0.7, "돌집 뒤: 반투명 (%.2f)" % house.sprite.modulate.a)
 	Game.player.global_position = plaza
-	# 실제로 걸어가기 (우클릭 이동)
+	# 실제로 걸어가기: 찾은 경로를 따라 방향 입력(조이스틱 값)을 준다 — 키보드로 길을 따라 걷는 것과 같다
 	for k in ["남쪽 포탈", "서쪽 출구", "북쪽 끝", "동쪽 끝", "사당(계단 위)"]:
 		Game.player.global_position = plaza
 		await frames(2)
-		Controls.move_to(goals[k] * 16, false)
+		var route := pathing.find(plaza, goals[k] * 16)
 		var reached := false
 		for i in 1500:
 			await get_tree().physics_frame
+			while not route.is_empty() and Game.player.global_position.distance_to(route[0]) < 4.0: route.remove_at(0)
 			if Game.player.global_position.distance_to(goals[k] * 16) < 14: reached = true; break
-			if Controls.path.is_empty() and i > 5: break
-		Controls.clear_path()
+			if route.is_empty(): break
+			Controls.joystick = (route[0] - Game.player.global_position).normalized()
+		Controls.joystick = Vector2.ZERO
 		check(reached, "광장에서 %s 까지 걸어서 도착 (지금 %s)" % [k, str((Game.player.global_position / 16).round())])
 	# 길 위·1칸 안에 나무·덤불·바위가 막고 있지 않다 (세 구역 모두)
 	for zid in ["awakening", "wind_meadow", "laila"]:

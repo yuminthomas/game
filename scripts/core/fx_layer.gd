@@ -11,7 +11,6 @@ var lines: Array = []
 var glows: Array = []
 var numbers: Array = []
 var debug: Array = []
-var markers: Array = []
 var font: Font
 var font_small: Font
 
@@ -67,12 +66,6 @@ func add_line(a: Vector2, b: Vector2, col: Color, w: float, life: float) -> void
 func add_glow(p: Vector2, r: float, col: Color, life: float) -> void:
 	glows.append({"p": p, "r": r, "col": col, "life": life, "max": life})
 
-func add_marker(pos: Vector2, kind: String, target: Node2D) -> void:
-	var cfg: Dictionary = Data.raw.graphics.get("click_marker", {"life": 0.5})
-	markers.append({"p": pos.round(), "kind": kind, "t": target, "life": float(cfg.life), "max": float(cfg.life),
-		"motes": [Vector2(randi_range(-5, 5), 0), Vector2(randi_range(-5, 5), 0), Vector2(randi_range(-3, 3), 0)]})
-	if markers.size() > 4: markers.pop_front()
-
 func add_debug(shape: Dictionary, col: Color) -> void:
 	debug.append({"shape": shape, "col": col, "life": 0.1})
 
@@ -85,7 +78,7 @@ func _physics_process(delta: float) -> void:
 		p[1] *= 0.92
 		p[2] -= dt
 	particles = particles.filter(func(p): return p[2] > 0)
-	for arr in [arcs, rings, lines, glows, numbers, debug, markers]:
+	for arr in [arcs, rings, lines, glows, numbers, debug]:
 		for e in arr: e.life -= dt
 	for n in numbers:
 		n.pos.y += n.vy * dt
@@ -96,7 +89,6 @@ func _physics_process(delta: float) -> void:
 	glows = glows.filter(func(e): return e.life > 0)
 	numbers = numbers.filter(func(e): return e.life > 0)
 	debug = debug.filter(func(e): return e.life > 0)
-	markers = markers.filter(func(e): return e.life > 0)
 	queue_redraw()
 
 ## HDR 일 때 연출 색을 1.0 넘게 올려 글로우가 걸리게 한다 (data/graphics.json fx_emissive)
@@ -133,7 +125,6 @@ func _draw() -> void:
 		Ortho.square(self, p[0], p[5], c)          # 파티클은 1~3px 정사각형
 	for d in debug:
 		_draw_shape(d.shape, d.col)
-	for m in markers: _draw_marker(m)
 	for n in numbers:
 		var t: float = n.life / n.max
 		var c: Color = n.col; c.a = clampf(t * 2.0, 0, 1)
@@ -148,40 +139,6 @@ func _draw() -> void:
 		draw_string_outline(f, p, n.s, HORIZONTAL_ALIGNMENT_LEFT, -1, n.size, 2, Color(0.03, 0.02, 0.06, c.a * 0.8))
 		draw_string(f, p, n.s, HORIZONTAL_ALIGNMENT_LEFT, -1, n.size, c)
 		draw_set_transform(Vector2.ZERO)
-
-## 클릭 표시 (원칙 0: 각진 마름모·사각 알갱이). 0.4~0.6초 (graphics.json click_marker.life)
-func _draw_marker(m: Dictionary) -> void:
-	var k: float = 1.0 - m.life / m.max          # 0 → 1
-	var fade := 1.0 - k
-	match m.kind:
-		"enemy":
-			var t: Node2D = m.t
-			if t == null or not is_instance_valid(t): return
-			var c := _emit(Color(1.0, 0.36, 0.72)); c.a = fade
-			var e := (t.global_position + Vector2(0, -8)).round()
-			var r := 10.0 + roundf((1.0 - k) * 4.0)
-			var L := 4.0
-			for sx in [-1, 1]:
-				for sy in [-1, 1]:
-					var corner := e + Vector2(sx * r, sy * r * 0.8).round()
-					draw_rect(Rect2(corner + Vector2(minf(0, -sx * L), 0), Vector2(L, 1)), c)
-					draw_rect(Rect2(corner + Vector2(0, minf(0, -sy * L)), Vector2(1, L)), c)
-		_:
-			var faint: bool = m.kind == "near"
-			var base := Color(0.34, 0.85, 0.78) if not faint else Color(0.6, 0.75, 0.8)
-			var c := _emit(base); c.a = fade * (0.45 if faint else 1.0)
-			var p: Vector2 = m.p
-			# 바깥으로 퍼지는 납작한 마름모 테두리 (2단 계단)
-			var rx := 3.0 + roundf(k * 7.0)
-			Ortho.diamond(self, p, rx, maxf(2.0, roundf(rx * 0.55)), c, false)
-			# 가운데 작은 결정 (위로 솟은 마름모)
-			if not faint:
-				var cc := c; cc.a = clampf(fade * 1.4, 0, 1)
-				Ortho.diamond(self, p + Vector2(0, -2 - roundf(k * 2.0)), 2, 3, cc)
-				# 위로 떠오르는 사각 알갱이
-				for mo in m.motes:
-					var q: Vector2 = p + mo + Vector2(0, -roundf(k * 10.0) - 2)
-					draw_rect(Rect2(q.round(), Vector2(1, 1)), cc)
 
 func _draw_shape(s: Dictionary, col: Color) -> void:
 	var fill := col; fill.a = 0.25
