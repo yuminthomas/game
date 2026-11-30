@@ -32,10 +32,6 @@ var keepout: Array = []
 var tree_mix := {"round": 4, "tall": 2, "small": 2}
 var leaf_pref := []                 # (8단계부터 쓰지 않음 — 색 조합 6개를 고르게)
 var _codes := PackedByteArray()
-## 11단계 [1]: 바닥 장식을 둘 '의미 있는 자리' — 들판 나무 밑동, 유적 둘레 (prop() 이 기록)
-var decor_trees: Array = []
-var decor_ruins: Array = []
-const RUIN_RE := "^(pillar|rubble|ruin_wall|ruin_house|arch|giant|meridian|statue|relic|block|fountain|well)"
 
 const TREE_COLOR_COUNT := 6       # 8단계 나무 색 조합 수 (tools/art/trees.py COLORS)
 
@@ -394,10 +390,6 @@ func prop(kind: String, pos: Vector2, solid := true, parent: Node = null, tint_a
 	p.name = base.capitalize() + str(stats.get(base, 0))
 	stats[base] = stats.get(base, 0) + 1
 	add(p, parent if parent else entities)
-	if solid and kind.begins_with("tree_"): decor_trees.append(p.position)
-	elif RegEx.create_from_string(RUIN_RE).search(kind):
-		var tx := Prop.texture_for(kind, Prop.rule_for(kind).get("dir", "props"))
-		decor_ruins.append([p.position, float(tx.get_width()) if tx else 32.0])
 	return p
 
 ## 나무 종류 (8단계): round / tall / small × 변형 0~3 × 색 조합 0~5 (tools/art/trees.py).
@@ -427,12 +419,12 @@ func tree_kind(size: String, at := Vector2.INF, deep := false) -> String:
 	rng.randf()                       # 예전과 같은 수만큼 난수를 써서 다른 오브젝트 배치가 바뀌지 않게
 	return "tree_%s_%d_%s_%d" % [t, rng.randi() % 4, size, ci]
 
-const BUSH_PASS := ["low", "fern", "flower"]
+## 12단계 [1]: 덤불은 큼직하고 깔끔한 big·thicket 만 (low·fern·flower 같은 작은 조각은 쓰지 않음)
+const BUSH_PASS := ["big", "thicket"]
 const BUSH_BLOCK := ["big", "thicket"]
 
 func bush_kind(blocking := false) -> String:
-	var k: String = (BUSH_BLOCK if blocking else BUSH_PASS)[rng.randi() % (2 if blocking else 3)]
-	if k == "flower" and rng.randf() < 0.5: k = "low"
+	var k: String = (BUSH_BLOCK if blocking else BUSH_PASS)[rng.randi() % 2]
 	return "bush_%s_%d_%d" % [k, rng.randi() % 4, rng.randi() % 3]
 
 ## 덤불 무리: 숲 가장자리·나무 밑동 둘레에 2~3개씩 (11단계: 적게). 막는 덤불은 숲 가장자리 1칸 안에서만.
@@ -445,7 +437,7 @@ func scatter_bushes(clusters: int, avoid: Array = []) -> void:
 		if not cell_code(c.x, c.y) in GROUND: continue
 		if dist_to_forest(c, 4) > 3: continue
 		if avoid.any(func(r): return r.has_point(p / T)): continue
-		var n := 2 + rng.randi() % 2              # 11단계 [1]: 무리마다 2~3개
+		var n := 1                                # 12단계 [1]: 숲 가장자리에 한 그루씩 드물게
 		var put := 0
 		for j in n * 3:
 			if put >= n: break
@@ -480,7 +472,7 @@ func scatter_forest(edge_spill := 2, density := 1.0) -> void:
 		if tp == null: continue
 		if inside: tp.tint = Color(0.84, 0.87, 0.92)       # 숲 덩어리는 한 단계 어둡게 (난수 안 씀)
 		reserve(p, r)
-		if rng.randf() < 0.25 and not inside:          # 11단계 [1]: 덤불은 숲 가장자리 나무 밑동에만
+		if rng.randf() < 0.12 and not inside:          # 12단계 [1]: 덤불은 숲 가장자리 나무 밑동에만, 드물게
 			var bp := p + Vector2(rng.randi_range(-16, 16), rng.randi_range(6, 14))
 			if free_at(bp, 10) and prop(bush_kind(false), bp, false) != null: reserve(bp, 10)
 
@@ -502,7 +494,7 @@ func scatter_groves(count: int, avoid: Array = [], per := Vector2i(2, 4)) -> voi
 			if not free_at(p, r): continue
 			if prop(tree_kind(size, p), p, true) == null: continue
 			reserve(p, r); n -= 1; any = true
-			for k in rng.randi() % 2:
+			for k in (1 if rng.randf() < 0.3 else 0):
 				var bp := p + Vector2(rng.randi_range(-18, 18), rng.randi_range(4, 12))
 				if free_at(bp, 10) and prop(bush_kind(false), bp, false) != null: reserve(bp, 10)
 		if any: placed_n += 1
@@ -527,54 +519,8 @@ func scatter_small(kinds: Array, count: int, radius: float, where := GROUND, par
 			reserve(p, radius)
 			put += 1; done += 1
 
-## 바닥 장식 (11단계 [1]): 무작위로 흩뿌리지 않는다. 의미 있는 자리에만 아주 드물게, 흙길 위에는 절대 두지 않는다.
-##  - 들판 나무 밑동: TREE_P 확률로 풀 한 포기 (밑동 옆)
-##  - 유적 둘레: RUIN_P 확률로 자갈·낙엽·풀 하나 (바닥 가장자리)
-##  - 길가: 흙길과 닿은 풀 칸 중 PATH_P 확률로 꽃 2~3송이 한 무리 (군락마다 한 색), 서로 PATH_GAP 칸 넘게 떨어지게
-## 값은 (decided). 덤불 무리·바위는 build_zones 에서 따로 적게 둔다.
-const DECOR_TREE_P := 0.3
-const DECOR_RUIN_P := 0.5
-const DECOR_PATH_P := 0.05
-const DECOR_PATH_GAP := 6
-func ground_decor(avoid: Array = []) -> void:
-	var put := func(kind: String, p: Vector2, anchored := false) -> bool:
-		var c := Vector2i((p / T).floor())
-		if not cell_code(c.x, c.y) in GROUND or avoid.any(func(r): return r.has_point(p / T)): return false
-		if near_path(p, 0) or near_path(p + Vector2(0, -4), 0): return false        # 흙길·돌길 위·바로 옆 픽셀 금지
-		if not anchored and not free_at(p, 6): return false      # 밑동·유적 옆 장식은 그 물체의 예약 자리 안이라 검사하지 않음
-		var pr := Prop.new()
-		pr.kind = kind
-		pr.position = p.round()
-		pr.flip = rng.randf() < 0.5
-		var base := kind.split("_")[0]
-		pr.name = base.capitalize() + str(stats.get("d_" + base, 0))
-		stats["d_" + base] = stats.get("d_" + base, 0) + 1
-		add(pr, decor)
-		reserve(p, 6)
-		return true
-	for tp in decor_trees:
-		if rng.randf() < DECOR_TREE_P:
-			put.call("grass_%d" % (rng.randi() % 6), tp + Vector2((8 if rng.randf() < 0.5 else -8), 2), true)
-	for rp in decor_ruins:
-		if rng.randf() < DECOR_RUIN_P:
-			var hw: float = rp[1] * 0.5 + 4
-			var k: String = ["pebble_%d", "leaves_%d", "grass_%d"][rng.randi() % 3] % (rng.randi() % 4)
-			put.call(k, rp[0] + Vector2(hw if rng.randf() < 0.5 else -hw, 1), true)
-	var cols := ["pink", "white", "blue"]
-	var last: Array = []
-	for y in h:
-		for x in w:
-			if not cell_code(x, y) in GROUND: continue
-			var by_path := false
-			for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
-				if cell_code(x + d.x, y + d.y) in [2, 3]: by_path = true
-			if not by_path or rng.randf() > DECOR_PATH_P: continue
-			var cc := Vector2(x, y)
-			if last.any(func(q): return q.distance_to(cc) < DECOR_PATH_GAP): continue
-			last.append(cc)
-			var col: String = cols[rng.randi() % 3]
-			for j in 2 + rng.randi() % 2:
-				put.call("flower_%s_%d" % [col, rng.randi() % 3], (cc + Vector2(0.5, 0.6)) * T + Vector2(j * 5 - 4, (j % 2) * 3))
+## 바닥 장식 오브젝트(풀·풀숲·꽃·자갈·낙엽 조각)는 12단계 [1]에서 없앴다 — 작은 사각 덩어리가 흩어져 지저분했다.
+## 풀밭·흙길의 은은한 무늬는 바닥 타일 안에 넣는다 (tools/art/ground.py, 12단계 [3]).
 
 ## 빛나는 식물·버섯 무리 (물가·숲 가장자리)
 func glow_flora(count: int, avoid: Array = []) -> void:

@@ -131,11 +131,10 @@ func awakening(ts: TileSet) -> void:
 	b.add(sp, b.entities)
 	b.scatter_forest(2, 1.0)
 	b.scatter_groves(3, keep)
-	b.scatter_bushes(3, keep)                  # 11단계 [1]: 덤불 무리는 숲 가장자리 몇 곳만
+	b.scatter_bushes(3, keep)                  # 덤불은 숲 가장자리 몇 곳에 한 그루씩
 	scatter_ruins(b, 6, keep)
 	b.scatter_small(["rock_m_0_1", "rock_m_2_0", "rock_l_1_1"], 4, 18, ZoneBuilder.GROUND, null, true, keep)
 	b.glow_flora(10, keep)
-	b.ground_decor([Rect2(16, 25, 6, 5)])
 	b.foreground_branches(10)
 	b.save("res://scenes/zones/awakening.tscn")
 
@@ -211,7 +210,6 @@ func wind_meadow(ts: TileSet) -> void:
 	light_set(b, [["crystal_0", Vector2(64, 68)], ["crystal_1", Vector2(92, 61)], ["device_1", Vector2(48, 58)], ["torch_wall_0", Vector2(38.5, 9)], ["torch_wall_1", Vector2(42.5, 9)]])
 	b.scatter_small(["rock_m_1_0", "rock_m_0_1", "rock_l_2_1", "rock_l_0_0"], 10, 20, ZoneBuilder.GROUND, null, true, keep)
 	b.glow_flora(26, keep)
-	b.ground_decor(keep)
 	b.foreground_branches(18)
 	b.save("res://scenes/zones/wind_meadow.tscn")
 
@@ -322,12 +320,7 @@ func laila(ts: TileSet) -> void:
 		while x < f.end.x - 1:
 			if b.rng.randf() < 0.55: b.prop("fence_broken_%d" % (b.rng.randi() % 3), Vector2(x, f.position.y - 0.3) * 16, true, null, 0.02, true)
 			x += 2.2
-	for f in fields:
-		for i in int(f.get_area() * 0.8):
-			var pp := Vector2(b.rng.randf_range(f.position.x + 1, f.end.x - 1), b.rng.randf_range(f.position.y + 1, f.end.y - 1)) * 16
-			var g := Prop.new(); g.kind = ("grass_%d" % (b.rng.randi() % 6)) if b.rng.randf() < 0.7 else ("tuft_%d" % (b.rng.randi() % 4))
-			g.position = pp.round(); g.name = "FieldGrass%d" % b.stats.get("fg", 0); b.stats["fg"] = b.stats.get("fg", 0) + 1
-			b.add(g, b.decor)
+	# 12단계 [1]: 밭 안 풀 조각(FieldGrass, 밭마다 칸 수×0.8 개)을 없앰 — 흙길(밭) 위 짙은 초록 사각 덩어리의 원인. 밭 바닥 무늬는 타일([3])
 	# 낭떠러지 둘레
 	for it in [["fence_broken_1", Vector2(83, 69.5)], ["fence_broken_0", Vector2(91, 69.4)]]:
 		b.prop(it[0], it[1] * 16, true, null, 0.02)
@@ -339,11 +332,6 @@ func laila(ts: TileSet) -> void:
 	b.scatter_bushes(6, avoid)
 	scatter_ruins(b, 30, fields + [Rect2(38, 32, 24, 16)])
 	b.scatter_small(["rock_m_1_1", "rock_m_2_0", "rock_l_0_1"], 5, 18, ZoneBuilder.GROUND, null, true, avoid)
-	# 마을 안 작은 덤불 (지나갈 수 있는 것만)
-	for i in 12:
-		var p := Vector2(b.rng.randi_range(int(core.position.x * 16), int(core.end.x * 16)), b.rng.randi_range(int(core.position.y * 16), int(core.end.y * 16)))
-		if b.free_at(p, 14) and b.prop(b.bush_kind(false), p, false) != null: b.reserve(p, 14)
 	b.glow_flora(10, avoid)
-	b.ground_decor(fields + [Rect2(38, 32, 24, 16)])
 	b.foreground_branches(12)
 	b.save("res://scenes/zones/laila.tscn")
