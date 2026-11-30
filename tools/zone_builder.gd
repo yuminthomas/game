@@ -29,13 +29,11 @@ var stats := {}
 ## 비워 둘 곳: [중심(px), 반지름(px)] — 포탈, 구역 입구, 마커 주변. 장애물이 여기 들어가지 않는다.
 var keepout: Array = []
 ## 나무 색: 구역 분위기 (data 없이 구역마다 정함 (decided)). 나무 종류 → 색 번호 가중치
-var tree_mix := {"target": 4, "broad": 2, "tall": 1, "old": 1}
-var leaf_pref := ["green", "teal"]
+var tree_mix := {"round": 4, "tall": 2, "small": 2}
+var leaf_pref := []                 # (8단계부터 쓰지 않음 — 색 조합 6개를 고르게)
 var _codes := PackedByteArray()
 
-## 7단계 나무 색 번호 (tools/art/trees.py COLORS): 0 탁한 초록, 1 청록, 2 짙은 녹청 — 모든 종류 같음
-const TREE_COLORS := {"target": ["green", "teal", "deep"], "broad": ["green", "teal", "deep"],
-	"tall": ["green", "teal", "deep"], "old": ["green", "teal", "deep"]}
+const TREE_COLOR_COUNT := 6       # 8단계 나무 색 조합 수 (tools/art/trees.py COLORS)
 
 func _init(zone_id: String, width: int, height: int, s: int) -> void:
 	id = zone_id; w = width; h = height; seed = s
@@ -394,25 +392,29 @@ func prop(kind: String, pos: Vector2, solid := true, parent: Node = null, tint_a
 	add(p, parent if parent else entities)
 	return p
 
-## 나무 종류: 구역 섞음 비율(tree_mix) + 구역 잎 색(leaf_pref). 분홍 꽃(4)·결정(5) 변형은 드물게
-func tree_kind(size: String) -> String:
+## 나무 종류 (8단계): round / tall / small × 변형 0~3 × 색 조합 0~5 (tools/art/trees.py).
+## 같은 색 조합의 나무가 바로 옆(56px 안)에 붙어 반복되지 않게 고른다.
+var _tree_cols: Array = []          # [위치, 색 조합]
+func tree_kind(size: String, at := Vector2.INF) -> String:
 	var total := 0
 	for k in tree_mix: total += tree_mix[k]
 	var r := rng.randi() % total
-	var t := "target"
+	var t := "round"
 	for k in tree_mix:
 		r -= tree_mix[k]
 		if r < 0: t = k; break
-	var opts: Array = []
-	for i in 3:
-		if TREE_COLORS[t][i] in leaf_pref: opts.append(i)
-	if opts.is_empty(): opts = [0]
+	var near := []
+	if at != Vector2.INF:
+		for e in _tree_cols:
+			if (e[0] as Vector2).distance_to(at) < 56.0: near.append(e[1])
+	var opts := []
+	for c in TREE_COLOR_COUNT:
+		if not c in near: opts.append(c)
+	if opts.is_empty(): opts = range(TREE_COLOR_COUNT)
 	var ci: int = opts[rng.randi() % opts.size()]
-	var vr := rng.randf()
-	var var_i := rng.randi() % 4
-	if vr < 0.07: var_i = 4
-	elif vr < 0.10: var_i = 5
-	return "tree_%s_%d_%s_%d" % [t, var_i, size, ci]
+	if at != Vector2.INF: _tree_cols.append([at, ci])
+	rng.randf()                       # 예전과 같은 수만큼 난수를 써서 다른 오브젝트 배치가 바뀌지 않게
+	return "tree_%s_%d_%s_%d" % [t, rng.randi() % 4, size, ci]
 
 const BUSH_PASS := ["low", "fern", "flower"]
 const BUSH_BLOCK := ["big", "thicket"]
@@ -463,7 +465,7 @@ func scatter_forest(edge_spill := 2, density := 1.0) -> void:
 		var size := "l" if rng.randf() < (0.6 if inside else 0.3) else ("m" if rng.randf() < 0.6 else "s")
 		var r: float = {"l": 34.0, "m": 27.0, "s": 19.0}[size]
 		if not free_at(p, r): continue
-		if prop(tree_kind(size), p, not inside) == null: continue
+		if prop(tree_kind(size, p), p, not inside) == null: continue
 		reserve(p, r)
 		if rng.randf() < 0.4:
 			var bp := p + Vector2(rng.randi_range(-16, 16), rng.randi_range(6, 14))
@@ -485,7 +487,7 @@ func scatter_groves(count: int, avoid: Array = [], per := Vector2i(2, 4)) -> voi
 			var size := "m" if rng.randf() < 0.55 else ("l" if rng.randf() < 0.5 else "s")
 			var r: float = {"l": 36.0, "m": 28.0, "s": 20.0}[size]
 			if not free_at(p, r): continue
-			if prop(tree_kind(size), p, true) == null: continue
+			if prop(tree_kind(size, p), p, true) == null: continue
 			reserve(p, r); n -= 1; any = true
 			for k in rng.randi() % 3:
 				var bp := p + Vector2(rng.randi_range(-18, 18), rng.randi_range(4, 12))
@@ -573,7 +575,7 @@ func foreground_branches(count: int) -> void:
 			1: pos = Vector2(-rng.randi_range(0, 20), along * h * T)
 			_: pos = Vector2(w * T + rng.randi_range(0, 20), along * h * T)
 		var s := Sprite2D.new()
-		s.texture = load("res://assets/sprites/nature/tree_%s_%d_l_%d.png" % [["target", "broad", "tall", "old"][rng.randi() % 4], rng.randi() % 4, rng.randi() % 3])
+		s.texture = load("res://assets/sprites/nature/tree_%s_%d_l_%d.png" % [["round", "tall", "small"][rng.randi() % 3], rng.randi() % 4, rng.randi() % TREE_COLOR_COUNT])
 		s.position = pos.round()
 		s.offset = Vector2(-s.texture.get_width() / 2, -s.texture.get_height() + 10)
 		s.name = "Branch%d" % i

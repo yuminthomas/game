@@ -90,8 +90,7 @@ func light_set(b: ZoneBuilder, items: Array) -> void:
 # =====================================================================
 func awakening(ts: TileSet) -> void:
 	var b := ZoneBuilder.new("awakening", 60, 45, 101)
-	b.tree_mix = {"target": 5, "broad": 2, "tall": 1, "old": 1}
-	b.leaf_pref = ["green", "teal"]
+	b.tree_mix = {"round": 4, "tall": 2, "small": 2}
 	b.begin("awakening")
 	b.area("walk", Vector2(30, 26), Vector2(24, 15), 2)
 	b.area("walk", Vector2(30, 10), Vector2(10, 7), 2)          # 7단계: 크로놀리스(300px) 둘레를 넓게
@@ -143,8 +142,7 @@ func awakening(ts: TileSet) -> void:
 # =====================================================================
 func wind_meadow(ts: TileSet) -> void:
 	var b := ZoneBuilder.new("wind_meadow", 130, 80, 202)
-	b.tree_mix = {"target": 4, "broad": 3, "tall": 1, "old": 1}
-	b.leaf_pref = ["green", "teal"]
+	b.tree_mix = {"round": 5, "tall": 1, "small": 2}
 	b.begin("wind_meadow")
 	b.area("walk", Vector2(65, 41), Vector2(60, 35), 3)
 	b.rect("walk", 0, 41, 6, 47)
@@ -230,8 +228,7 @@ const LAILA_HOUSES := [
 
 func laila(ts: TileSet) -> void:
 	var b := ZoneBuilder.new("laila", 100, 85, 404)
-	b.tree_mix = {"target": 3, "old": 3, "tall": 1, "broad": 1}
-	b.leaf_pref = ["teal", "deep", "green"]
+	b.tree_mix = {"round": 3, "tall": 3, "small": 2}
 	b.begin("laila")
 	b.area("walk", Vector2(50, 43), Vector2(47, 40), 2)
 	var P := Vector2(50, 40)
@@ -302,7 +299,7 @@ func laila(ts: TileSet) -> void:
 	for it in [["arch_0", Vector2(50, 24.2)], ["arch_1", Vector2(50, 57.4)], ["arch_1", Vector2(68, 8.6)]]:
 		b.reserve(it[1] * 16, 30); b.prop(it[0], it[1] * 16, false, null, 0.02, true)
 	# 기억의 장면: 그네 틀(큰 나무 옆), 깨진 그릇 놓인 돌 식탁, 끊어진 빨랫줄, 빈 우물
-	b.reserve(Vector2(12, 63) * 16, 70); b.prop("tree_target_3_l_0", Vector2(12, 63) * 16, true, null, 0.02, true)
+	b.reserve(Vector2(12, 63) * 16, 70); b.prop("tree_round_3_l_2", Vector2(12, 63) * 16, true, null, 0.02, true)
 	b.reserve(Vector2(16, 65) * 16, 30); b.prop("swing_frame", Vector2(16, 65.5) * 16, true, null, 0.02, true)
 	b.reserve(Vector2(31, 46.5) * 16, 30); b.prop("stone_table", Vector2(31, 46.6) * 16, true, null, 0.02, true)
 	b.reserve(Vector2(87, 25) * 16, 60); b.prop("laundry_posts", Vector2(87, 25) * 16, true, null, 0.02, true)

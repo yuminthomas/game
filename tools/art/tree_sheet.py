@@ -88,12 +88,40 @@ def row(imgs, scale, gap=8):
     return out
 
 
+EX_RECT = """......LLLLLL........
+......LLLLLL.MMMM...
+..LLLLLLLLLLLMMMM...
+..LLLLMMMMMMMMMMMM..
+..LLLLMMMMMMMMMMMMM.
+.MMMMMMMMMMMMMMDDDD.
+.MMMMMMMMMMMMMMDDDD.
+.MMMMDDDDDDMMMMDDDD.
+..DDDDDDDDDDDDDDDDD.
+..DDDDDDDDDDDDDDDD..
+....DDDDB.TT.BDDD...
+........BBTTBB......
+..........TT........
+..........TT........
+..........TT........
+..........TT........
+..........TT........
+..........TT........
+..........TT........
+.........TTTT......."""
+
+
 def build(name):
+    """8단계: 지시 예시(직사각형 명암) + 3종 × 변형 4 × 크기 3 (색 조합을 돌려가며) + 색 조합 6개 비교"""
     spr = lambda n: Image.open(os.path.join(ROOT, "assets", "sprites", "nature", n + ".png")).convert("RGBA")
-    rows = [row([asc(EX_TREE), asc(EX_OLD), asc(EX_BUSH)], 4)]
-    for kind in ("target", "broad", "tall", "old"):
-        rows.append(row([spr(f"tree_{kind}_{v}_{'sml'[v % 3]}_{v % 3}") for v in range(6)], 2))
-    rows.append(row([spr(f"bush_{k}_{v}_{v % 3}") for k in ("low", "fern", "flower", "big", "thicket") for v in (0, 2)], 4))
+    cm = {"L": COLORS["Q0"], "M": COLORS["Q1"], "D": COLORS["Q2"], "B": COLORS["M2"], "T": COLORS["M2"]}
+    rows_txt = EX_RECT.split("\n")
+    a = np.zeros((len(rows_txt), len(rows_txt[0]), 4), np.uint8)
+    for y, r in enumerate(rows_txt):
+        for x, c in enumerate(r):
+            if c in cm: a[y, x, :3] = cm[c]; a[y, x, 3] = 255
+    rows = [row([Image.fromarray(a)] + [spr(f"tree_round_0_m_{c}") for c in range(6)], 3)]
+    for kind in ("round", "tall", "small"):
+        rows.append(row([spr(f"tree_{kind}_{v}_{s}_{(v * 3 + i) % 6}") for v in range(4) for i, s in enumerate(("s", "m", "l"))], 2))
     W = max(r.width for r in rows)
     out = Image.new("RGBA", (W, sum(r.height for r in rows)), BG)
     y = 0
@@ -105,4 +133,4 @@ def build(name):
 
 
 if __name__ == "__main__":
-    print(build(sys.argv[1] if len(sys.argv) > 1 else "blocks"))
+    print(build(sys.argv[1] if len(sys.argv) > 1 else "rect_trees"))
