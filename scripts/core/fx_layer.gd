@@ -11,6 +11,7 @@ var lines: Array = []
 var glows: Array = []
 var numbers: Array = []
 var debug: Array = []
+var shapes: Array = []      # 7단계 [7]: 각진 공격 이펙트 {kind: crescent/beam/square, …}
 var font: Font
 var font_small: Font
 
@@ -57,6 +58,18 @@ func add_sparks(pos: Vector2, dir: Vector2, col: Color) -> void:
 func add_arc(c: Vector2, r: float, a0: float, a1: float, col: Color, w: float, life: float) -> void:
 	arcs.append({"c": c, "r": r, "a0": a0, "a1": a1, "col": col, "w": w, "life": life, "max": life})
 
+## 각진 반달 (베기): c 중심, r 바깥 반지름, ang 가운데 방향, half 반각, thick 가운데 두께. 칸 g px 격자로 채움 → 큰 계단
+func add_crescent(c: Vector2, r: float, ang: float, half: float, thick: float, col: Color, life: float, g := 2.0) -> void:
+	shapes.append({"kind": "crescent", "c": c.round(), "r": r, "ang": ang, "half": half, "thick": thick, "col": col, "life": life, "max": life, "g": g})
+
+## 찌르기 빛줄기: a 에서 dir 로 길이 L, 두께 w, 끝은 계단으로 좁아짐
+func add_beam(a: Vector2, dir: Vector2, L: float, w: float, col: Color, life: float, g := 2.0) -> void:
+	shapes.append({"kind": "beam", "c": a.round(), "dir": dir.normalized(), "L": L, "w": w, "col": col, "life": life, "max": life, "g": g})
+
+## 사각 충격파: 바닥에 퍼지는 정사각형 고리
+func add_square_wave(c: Vector2, r: float, col: Color, life: float, w := 2.0) -> void:
+	shapes.append({"kind": "square", "c": c.round(), "r": r, "col": col, "life": life, "max": life, "w": w})
+
 func add_ring(c: Vector2, r: float, col: Color, life: float, w: float) -> void:
 	rings.append({"c": c, "r": r, "col": col, "life": life, "max": life, "w": w})
 
@@ -78,7 +91,7 @@ func _physics_process(delta: float) -> void:
 		p[1] *= 0.92
 		p[2] -= dt
 	particles = particles.filter(func(p): return p[2] > 0)
-	for arr in [arcs, rings, lines, glows, numbers, debug]:
+	for arr in [arcs, rings, lines, glows, numbers, debug, shapes]:
 		for e in arr: e.life -= dt
 	for n in numbers:
 		n.pos.y += n.vy * dt
@@ -89,6 +102,7 @@ func _physics_process(delta: float) -> void:
 	glows = glows.filter(func(e): return e.life > 0)
 	numbers = numbers.filter(func(e): return e.life > 0)
 	debug = debug.filter(func(e): return e.life > 0)
+	shapes = shapes.filter(func(e): return e.life > 0)
 	queue_redraw()
 
 ## HDR 일 때 연출 색을 1.0 넘게 올려 글로우가 걸리게 한다 (data/graphics.json fx_emissive)
@@ -100,10 +114,10 @@ func _emit(c: Color) -> Color:
 func _draw() -> void:
 	for g in glows:
 		var t: float = g.life / g.max
-		var c: Color = _emit(g.col); c.a *= t * 0.5
+		var c: Color = _emit(g.col); c.a *= t * 0.3
 		Ortho.disc(self, g.p, g.r, c)
-		c.a *= 1.5
-		Ortho.disc(self, g.p, g.r * 0.5, c)
+		c.a *= 1.6
+		Ortho.disc(self, g.p, g.r * 0.45, c)
 	for a in arcs:
 		var t: float = a.life / a.max
 		var c: Color = _emit(a.col); c.a *= t
@@ -125,6 +139,7 @@ func _draw() -> void:
 		Ortho.square(self, p[0], p[5], c)          # 파티클은 1~3px 정사각형
 	for d in debug:
 		_draw_shape(d.shape, d.col)
+	for sh in shapes: _draw_attack_shape(sh)
 	for n in numbers:
 		var t: float = n.life / n.max
 		var c: Color = n.col; c.a = clampf(t * 2.0, 0, 1)
@@ -139,6 +154,59 @@ func _draw() -> void:
 		draw_string_outline(f, p, n.s, HORIZONTAL_ALIGNMENT_LEFT, -1, n.size, 2, Color(0.03, 0.02, 0.06, c.a * 0.8))
 		draw_string(f, p, n.s, HORIZONTAL_ALIGNMENT_LEFT, -1, n.size, c)
 		draw_set_transform(Vector2.ZERO)
+
+## 7단계 [7] 각진 공격 이펙트. 바깥(G) 은은하게, 가운데(W) 가장 밝게 (1.0 넘음 → 블룸).
+## 사라지면서 얇아지고 바깥부터 투명해진다. 칸 격자(g px)로 채워 어느 방향이든 큰 직각 계단 (1px 지그재그 없음)
+func _draw_attack_shape(e: Dictionary) -> void:
+	var t: float = e.life / e.max                 # 1 → 0
+	# 바깥(G) 은 1.0 아래 은은하게, 가운데(W) 만 1.0 넘게 (블룸) — 너무 밝으면 블룸이 덩어리로 번진다
+	var outer: Color = e.col; outer.a = 0.5 * t
+	var core := Color(1, 1, 1).lerp(e.col, 0.3); core.a = clampf(t * 1.6, 0, 1)
+	if Gfx.on("glow"):
+		var k := float(Data.raw.graphics.attack_fx.core_emit)
+		core = Color(core.r * k, core.g * k, core.b * k, core.a)
+	var g: float = e.get("g", 2.0)
+	match e.kind:
+		"square":
+			var k := 1.0 - t
+			var r: float = roundf(e.r * (0.35 + 0.65 * k))
+			var w: float = maxf(1.0, roundf(e.w * t + 1))
+			var c: Vector2 = e.c
+			var col := outer; col.a = 0.8 * t
+			draw_rect(Rect2(c.x - r, c.y - r * 0.6, 2 * r, w), col); draw_rect(Rect2(c.x - r, c.y + r * 0.6 - w, 2 * r, w), col)
+			draw_rect(Rect2(c.x - r, c.y - r * 0.6, w, r * 1.2), col); draw_rect(Rect2(c.x + r - w, c.y - r * 0.6, w, r * 1.2), col)
+		"crescent", "beam":
+			var c: Vector2 = e.c
+			var thin := 0.45 + 0.55 * t                  # 사라지며 얇아짐
+			var reach: float = (e.r if e.kind == "crescent" else e.L) + g
+			var n := int(ceil(reach / g))
+			for iy in range(-n, n + 1):
+				for ix in range(-n, n + 1):
+					var p := Vector2(ix, iy) * g + Vector2(g, g) * 0.5
+					var lvl := _shape_level(e, p, thin)
+					if lvl == 0: continue
+					draw_rect(Rect2(c + Vector2(ix, iy) * g, Vector2(g, g)), core if lvl == 2 else outer)
+
+## 0 밖, 1 바깥 빛, 2 가운데 심
+func _shape_level(e: Dictionary, p: Vector2, thin: float) -> int:
+	if e.kind == "crescent":
+		var d := p.length()
+		var da := absf(wrapf(p.angle() - e.ang, -PI, PI))
+		if da > e.half: return 0
+		var k := 1.0 - pow(da / e.half, 1.5)        # 가운데 두껍고 양 끝 얇게
+		var th: float = e.thick * k * thin
+		if d > e.r or d < e.r - th: return 0
+		var mid: float = e.r - th * 0.5
+		return 2 if absf(d - mid) < th * 0.28 else 1
+	var dir: Vector2 = e.dir
+	var u := p.dot(dir)
+	var v := absf(p.dot(dir.orthogonal()))
+	if u < 0 or u > e.L: return 0
+	var tip: float = minf(e.L * 0.3, 10.0)
+	var w: float = e.w * 0.5 * thin
+	if u > e.L - tip: w *= (e.L - u) / tip             # 끝은 좁아져 뾰족하게
+	if v > w: return 0
+	return 2 if v < w * 0.45 else 1
 
 func _draw_shape(s: Dictionary, col: Color) -> void:
 	var fill := col; fill.a = 0.25

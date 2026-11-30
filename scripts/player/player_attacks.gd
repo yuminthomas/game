@@ -300,24 +300,31 @@ func _do_hits() -> void:
 		_charge_extras(tg, h)
 		p.deal(tg, h)
 
+## 7단계 [7] 공격 이펙트: 판정 모양 그대로 각진 반달·찌르기 빛줄기·사각 충격파 (+ 짧은 섬광).
+## 색은 청백 + 무기 등급색 (희귀 파랑, 영웅 보라, 전설 주황, 신화 빨강), 차지·마지막 타는 더 크고 밝게
+const FX_THICK := {"sword": 5.0, "greatsword": 8.0, "dagger": 3.0, "spear": 6.0}
 func _swing_fx() -> void:
-	var col := Color(1, 1, 1).lerp(Data.grade_color(p.data.weapon().get("grade", "common")), 0.55)
+	var grade: String = p.data.weapon().get("grade", "common")
+	var base := Color(0.72, 0.92, 1.0)
+	var col := base if grade == "common" else base.lerp(Data.grade_color(grade), 0.55)
 	if ut() == "just_dodge_next_attack": col = Color(1, 0.6, 0.25)
+	var big: bool = desc.get("finisher", false) or desc.kind == "charge"
 	var c := p.global_position + Vector2(0, -6)
 	var ang := p.aim_dir.angle()
 	match desc.shape:
 		"arc":
 			var half := deg_to_rad(float(desc.angle)) * 0.5
-			var a0 := ang - half if desc.swing != "slash_b" else ang + half
-			var a1 := ang + half if desc.swing != "slash_b" else ang - half
-			Fx.swoosh(c, float(desc.range) - 3, minf(a0, a1), maxf(a0, a1), col, 4 if desc.get("finisher", false) else 3, 0.18)
+			var th: float = FX_THICK.get(cls(), 5.0) * (1.35 if big else 1.0)
+			Fx.crescent(c, float(desc.range), ang, half, th, col, big or cls() == "greatsword")
 		"line":
-			Fx.line(c, c + p.aim_dir * float(desc.range), col, 3, 0.12)
+			Fx.beam(c, p.aim_dir, float(desc.range), float(desc.get("width", 12.0)) * 0.45 * (1.4 if big else 1.0), col, big)
 		"circle":
-			Fx.ring(c + p.aim_dir * float(desc.get("offset", 0.0)), float(desc.radius), col, 0.35, 3)
-			Fx.burst(c + p.aim_dir * float(desc.get("offset", 0.0)), Color(0.75, 0.7, 0.6), 14, 80, 0.4)
+			var cc := c + p.aim_dir * float(desc.get("offset", 0.0))
+			Fx.square_wave(cc, float(desc.radius), col, 0.3)
+			Fx.flash(cc, col, 1.3)
+			Fx.burst(cc, Color(0.75, 0.8, 0.85), 12, 80, 0.35)
 		"path":
-			Fx.line(c, c + p.aim_dir * float(desc.lunge), col, 3, 0.18)
+			Fx.beam(c - p.aim_dir * float(desc.lunge), p.aim_dir, float(desc.lunge) + 12.0, 10.0, col, true)
 
 func _animate_weapon(f: float) -> void:
 	var sw: String = desc.get("swing", "slash_a")
@@ -349,7 +356,7 @@ func _spawn_projectiles() -> void:
 			if tag != "": h.tags[tag] = true
 			return h
 		var opts := {"team": "player", "visual": pr.visual, "color": pr.color, "radius": 3.0,
-			"pierce": int(pr.get("pierce", 0)), "explode": float(pr.get("explode", 0.0)), "bounce": int(pr.get("bounce", 0))}
+			"pierce": int(pr.get("pierce", 0)), "explode": float(pr.get("explode", 0.0)), "bounce": int(pr.get("bounce", 0)), "heavy": desc.kind == "charge"}
 		var on_hit := Callable()
 		if pr.has("on_hit"): on_hit = pr.on_hit
 		opts.on_hit = on_hit

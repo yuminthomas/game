@@ -19,6 +19,11 @@ func _ready() -> void:
 	if entities == null:
 		entities = Node2D.new(); entities.name = "Entities"; entities.y_sort_enabled = true
 		add_child(entities)
+	# 연출층 (데미지 숫자·파티클·공격 이펙트): 6단계까지 TestZone 에만 있어 실제 구역에서는 연출이 그려지지 않았다 (7단계에서 고침)
+	if find_children("*", "FxLayer", false, false).is_empty():
+		var fx := FxLayer.new()
+		fx.name = "FxLayer"
+		add_child(fx)
 	zone_name = Data.raw.get("zones", {}).get("zones", {}).get(zone_id, {}).get("name", zone_id) if Data.raw.has("zones") else zone_id
 	var water := get_node_or_null("Water")
 	if water:
