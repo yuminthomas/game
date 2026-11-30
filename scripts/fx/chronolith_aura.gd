@@ -33,8 +33,8 @@ func _draw() -> void:
 		var front := sin(a) > 0
 		var k: float = s[4]
 		var c := Color(0.75 * hdr, 0.95 * hdr, 1.0 * hdr, 0.95 if front else 0.5)
-		draw_colored_polygon(PackedVector2Array([p + Vector2(0, -k * 1.6), p + Vector2(k, 0), p + Vector2(0, k * 1.6), p + Vector2(-k, 0)]), c)
-		draw_line(p + Vector2(0, -k * 1.6), p + Vector2(-k, 0), Color(1, 1, 1, c.a * 0.8), 1.0)
+		Ortho.diamond(self, p, maxf(1.0, roundf(k)), maxf(2.0, roundf(k * 1.6)), c)          # 각진 결정 조각
+		draw_rect(Rect2(p.round() + Vector2(-1, -roundf(k)), Vector2(1, maxf(1.0, roundf(k * 0.8)))), Color(1, 1, 1, c.a * 0.8))
 	for m in motes:
 		var life: float = m[2] / m[3]
 		var al := sin(life * PI)

@@ -9,6 +9,7 @@ var post_layer: CanvasLayer
 var post: ColorRect
 var post_mat: ShaderMaterial
 var particles: Array = []
+var fireflies: Fireflies
 var player_light: GlowLight
 var quality := "high"
 var env: Environment
@@ -130,7 +131,14 @@ func apply_quality() -> void:
 ## 카메라를 따라다니는 넓은 영역에서 생기고, 입자는 월드에 남는다. 값은 data/graphics.json particles
 func _make_particles() -> void:
 	var cfg: Dictionary = Data.raw.graphics.particles
-	for k in ["mist", "pollen", "gold", "firefly", "dust"]:
+	# 반딧불은 따로 (플레이어가 오면 흩어짐): scripts/fx/fireflies.gd
+	var cl0 := CanvasLayer.new()
+	cl0.layer = 1
+	cl0.follow_viewport_enabled = true
+	add_child(cl0)
+	fireflies = Fireflies.new()
+	cl0.add_child(fireflies)
+	for k in ["mist", "pollen", "gold", "dust"]:
 		var d: Array = cfg[k]
 		var pt := CPUParticles2D.new()
 		pt.set_meta("kind", k); pt.set_meta("base", int(d[0]))
@@ -160,21 +168,11 @@ func _make_particles() -> void:
 			"dust": mat.light_mode = CanvasItemMaterial.LIGHT_MODE_LIGHT_ONLY; mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
 			_: mat.light_mode = CanvasItemMaterial.LIGHT_MODE_NORMAL
 		pt.material = mat
-		if sz <= 1.0:
-			var img := Image.create(1, 1, false, Image.FORMAT_RGBA8); img.fill(Color.WHITE)
-			pt.texture = ImageTexture.create_from_image(img)
-		else:
-			pt.texture = GlowLight.soft_tex(1.6 if k == "mist" else 2.5)
-			pt.scale_amount_min = sz / 128.0 * 1.6; pt.scale_amount_max = sz / 128.0 * 2.4
-		if k == "firefly":
-			# 반딧불은 밤의 환경광(CanvasModulate)에 어두워지지 않도록 월드를 따라가는 별도 층에 둔다
-			var cl := CanvasLayer.new()
-			cl.layer = 1
-			cl.follow_viewport_enabled = true
-			add_child(cl)
-			cl.add_child(pt)
-		else:
-			add_child(pt)
+		# 원칙 0: 모든 입자는 1~3px 정사각형 (둥근 흐림 텍스처 없음)
+		var px := int(clampf(roundf(sz), 1.0, 3.0))
+		var img := Image.create(px, px, false, Image.FORMAT_RGBA8); img.fill(Color.WHITE)
+		pt.texture = ImageTexture.create_from_image(img)
+		add_child(pt)
 		particles.append(pt)
 
 func _process(delta: float) -> void:
@@ -199,8 +197,10 @@ func _process(delta: float) -> void:
 	var show_shadows := Gfx.on("shadows")
 	for sh in get_tree().get_nodes_in_group("sun_shadow"):
 		sh.visible = show_shadows and shadow_a > 0.02
-		sh.skew = clampf(-sd.x * 1.1, -1.1, 1.1)
-		sh.scale.y = -0.3 - 0.25 * absf(sd.x)
+		# 원칙 0: 기울이지(skew) 않는다 — 1px 지그재그가 생기므로. 해 쪽 반대로 정수 픽셀만큼 통째로 민다.
+		var tex_h: float = sh.texture.get_height() if sh.texture else 32.0
+		sh.position.x = roundf(clampf(-sd.x, -1.0, 1.0) * tex_h * 0.22)
+		sh.scale.y = -roundf((0.3 + 0.25 * absf(sd.x)) * 8.0) / 8.0
 		sh.modulate.a = shadow_a
 	var cam := get_viewport().get_camera_2d()
 	if cam:
@@ -214,8 +214,10 @@ func _process(delta: float) -> void:
 				"mist": pt.emitting = DayNight.phase == "dawn" or wk == "fog"
 				"pollen": pt.emitting = DayNight.phase == "day" and not wet
 				"gold": pt.emitting = DayNight.phase == "sunset" and not wet
-				"firefly": pt.emitting = (night or (DayNight.phase == "sunset" and DayNight.time > 1160)) and not wet
 				_: pt.emitting = true
+		if fireflies and is_instance_valid(fireflies):
+			var wk2: String = Game.weather.kind if Game.weather else "clear"
+			fireflies.set_active((night or (DayNight.phase == "sunset" and DayNight.time > 1160)) and wk2 != "rain")
 		var vs := get_viewport().get_visible_rect().size
 		post_mat.set_shader_parameter("cam_origin", center - vs / 2)
 		post_mat.set_shader_parameter("view_size", vs)
@@ -331,4 +333,5 @@ func _air(origin: Vector2, vs: Vector2, s: Array) -> void:
 	post_mat.set_shader_parameter("chroma", Fx.impact_chroma)
 	post_mat.set_shader_parameter("radial", Fx.impact_radial)
 	post_mat.set_shader_parameter("focus", Fx.impact_focus)
+	post_mat.set_shader_parameter("zoom", Fx.post_zoom)
 	_lut(pb, get_process_delta_time())

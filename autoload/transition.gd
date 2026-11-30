@@ -25,6 +25,7 @@ func _setup(mode: int) -> void:
 	var vs := get_viewport().get_visible_rect().size
 	mat.set_shader_parameter("mode", mode)
 	mat.set_shader_parameter("aspect", Vector2(vs.x / vs.y, 1.0))
+	mat.set_shader_parameter("px_size", Vector2(640.0, 360.0))
 	mat.set_shader_parameter("hdr", 1.3 if Gfx.on("glow") else 1.0)
 	rect.visible = true
 

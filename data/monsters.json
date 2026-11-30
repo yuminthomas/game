@@ -8,6 +8,7 @@
    "hp_mult": 1000,
    "atk_mult": 0,
    "radius": 7,
+   "sheet": "dummy",
    "immovable": true,
    "infinite": true
   },
@@ -18,6 +19,7 @@
    "hp_mult": 3,
    "atk_mult": 2.0,
    "radius": 7,
+   "sheet": "test_brute",
    "speed": 55,
    "attacks": [
     {

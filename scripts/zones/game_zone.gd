@@ -1,14 +1,15 @@
 class_name GameZone
 extends Node2D
 ## 구역 장면의 뿌리. tools/build_zones 가 만든 .tscn 에 붙어 있다.
-## 자식: Ground·Meadow·Dirt·Stone·Water (TileMapLayer), Decor, Entities (y 정렬: 오브젝트·스포너·포탈·물체), Blockers, Foreground.
+## 자식: Ground·Meadow·Rim·Dirt·Stone·Face·Void·Water (TileMapLayer), Decor, Entities (y 정렬: 오브젝트·스포너·포탈·물체), Blockers, Foreground.
 
 @export var zone_id := ""
 @export var size := Vector2i(60, 40)              # 칸
-@export var terrain := PackedByteArray()          # 칸마다 0 막힘(숲), 1 풀, 2 흙, 3 돌, 4 물
+@export var terrain := PackedByteArray()          # 칸마다 0 막힘(숲) 1 풀 2 흙 3 돌 4 물 5 절벽 6 높은 땅 7 낭떠러지 8 계단 (ZoneBuilder)
 @export var butterflies := 0
 
 const T := 16
+const WALKABLE := [1, 2, 3, 6, 8]
 var entities: Node2D
 var zone_name := ""
 var _minimap: ImageTexture
@@ -25,7 +26,7 @@ func _ready() -> void:
 		m.shader = load("res://assets/shaders/water.gdshader")
 		water.material = m
 		water.add_to_group("water_layer")
-	for n in ["Ground", "Meadow", "Dirt", "Stone", "Water"]:
+	for n in ["Ground", "Meadow", "Rim", "Dirt", "Stone", "Face", "Void", "Water"]:
 		var l := get_node_or_null(n)
 		if l: l.z_index = -20; l.z_as_relative = false
 
@@ -51,7 +52,7 @@ func populate() -> void:
 	for i in butterflies:
 		for tries in 20:
 			var c := Vector2i(rng.randi_range(0, size.x - 1), rng.randi_range(0, size.y - 1))
-			if cell(c) in [1, 2]:
+			if cell(c) in [1, 2, 6]:
 				var b := Butterfly.new()
 				b.color_index = i
 				b.position = Vector2(c) * T + Vector2(8, 8)
@@ -66,8 +67,7 @@ func cell(c: Vector2i) -> int:
 	return terrain[c.y * size.x + c.x]
 
 func is_walkable(p: Vector2) -> bool:
-	var v := cell(Vector2i(floor(p.x / T), floor(p.y / T)))
-	return v != 0 and v != 4
+	return cell(Vector2i(floor(p.x / T), floor(p.y / T))) in WALKABLE
 
 func spawn_enemy(kind: String, pos: Vector2, lv := -1, rank := "") -> Enemy:
 	var e := Enemy.create(kind, lv, rank)
@@ -84,7 +84,8 @@ func find_portal(id: String) -> Portal:
 func minimap_texture() -> Texture2D:
 	if _minimap: return _minimap
 	var img := Image.create(size.x, size.y, false, Image.FORMAT_RGBA8)
-	var cols := [Color(0.08, 0.16, 0.12, 0.9), Color(0.3, 0.5, 0.28, 0.9), Color(0.55, 0.42, 0.28, 0.9), Color(0.55, 0.55, 0.6, 0.9), Color(0.2, 0.45, 0.6, 0.9)]
+	# 새 팔레트 (청록·남색·모브): 숲 풀 흙 돌 물 절벽 높은땅 낭떠러지 계단
+	var cols := [Color("0f2a33e6"), Color("2c7a74e6"), Color("8a6a7ae6"), Color("6a7a8ee6"), Color("5ac8e8e6"), Color("1a2648e6"), Color("3e9a8ae6"), Color("0a1024e6"), Color("8a9aaee6")]
 	for y in size.y:
 		for x in size.x:
 			img.set_pixel(x, y, cols[cell(Vector2i(x, y))])

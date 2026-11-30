@@ -149,8 +149,9 @@ func _cape(dt: float) -> void:
 	var acc := (target - _cape_x) * float(c.stiff) - _cape_v * float(c.damp)
 	_cape_v += acc * dt
 	_cape_x += _cape_v * dt
-	if layers.has("cape_back"): layers.cape_back.skew = _cape_x
-	if layers.has("cape_front"): layers.cape_front.skew = _cape_x * 0.7
+	# 기울이면(skew) 직각이 깨지므로 망토를 픽셀 단위로 옆으로 민다
+	if layers.has("cape_back"): layers.cape_back.position.x = -24 + roundf(_cape_x * 8.0)
+	if layers.has("cape_front"): layers.cape_front.position.x = -24 + roundf(_cape_x * 6.0)
 
 func _process(delta: float) -> void:
 	var dt := Clock.dt(delta, true)
@@ -177,13 +178,15 @@ func _apply_frame() -> void:
 func _update_weapon() -> void:
 	if weapon_sprite == null: return
 	var face := Vector2.from_angle(dir8 * PI / 4)
-	weapon_sprite.position = HAND[dir8] + Vector2.from_angle(weapon_sprite.rotation) * weapon_extend
+	weapon_sprite.position = (HAND[dir8] + Vector2.from_angle(weapon_sprite.rotation) * weapon_extend).round()
 	var ang: float
 	if weapon_angle_override != null: ang = weapon_angle_override
 	elif weapon_class in ["bow", "staff"]: ang = face.angle() - (0.0 if weapon_class == "bow" else 0.9 * signf(face.x if abs(face.x) > 0.1 else 1.0))
 	else: ang = face.angle() + (1.1 if face.x >= -0.1 else -1.1)
+	# 원칙 0: 월드 스프라이트는 비스듬히 돌리지 않는다 → 90도 단위로만 (도트 직각 유지)
+	ang = snappedf(ang, PI / 2)
 	weapon_sprite.rotation = ang
-	weapon_sprite.flip_v = cos(ang) < 0 and weapon_class != "bow"
+	weapon_sprite.flip_v = cos(ang) < -0.1 and weapon_class != "bow"
 	weapon_sprite.z_index = -1 if dir8 in [5, 6, 7] else 0
 
 ## 대시 잔상 (청백색 반투명)

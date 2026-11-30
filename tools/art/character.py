@@ -1,335 +1,180 @@
-"""플레이어 '간단한 기사' 레이어 시트 + 무기 54종 + 몬스터(이슬 슬라임, 가시 토끼).
+"""플레이어 '간단한 기사' 레이어 시트 (docs/ASSETS.md 1장, 원칙 0: 직사각형으로만).
 
-시트: 가로 = 프레임, 세로 = 방향 5줄 (0 아래, 1 아래대각, 2 옆(오른쪽), 3 위대각, 4 위). 프레임 48×48, 발밑 (24, 42).
-레이어: cape_back, body, feet, armor, hands, crystal(0~4), helmet(knight/hood/helm), cape_front.
+assets/sprites/player/<레이어>/<변형>/<동작>.png — 48×48 프레임, 가로 = 프레임, 세로 = 방향 5줄
+(0 아래, 1 오른쪽 아래, 2 오른쪽, 3 오른쪽 위, 4 위). 원점 (24, 42) = 발밑 가운데. 몸은 약 14px.
+망토·갑옷·장화·장갑·투구는 회색조(게임이 장비·망토 색을 곱한다), 속옷은 남색, 결정은 청백.
 """
-import math
-
 import numpy as np
 
-from lib import Sprite, save, seeded, sheet
-from palette import COLORS
+from lib import Canvas, col, save
 
-F = 48
+FW = 48
 CX, FEET = 24, 42
-ANIMS = {
-    "idle": 4, "run": 6, "dash": 4, "guard": 3, "hit": 2, "die": 8, "potion": 6, "interact": 4, "charge": 4,
-    "attack_slash": 3, "attack_thrust": 3, "attack_smash": 3, "attack_shoot": 3, "attack_cast": 3,
-}
+ANIMS = {"idle": 4, "run": 6, "dash": 4, "guard": 3, "hit": 2, "die": 8, "potion": 6, "interact": 4, "charge": 4,
+         "attack_slash": 3, "attack_smash": 3, "attack_thrust": 3, "attack_shoot": 3, "attack_cast": 3}
+LAYERS = {"cape_back": ["default", "short", "long"], "body": ["default"], "feet": ["default"], "armor": ["default", "plate"],
+          "hands": ["default"], "crystal": ["0", "1", "2", "3", "4"], "helmet": ["knight", "hood", "helm"],
+          "cape_front": ["default", "short", "long"]}
+CAPE_LEN = {"short": 5, "default": 8, "long": 11}
 
 
-def pose(anim, f):
-    """프레임별 자세: bob(상체 위아래), leg(다리 벌림 -1~1), arm(무기 팔: -1 뒤로 ~ 1 앞으로), lean(앞으로 기울기), sink(주저앉기), cape(망토 날림 0~2)."""
-    p = dict(bob=0, leg=0.0, arm=0.0, lean=0, sink=0, cape=0, raise_=0)
+def pose(anim, f, d):
+    """프레임 자세: bob(몸 아래로), legs(왼·오 다리 [x, 길이]), hands([앞손 x,y], [뒷손 x,y]), cape(옆 흔들림 px, 뒤로 끌림 px), lie(누움 정도)"""
+    side = d == 2 or d in (1, 3)
+    p = dict(bob=0, legs=((-2, 4), (1, 4)), hand_f=(4, 3), hand_b=(-5, 3), cape=(0, 0), lie=0, low=0)
     if anim == "idle":
-        p["bob"] = [0, 0, 1, 1][f]; p["cape"] = [0, 0, 1, 1][f]
+        p["bob"] = [0, 0, 1, 1][f]; p["cape"] = ([0, 1, 1, 0][f], 0)
     elif anim == "run":
-        p["leg"] = [1, 0.4, -0.6, -1, -0.4, 0.6][f]; p["bob"] = [0, 1, 0, 0, 1, 0][f]; p["cape"] = 2; p["lean"] = 1
-        p["arm"] = -p["leg"] * 0.5
+        st = [(-3, 4), (-1, 3), (1, 4), (2, 4), (0, 3), (-2, 4)][f]
+        p["legs"] = ((st[0], st[1]), (-st[0] if side else 1, 4 if st[1] == 3 else 3))
+        p["bob"] = [0, 1, 0, 0, 1, 0][f]; p["cape"] = (0, [2, 3, 2, 3, 2, 3][f])
+        p["hand_f"] = (3 + (1 if f < 3 else -1), 3); p["hand_b"] = (-4 - (1 if f < 3 else -1), 3)
     elif anim == "dash":
-        p["leg"] = [1, 1, 0.5, 0][f]; p["lean"] = 2; p["cape"] = 2; p["bob"] = 1
+        p["low"] = 1; p["cape"] = (0, [4, 5, 5, 4][f]); p["legs"] = ((-3, 3), (2, 3))
     elif anim == "guard":
-        p["arm"] = 0.8; p["bob"] = [0, 1, 1][f]; p["lean"] = -1
+        p["hand_f"] = (4, -1); p["hand_b"] = (2, 0); p["bob"] = [0, 1, 1][f]
     elif anim == "hit":
-        p["lean"] = -2; p["bob"] = 1; p["cape"] = 1
+        p["bob"] = 1; p["cape"] = (-1, 1); p["hand_f"] = (3, 4)
     elif anim == "die":
-        p["sink"] = min(f, 6); p["bob"] = min(f, 6); p["lean"] = -1 if f < 3 else 0
+        p["bob"] = min(f, 4); p["lie"] = max(0, f - 3)
     elif anim == "potion":
-        p["raise_"] = [0, 1, 2, 2, 1, 0][f]; p["bob"] = [0, 0, 1, 1, 0, 0][f]
+        p["hand_f"] = [(4, 3), (3, 1), (2, -2), (2, -3), (3, 0), (4, 3)][f]
     elif anim == "interact":
-        p["arm"] = [0, 0.6, 1, 0.4][f]; p["lean"] = [0, 1, 1, 0][f]
+        p["hand_f"] = [(4, 3), (6, 2), (7, 2), (5, 3)][f]
     elif anim == "charge":
-        p["arm"] = -1; p["lean"] = -1; p["bob"] = [1, 1, 2, 1][f]; p["leg"] = 0.5; p["cape"] = [1, 2, 1, 2][f]
+        p["low"] = 1; p["hand_f"] = (-2, 2); p["cape"] = ([0, 1, 0, 1][f], 1)
     elif anim.startswith("attack"):
-        p["arm"] = [-0.8, 1.0, 0.6][f]; p["lean"] = [-1, 2, 1][f]; p["leg"] = [0.3, 0.8, 0.5][f]; p["cape"] = [0, 2, 1][f]
-        if anim == "attack_smash": p["raise_"] = [2, 0, 0][f]; p["bob"] = [0, 1, 1][f]
-        if anim in ("attack_shoot", "attack_cast"): p["lean"] = [0, 1, 0][f]; p["leg"] = 0.2
+        kind = anim.split("_")[1]
+        hf = {"slash": [(-3, 0), (6, 2), (5, 4)], "smash": [(-1, -4), (5, 1), (6, 5)], "thrust": [(-1, 3), (8, 3), (6, 3)],
+              "shoot": [(5, 2), (6, 2), (5, 2)], "cast": [(2, -2), (5, 0), (4, 2)]}[kind][f]
+        p["hand_f"] = hf; p["cape"] = (0, [0, 2, 1][f]); p["legs"] = ((-3, 4), (2, 4)) if f else p["legs"]
     return p
 
 
-def frame_layer(layer, variant, d, anim, f):
-    sp = Sprite(F, F)
-    p = pose(anim, f)
+def R(cv, x, y, w, h, c, hgt=1.0, flip=False):
+    x, y, w, h = int(x), int(y), int(w), int(h)
+    x0, y0, x1, y1 = max(0, x), max(0, y), min(cv.w, x + w), min(cv.h, y + h)
+    if x1 > x0 and y1 > y0:
+        cv.rgb[y0:y1, x0:x1] = col(c); cv.alpha[y0:y1, x0:x1] = True; cv.height[y0:y1, x0:x1] = hgt
+
+
+def frame(layer, variant, anim, f, d):
+    cv = Canvas(FW, FW)
+    p = pose(anim, f, d)
+    front = d in (0, 1)            # 얼굴이 보임
+    back = d in (3, 4)
     side = d == 2
-    diag_dn, diag_up = d == 1, d == 3
-    up = d == 4
-    fwd_x = 1 if d in (1, 2, 3) else 0          # 앞쪽이 오른쪽인 방향
-    lean_x = p["lean"] * fwd_x
-    lean_y = p["lean"] if d == 0 else (-p["lean"] if up else 0)
-    by = p["bob"] + p["sink"] * 0
-    top = FEET - 24 + by + p["sink"]           # 투구 꼭대기 근처
-    cx = CX + lean_x
-    leg_y0 = FEET - 6
-    # ---------------- 다리 (body: 속옷 바지, feet: 정강이 갑·장화)
-    if layer in ("body", "feet"):
-        legs = []
-        if side or diag_dn or diag_up:
-            a = int(round(p["leg"] * 2))
-            legs = [(CX - 2 + a, -1), (CX + 1 - a, 1)]
-        else:
-            a = int(round(abs(p["leg"]) * 2))
-            legs = [(CX - 4, -a if p["leg"] > 0 else 0), (CX + 1, -a if p["leg"] < 0 else 0)]
-        for (lx, lift) in legs:
-            if p["sink"] >= 4: lift = 0
-            y0 = leg_y0 + p["sink"] // 2
-            h = 6 - p["sink"] // 2 + lift
-            if layer == "body":
-                sp.blob(sp.rect(lx, y0, 3, 3), ["N0", "S0", "S1"], height=0.4)
-            else:
-                boot = sp.rect(lx, y0 + 2, 3, max(2, h - 2 + (0 if lift >= 0 else 0)))
-                sp.blob(boot, "silver", bias=-0.15, height=0.6, levels=4)
-                sp.flat(sp.rect(lx, FEET - 1 + (lift if lift < 0 else 0), 3 if not side else 4, 1), "S0")
-    # ---------------- 망토 (짧은 남색)
-    if layer in ("cape_back", "cape_front"):
-        want_front = up or diag_up
-        if (layer == "cape_front") == want_front:
-            length = {"short": 8, "long": 13}.get(variant, 10)
-            sway = p["cape"]
-            y0 = top + 9
-            if want_front:
-                pts = [(cx - 7, y0), (cx + 7, y0), (cx + 8 + (1 if diag_up else 0), y0 + length), (cx - 8, y0 + length + 1)]
-            elif side:
-                pts = [(cx - 2, y0), (cx + 1, y0), (cx - 3 - sway, y0 + length), (cx - 8 - sway * 2, y0 + length - 1 - sway)]
-            elif diag_dn:
-                pts = [(cx - 6, y0), (cx + 3, y0), (cx - 1 - sway, y0 + length), (cx - 9 - sway, y0 + length - 1)]
-            else:
-                pts = [(cx - 8, y0 + 1), (cx + 8, y0 + 1), (cx + 9, y0 + length - 1), (cx - 9, y0 + length - 1)]
-            m = sp.poly(pts)
-            sp.blob(m, "cape", bias=0.0, height=0.8, levels=4)
-            # 해진 끝
-            ys, xs = np.nonzero(m)
-            if len(ys):
-                yb = ys.max()
-                for x in range(xs.min(), xs.max() + 1, 3):
-                    sp.alpha[yb, x] = False
-            if not want_front and d == 0:
-                # 정면에서는 어깨 너머로만 보인다
-                sp.erase(sp.rect(cx - 6, y0, 13, length + 2))
-    # ---------------- 몸 (속옷 몸통 + 팔)
+    tw = 8 if d in (0, 4) else (7 if d in (1, 3) else 6)       # 몸통 폭
+    b = p["bob"] + p["low"]
+    if p["lie"] >= 2:
+        return lying(cv, layer, variant, p["lie"])
+    feet_y = FEET
+    leg_top = feet_y - 4 + p["low"]
+    torso_top = leg_top - 6 + b - p["low"]
+    head_top = torso_top - 6
+    x0 = CX - tw // 2
     if layer == "body":
-        torso_w = 10 if not side else 8
-        sp.blob(sp.rect(cx - torso_w // 2, top + 9, torso_w, 9 - p["sink"] // 3), ["N0", "S0", "S1", "S2"], height=0.5)
-    # ---------------- 갑옷 (판금 몸통)
-    if layer == "armor":
-        w = 10 if not side else 8
-        x0 = cx - w // 2
-        y0 = top + 9
-        body = sp.ellipse(cx, y0 + 4, w / 2, 5) | sp.rect(x0, y0 + 3, w, 6)
-        sp.blob(body, "silver", bias=-0.16, height=1.0)
-        # 허리띠
-        sp.flat(sp.rect(x0, y0 + 8, w, 1), "E2")
-        if not (up or diag_up):
-            sp.pixel(cx + (0 if not side else 1), y0 + 8, "L2")
-        # 어깨받이
-        if not side:
-            sp.blob(sp.ellipse(x0, y0 + 1.5, 2.6, 2), "silver", bias=-0.08, height=0.8)
-            sp.blob(sp.ellipse(x0 + w, y0 + 1.5, 2.6, 2), "silver", bias=-0.2, height=0.8)
-        else:
-            sp.blob(sp.ellipse(cx - 1, y0 + 1.5, 3, 2), "silver", bias=0.0, height=0.8)
+        for (lx, ll) in p["legs"]:
+            R(cv, CX + lx - (0 if side else 0), feet_y - ll, 2, ll, "D2", 0.8)
+        R(cv, x0, torso_top, tw, 6, "D2", 1.0)
+        R(cv, x0, torso_top, 1, 6, "D3", 1.0)
+    elif layer == "feet":
+        for (lx, ll) in p["legs"]:
+            R(cv, CX + lx, feet_y - 2, 2 + (1 if side else 0), 2, "S2", 0.7)
+            R(cv, CX + lx, feet_y - 2, 2, 1, "S3", 0.7)
+    elif layer == "armor":
+        R(cv, x0, torso_top, tw, 5, "S3", 1.6)
+        R(cv, x0, torso_top, tw, 1, "S5", 1.7)                    # 어깨 위 밝은 면
+        R(cv, x0 + tw - 2, torso_top + 1, 2, 4, "S2", 1.5)       # 오른쪽 그늘 (세로 색면)
         if variant == "plate":
-            sp.flat(sp.rect(cx - 1, y0 + 3, 2, 4), "S3")
-    # ---------------- 팔·손 (hands: 건틀릿)
-    if layer == "hands":
-        y0 = top + 11 - p["raise_"] * 2
-        arm = p["arm"]
-        if side or diag_dn or diag_up:
-            # 앞쪽 팔: arm 값에 따라 앞뒤로
-            hx = cx + 1 + int(round(arm * 4)) + (1 if diag_dn else 0)
-            hy = y0 + 4 - int(round(max(arm, 0) * 2))
-            sp.blob(sp.rect(cx - 1, y0, 3, 4), "silver", bias=-0.05, height=0.5)
-            sp.blob(sp.rect(hx - 1, hy, 3, 3), "silver", bias=0.05, height=0.6)
-            if diag_dn or diag_up:
-                sp.blob(sp.rect(cx - 6, y0 + 1, 2, 5), "silver", bias=-0.2, height=0.5)
-        else:
-            ax = int(round(arm * 1.5))
-            sp.blob(sp.rect(cx - 7, y0, 2, 6), "silver", bias=-0.15, height=0.5)
-            sp.blob(sp.rect(cx + 5 + max(0, ax), y0 - max(0, ax), 2, 6), "silver", bias=-0.1, height=0.5)
-            if p["raise_"]:
-                sp.blob(sp.rect(cx - 1, y0 + 1, 3, 3), "silver", bias=0.1, height=0.5)
-    # ---------------- 결정 무늬 (크로노포스 0~4단계)
-    if layer == "crystal":
+            R(cv, x0 - 1, torso_top, 2, 2, "S4", 1.8); R(cv, x0 + tw - 1, torso_top, 2, 2, "S3", 1.8)
+            R(cv, x0 + 1, torso_top + 4, tw - 2, 1, "S2", 1.6)
+        if front or side:
+            R(cv, x0 + 1, torso_top + 1, 1, 1, "S6", 1.8)         # 갑옷 밝은 면 1px
+    elif layer == "hands":
+        for (hx, hy) in (p["hand_f"], p["hand_b"]):
+            if back and (hx, hy) == p["hand_b"]: continue
+            R(cv, CX + hx - 1, torso_top + hy, 2, 2, "S3", 1.8)
+            R(cv, CX + hx - 1, torso_top + hy, 1, 1, "S5", 1.9)
+    elif layer == "crystal":
         st = int(variant)
-        y0 = top + 9
-        if st >= 1:   # 손등에 가는 빛줄
-            if side: sp.pixel(cx + 1 + int(round(p["arm"] * 4)), y0 + 6, "C1")
-            else: sp.pixel(cx - 6, y0 + 7, "C1"); sp.pixel(cx + 6, y0 + 7, "C1")
-        if st >= 2:   # 팔과 목
-            sp.pixel(cx, y0, "C0"); sp.pixel(cx - 1, y0 + 1, "C0")
-            if not side: sp.pixel(cx - 6, y0 + 3, "C0"); sp.pixel(cx + 6, y0 + 4, "C0")
-        if st >= 3:   # 몸통으로 번짐
-            for (dx, dy) in [(-2, 3), (-1, 4), (2, 5), (3, 6)]:
-                sp.pixel(cx + dx, y0 + dy, "C0")
-        if st >= 4:
-            for (dx, dy) in [(-3, 2), (1, 2), (-2, 7), (2, 7), (0, 5)]:
-                sp.pixel(cx + dx, y0 + dy, "C1")
-    # ---------------- 투구 (눈구멍만 뚫린 둥근 투구)
-    if layer == "helmet":
-        hy = top + 4
-        head = sp.ellipse(cx, hy, 6, 5.6)
-        sp.blob(head, "silver", bias=-0.12, height=1.3)
+        if st and not back:
+            cxp = CX - (1 if d == 0 else 0)
+            R(cv, cxp, torso_top + 2, 1, 1, "B4", 2.0)
+            if st >= 2: R(cv, cxp, torso_top + 1, 1, 3, "B4", 2.0)
+            if st >= 3: R(cv, cxp - 1, torso_top + 2, 3, 1, "B3", 2.0); R(cv, cxp, torso_top + 2, 1, 1, "B5", 2.1)
+            if st >= 4: R(cv, cxp, torso_top, 1, 5, "B5", 2.1)
+    elif layer == "helmet":
+        hw = 8 if d in (0, 4) else 7
+        hx = CX - hw // 2 + (1 if side else 0)
+        R(cv, hx, head_top, hw, 6, "S3", 2.2)
+        R(cv, hx, head_top, hw, 1, "S5", 2.3)
+        R(cv, hx, head_top, 1, 6, "S4", 2.3)                     # 왼쪽 밝은 세로 면
+        R(cv, hx + hw - 1, head_top + 1, 1, 5, "S2", 2.1)
+        if not back:                                              # 눈 틈 (수평 한 줄)
+            ex = hx + (2 if d == 0 else (3 if d == 1 else 4))
+            R(cv, ex, head_top + 3, 4 if d == 0 else 3, 1, "D0", 2.0)
         if variant == "hood":
-            hood = sp.ellipse(cx, hy - 0.5, 7, 6.2) & ~sp.rect(cx - 4, hy - 1, 9, 4) if d <= 2 else sp.ellipse(cx, hy - 0.5, 7, 6.2)
-            sp.blob(hood, ["E1", "E2", "E3", "E4"], bias=0.0, height=1.0)
+            R(cv, hx - 1, head_top - 1, hw + 2, 2, "S2", 2.4); R(cv, hx - 1, head_top, 1, 7, "S2", 2.2)
+            R(cv, hx + hw, head_top, 1, 7 if back else 4, "S1", 2.2)
         elif variant == "helm":
-            sp.blob(sp.rect(cx - 1, hy - 7, 2, 4), "roof", bias=0.1, height=0.5)
-        if d == 0:
-            sp.flat(sp.rect(cx - 4, hy - 1, 9, 2), "O1"); sp.pixel(cx - 2, hy, "C1"); sp.pixel(cx + 2, hy, "C0")
-        elif d == 1:
-            sp.flat(sp.rect(cx - 1, hy - 1, 7, 2), "O1"); sp.pixel(cx + 1, hy, "C1")
-        elif d == 2:
-            sp.flat(sp.rect(cx + 1, hy - 1, 6, 2), "O1"); sp.pixel(cx + 3, hy, "C1")
-        elif d == 3:
-            sp.pixel(cx + 5, hy, "O1")
-        # 투구 아래 목 가리개
-        sp.blob(sp.rect(cx - 4, hy + 5, 9, 2), "silver", bias=-0.2, height=0.4)
-    sp.outline() if layer not in ("crystal",) else None
-    return sp
+            R(cv, CX - 1, head_top - 3, 2, 3, "S4", 2.5); R(cv, CX - 1, head_top - 3, 1, 1, "S6", 2.6)
+    elif layer in ("cape_back", "cape_front"):
+        if (layer == "cape_back") == back and not (layer == "cape_front" and not back):
+            pass
+        show = (layer == "cape_back" and not back) or (layer == "cape_front" and back)
+        if show:
+            L = CAPE_LEN[variant]
+            sway, trail = p["cape"]
+            top = torso_top
+            if back:      # 등 전체를 덮는 망토, 아래 끝이 직각으로 해짐
+                cw = tw + 2
+                R(cv, CX - cw // 2 + sway, top, cw, L + 2, "S3", 1.2)
+                R(cv, CX - cw // 2 + sway, top, cw, 1, "S4", 1.3)
+                R(cv, CX + cw // 2 - 2 + sway, top + 1, 2, L + 1, "S2", 1.1)
+                R(cv, CX - cw // 2 + 2 + sway, top + L + 2, 2, 1, "S3", 1.2)          # 해진 끝 (직각)
+                cv.alpha[min(FW - 1, top + L):min(FW, top + L + 2), CX + sway:CX + sway + 2] = False
+            else:         # 앞·옆에서는 몸 뒤로 보이는 망토 자락 (움직일 때 뒤로 끌림)
+                dirx = -1                       # 오른쪽을 보면 망토는 왼쪽(뒤)으로
+                if d == 0:
+                    R(cv, CX - tw // 2 - 1, top + 1, 1, L - 1, "S2", 0.9)
+                    R(cv, CX + tw // 2, top + 1, 1, L - 1, "S2", 0.9)
+                    R(cv, CX - tw // 2, top + L - 1, tw, 2, "S2", 0.9)
+                else:
+                    bx = CX - tw // 2 - 1 - trail
+                    seg = max(2, L - trail // 2)
+                    R(cv, bx, top, 3 + trail, 3, "S3", 0.9)            # 어깨에서 뒤로
+                    R(cv, bx, top + 3, 3, seg, "S3", 0.9)              # 아래로 늘어짐
+                    R(cv, bx, top + 3, 1, seg, "S4", 1.0)
+                    R(cv, bx + 2, top + 3 + seg - 2, 1, 2, "S2", 0.9)
+                    if top + 2 + seg < FW: cv.alpha[top + 2 + seg, bx + 1] = False   # 해진 끝
+    return cv
 
 
-LAYERS = {
-    "cape_back": ["default", "short", "long"], "body": ["default"], "feet": ["default"], "armor": ["default", "plate"],
-    "hands": ["default"], "crystal": ["0", "1", "2", "3", "4"], "helmet": ["knight", "hood", "helm"],
-    "cape_front": ["default", "short", "long"],
-}
+def lying(cv, layer, variant, lv):
+    """쓰러진 모습 (옆으로 누움, 수평 직사각형)."""
+    y = FEET - 3
+    if layer == "body": R(cv, CX - 8, y, 14, 3, "D2", 0.8)
+    elif layer == "armor": R(cv, CX - 4, y - 1, 7, 3, "S3", 1.2); R(cv, CX - 4, y - 1, 7, 1, "S5", 1.3)
+    elif layer == "helmet": R(cv, CX + 4, y - 2, 5, 5, "S3", 1.4); R(cv, CX + 4, y - 2, 5, 1, "S5", 1.5)
+    elif layer == "feet": R(cv, CX - 9, y, 3, 3, "S2", 0.7)
+    elif layer == "cape_back": R(cv, CX - 7, y + 2, 12, 2, "S3", 0.6); R(cv, CX - 9, y + 3, 3, 1, "S2", 0.6)
+    return cv
 
 
-def build_knight():
+def build():
     n = 0
     for layer, variants in LAYERS.items():
         for v in variants:
             for anim, nf in ANIMS.items():
-                rows = [[frame_layer(layer, v, d, anim, f) for f in range(nf)] for d in range(5)]
-                img, nimg = sheet(rows, F, F)
-                save(img, f"player/{layer}/{v}/{anim}", nimg)
+                rows = [[frame(layer, v, anim, f, d) for f in range(nf)] for d in range(5)]
+                img = np.zeros((FW * 5, FW * nf, 4), np.uint8)
+                from lib import sheet
+                im, nim = sheet(rows, FW, FW)
+                save(im, f"player/{layer}/{v}/{anim}", nim)
                 n += 1
     return n
 
 
-# ======================= 무기 =======================
-GRADE_ACCENT = {"common": ("bark", "silver"), "rare": ("cloth_blue", "silver"), "epic": ("cloth_pink", "silver"),
-                "legendary": ("fire", "gold"), "mythic": ("roof", "gold")}
-
-
-def weapon(cls, grade, seed, special=""):
-    rng, r = seeded("weapon", cls, grade, seed)
-    sp = Sprite(40, 16)
-    acc, metal = GRADE_ACCENT[grade]
-    blade = "crystal" if "crystal" in special or special in ("ice", "glass") else metal if grade in ("legendary", "mythic") and special == "gold" else "silver"
-    L = int(rng.integers(0, 3))
-    if cls == "sword":
-        sp.blob(sp.rect(1, 7, 5, 2), "bark", height=0.3)
-        sp.blob(sp.rect(6, 4, 2, 8), acc if grade != "common" else "gold", bias=0.1, height=0.4)
-        sp.blob(sp.poly([(8, 6), (21 + L, 6), (24 + L, 8), (21 + L, 10), (8, 10)]), blade, bias=0.05, height=0.8)
-        sp.flat(sp.rect(9, 8, 12 + L, 1), "S1" if blade == "silver" else "W2")
-    elif cls == "greatsword":
-        sp.blob(sp.rect(0, 7, 6, 2), "bark", height=0.3)
-        sp.blob(sp.rect(6, 3, 3, 10), acc if grade != "common" else "stone", bias=0.1, height=0.4)
-        sp.blob(sp.poly([(9, 5), (30 + L, 5), (34 + L, 8), (30 + L, 11), (9, 11)]), blade, bias=0.0, height=1.0)
-        sp.flat(sp.rect(10, 8, 20 + L, 1), "S1" if blade == "silver" else "W2")
-    elif cls == "dagger":
-        sp.blob(sp.rect(2, 7, 4, 2), "bark", height=0.3)
-        sp.blob(sp.rect(6, 5, 1, 6), acc if grade != "common" else "stone", bias=0.1, height=0.4)
-        sp.blob(sp.poly([(7, 6), (13 + L, 6), (15 + L, 8), (13 + L, 10), (7, 10)]), blade, bias=0.05, height=0.6)
-    elif cls == "spear":
-        sp.blob(sp.rect(0, 7, 30, 2), "wood", bias=0.0, height=0.3)
-        sp.blob(sp.rect(27, 6, 2, 4), acc if grade != "common" else "gold", bias=0.1, height=0.4)
-        sp.blob(sp.poly([(29, 5), (35, 6), (39, 8), (35, 10), (29, 11)]), blade, bias=0.05, height=0.7)
-    elif cls == "bow":
-        pts = [(6 + 4 * math.sin(math.pi * i / 12), 1 + i * 14 / 12) for i in range(13)]
-        sp.blob(sp.line_mask(pts, 2), "wood" if grade == "common" else acc, bias=0.1, height=0.4)
-        for y in range(1, 15):
-            sp.pixel(6, y, "S4")
-        sp.blob(sp.rect(9, 7, 2, 2), "gold", bias=0.1, height=0.3)
-    elif cls == "staff":
-        sp.blob(sp.rect(0, 7, 25, 2), "wood", bias=0.0, height=0.3)
-        sp.blob(sp.ellipse(24, 8, 2, 3), "bark", bias=0.0, height=0.4)
-        orb = {"common": "crystal", "rare": "water", "epic": "cloth_pink", "legendary": "fire", "mythic": "crystal"}[grade]
-        sp.blob(sp.ellipse(29, 8, 3.5, 3.5), orb, bias=0.15, height=1.0)
-    sp.outline()
-    return sp
-
-
-def build_weapons():
-    import json, os
-    data = json.load(open(os.path.join(os.path.dirname(__file__), "..", "..", "data", "weapons.json"), encoding="utf-8"))
-    n = 0
-    for i, w in enumerate(data["weapons"]):
-        special = "crystal" if any(k in w["design"] for k in ("결정", "수정", "유리", "얼음")) else ("gold" if "금" in w["design"] else "")
-        save(weapon(w["class"], w["grade"], i, special), f"weapons/{w['id']}")
-        n += 1
-    return n
-
-
-# ======================= 몬스터 =======================
-MON_ANIMS = ["idle", "move", "windup", "attack", "hit"]
-
-
-def slime_frame(anim, f):
-    sp = Sprite(32, 32)
-    squash = {"idle": [0, 1, 0, -1][f % 4], "move": [2, -2, -3, 1][f % 4], "windup": [3, 4][f % 2], "attack": [-3, -2, 0][f % 3], "hit": [2][0]}[anim]
-    lift = {"move": [0, 3, 5, 1][f % 4], "attack": [4, 2, 0][f % 3]}.get(anim, 0)
-    w = 8 + squash * 0.6
-    h = 6 - squash * 0.5
-    cy = 29 - h - lift
-    body = sp.ellipse(16, cy, w, h) | sp.rect(16 - w, cy, 2 * w, h)
-    body &= sp.rect(0, 0, 32, 30 - lift)
-    sp.blob(body, "slime", bias=-0.18, height=1.1)
-    # 안에 떠 있는 꽃잎
-    sp.pixel(14, int(cy + 2), "P1"); sp.pixel(15, int(cy + 2), "P0"); sp.pixel(19, int(cy), "S5")
-    # 눈
-    ey = int(cy - 1)
-    eye = "O0" if anim != "hit" else "S5"
-    sp.pixel(13, ey, eye); sp.pixel(18, ey, eye)
-    if anim == "windup":
-        sp.pixel(13, ey - 1, "O0"); sp.pixel(18, ey - 1, "O0")
-    sp.outline("O1")
-    return sp
-
-
-def rabbit_frame(anim, f):
-    sp = Sprite(32, 32)
-    curl = anim == "windup"
-    lift = {"move": [0, 3, 4, 1][f % 4], "attack": [2, 3, 1][f % 3]}.get(anim, 0)
-    stretch = {"attack": [3, 5, 2][f % 3], "move": [0, 2, 3, 1][f % 4]}.get(anim, 0)
-    base = 29 - lift
-    if curl:
-        body = sp.ellipse(16, base - 6, 7, 6)
-    else:
-        body = sp.ellipse(15 - stretch * 0.3, base - 5, 7 + stretch * 0.5, 4.5) | sp.ellipse(21 + stretch * 0.6, base - 9, 4, 3.5)
-    sp.blob(body, "rabbit", bias=0.05, height=1.0)
-    if not curl:
-        # 귀와 다리
-        ex = int(21 + stretch * 0.6)
-        sp.blob(sp.poly([(ex - 1, base - 11), (ex + 1, base - 11), (ex - 2 - (f % 2), base - 19), (ex - 3, base - 18)]), "rabbit", bias=0.1, height=0.4)
-        sp.blob(sp.rect(10, base - 2, 3, 2 + (1 if lift == 0 else 0)), "rabbit", bias=-0.1, height=0.3)
-        sp.blob(sp.rect(18 + stretch // 2, base - 2, 3, 2), "rabbit", bias=-0.2, height=0.3)
-        sp.pixel(ex + 1, base - 10, "L2")   # 호박색 눈
-        sp.pixel(ex + 3, base - 9, "P1")
-    else:
-        sp.pixel(20, base - 7, "L2")
-    # 등의 가시 덩굴
-    rng, r = seeded("thorn", anim, f)
-    for i in range(5):
-        x = int(10 + i * 2.2 - (stretch * 0.3 if not curl else 0))
-        y = int(base - (9 if not curl else 11) - (1 if i % 2 else 0))
-        sp.pixel(x, y, "G2"); sp.pixel(x, y - 1, "G3")
-        if i % 2 == 0: sp.pixel(x + 1, y - 2, "G4")
-    sp.outline("O1")
-    return sp
-
-
-def build_monsters():
-    n = 0
-    frames = {"idle": 4, "move": 4, "windup": 2, "attack": 3, "hit": 1}
-    for name, fn in (("dew_slime", slime_frame), ("thorn_rabbit", rabbit_frame)):
-        rows = [[fn(a, f) for f in range(frames[a])] for a in MON_ANIMS]
-        img, nimg = sheet(rows, 32, 32)
-        save(img, f"enemies/{name}", nimg)
-        n += 1
-    return n
-
-
 if __name__ == "__main__":
-    print("knight sheets:", build_knight())
-    print("weapons:", build_weapons())
-    print("monsters:", build_monsters())
+    print("player sheets:", build())

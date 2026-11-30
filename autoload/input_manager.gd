@@ -15,10 +15,11 @@ const BINDABLE := {
 	"window": ["win_inventory", "win_equipment", "win_stats", "win_skills", "win_keyconfig", "win_worldmap", "win_codex", "minimap", "menu"],
 }
 ## 키 배치 판(버전). 저장된 배치의 버전이 낮으면 새 기본 배치로 바꾼다.
-const KEYMAP_VERSION := 2
-## 새 기본 배치 (AOS): 스킬 A S D F / Q W, 대시 Space, 패링 E, 상호작용 R. 기본 공격은 마우스 왼쪽 (X 도 공격).
+const KEYMAP_VERSION := 3
+## 기본 배치 (6단계): 기본 공격 Space(커서 방향, 연타 콤보, 누르고 있으면 차지), 대시 Shift, 패링 E, 상호작용 R,
+## 스킬 A S D F / Q W. 마우스는 좌·우 모두 이동(누르고 있으면 따라감), 몬스터를 누르면 다가가 공격. X 도 공격.
 const DEFAULT_KEYS := {
-	KEY_X: "attack", KEY_SPACE: "dash", KEY_E: "parry", KEY_R: "interact",
+	KEY_SPACE: "attack", KEY_X: "attack", KEY_SHIFT: "dash", KEY_E: "parry", KEY_R: "interact",
 	KEY_A: "slot_skill_1", KEY_S: "slot_skill_2", KEY_D: "slot_skill_3", KEY_F: "slot_skill_4",
 	KEY_Q: "slot_chrono_1", KEY_W: "slot_chrono_2",
 	KEY_1: "item_potion", KEY_2: "item_herb", KEY_3: "item_candy",

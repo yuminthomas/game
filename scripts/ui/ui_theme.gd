@@ -1,17 +1,19 @@
 class_name UITheme
-## UI 스타일 (GDD 12-1): 어둡고 반투명한 남색 패널 + 옅은 금색 테두리 + 청백색 결정 포인트.
+## UI 스타일 (GDD 12-1, 6단계 docs/ART_STYLE.md 8장): 짙은 남색 반투명 판 + 1px 청록 선 + 꺾인 모서리, 청백 강조, 마젠타 포인트.
+## 이름(GOLD…)은 예전 코드와 맞추려 남겼다: GOLD = 선 색(청록), GOLD_HI = 강조(청백), GOLD_DIM = 흐린 선.
 
 const BG := Color(0.07, 0.08, 0.16, 0.9)
-const BG2 := Color(0.11, 0.13, 0.24, 0.95)
-const GOLD := Color(0.68, 0.58, 0.38)
-const GOLD_DIM := Color(0.45, 0.39, 0.27)
-const CRYSTAL := Color(0.75, 0.95, 1.0)
-const TEXT := Color(0.92, 0.9, 0.85)
-const TEXT_DIM := Color(0.62, 0.62, 0.68)
+const BG2 := Color(0.1, 0.11, 0.23, 0.95)
+const GOLD := Color(0.23, 0.6, 0.55)
+const GOLD_DIM := Color(0.12, 0.28, 0.31)
+const CRYSTAL := Color(0.56, 0.83, 0.94)
+const ACCENT := Color(0.88, 0.31, 0.58)
+const TEXT := Color(0.93, 0.95, 0.96)
+const TEXT_DIM := Color(0.6, 0.66, 0.74)
 const RED := Color(0.95, 0.35, 0.35)
 const GREEN := Color(0.5, 1.0, 0.55)
 
-const GOLD_HI := Color(1.0, 0.85, 0.42)
+const GOLD_HI := Color(0.84, 0.96, 1.0)
 const SHADOW := Color(0.0, 0.0, 0.04, 0.6)
 
 static var font: Font

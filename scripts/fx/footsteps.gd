@@ -28,7 +28,8 @@ func _process(_delta: float) -> void:
 	var kind := ""
 	match code:
 		2: kind = "dirt"
-		3: kind = "stone"
+		3, 8: kind = "stone"
+		6: kind = "grass"
 		1:
 			var m = z.get_node_or_null("Meadow")
 			kind = "meadow" if (m and m.get_cell_source_id(Vector2i(floor(p.x / 16), floor(p.y / 16))) != -1) else "grass"

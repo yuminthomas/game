@@ -51,7 +51,6 @@ func _ready() -> void:
 	settings_scroll.add_child(settings_box)
 	settings_box.add_child(UITheme.label("조작", 11, UITheme.GOLD.lightened(0.3)))
 	_choice("조작 방식", "control", "input_mode", [["auto", "자동"], ["pc", "PC"], ["mobile", "모바일"]])
-	_check("좌우 클릭 바꾸기 (왼쪽 이동·오른쪽 공격)", "control", "swap_mouse")
 	_check_cb("WASD 로도 이동 (W A S D 의 기능은 빈 키로 옮김)", "control", "wasd", func(on): InputManager.set_wasd(on))
 	_check("캐릭터가 항상 커서 쪽을 바라봄", "control", "face_cursor")
 	_choice("범위 스킬", "control", "cast_mode", [["instant", "즉시 (커서 위치)"], ["release", "누르면 범위 표시·떼면 시전"]])

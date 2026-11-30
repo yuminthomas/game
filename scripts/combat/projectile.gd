@@ -113,19 +113,19 @@ func _draw() -> void:
 	match visual:
 		"arrow", "dagger":
 			var c := color if visual == "arrow" else Color("d8dce6")
-			draw_line(-d * 7, d * 2, Color("8a5a34") if visual == "arrow" else c, 1.0)
-			draw_line(d * 1, d * 4, c, 2.0)
-			if frozen: draw_circle(Vector2.ZERO, 3, Color(0.75, 0.95, 1, 0.4))
+			Ortho.line(self, -d * 7, d * 2, Color("8a5a34") if visual == "arrow" else c, 1.0)
+			Ortho.line(self, d * 1, d * 4, c, 2.0)
+			if frozen: Ortho.disc(self, Vector2.ZERO, 3, Color(0.75, 0.95, 1, 0.4))
 		"bolt", "frost", "fireball", "sun", "orb":
 			var r := radius + (2.0 if visual in ["fireball", "sun"] else 0.0)
 			for i in trail.size():
 				var tc := color; tc.a = 0.35 * (1.0 - i / 5.0)
-				draw_circle(trail[i] - global_position, r * (1.0 - i * 0.15), tc)
-			draw_circle(Vector2.ZERO, r, color)
-			draw_circle(Vector2.ZERO, r * 0.5, Color(1, 1, 1, 0.9))
+				Ortho.disc(self, trail[i] - global_position, r * (1.0 - i * 0.15), tc)
+			Ortho.disc(self, Vector2.ZERO, r, color)
+			Ortho.disc(self, Vector2.ZERO, r * 0.5, Color(1, 1, 1, 0.9))
 		"enemy_bolt":
-			draw_circle(Vector2.ZERO, radius + 1, Color(0.3, 0.1, 0.3))
-			draw_circle(Vector2.ZERO, radius, color)
+			Ortho.disc(self, Vector2.ZERO, radius + 1, Color(0.3, 0.1, 0.3))
+			Ortho.disc(self, Vector2.ZERO, radius, color)
 		"beam_star":
-			draw_line(-d * 14, d * 6, color, 4.0)
-			draw_line(-d * 14, d * 6, Color.WHITE, 1.5)
+			Ortho.line(self, -d * 14, d * 6, color, 4.0)
+			Ortho.line(self, -d * 14, d * 6, Color.WHITE, 1.5)

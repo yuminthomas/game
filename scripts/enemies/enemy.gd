@@ -333,21 +333,24 @@ func _draw() -> void:
 		var red: bool = cur_attack.get("unblockable", false)
 		var col := Color(1, 0.15, 0.15) if red else Color(1, 0.95, 0.6)
 		var blink := 0.5 + 0.5 * sin(ai_t * 40.0)
-		draw_arc(Vector2(0, -14 - air_height), 14, 0, TAU, 20, Color(col.r, col.g, col.b, 0.4 + 0.5 * blink), 2.0 if red else 1.0)
+		Ortho.ring(self, Vector2(0, -14 - air_height), 14, Color(col.r, col.g, col.b, 0.4 + 0.5 * blink), 2.0 if red else 1.0)
 		if cur_attack.has("dash_time"):
 			var len := float(cur_attack.lunge) * float(cur_attack.dash_time)
-			draw_line(Vector2(0, -4), facing * len * k + Vector2(0, -4), Color(col.r, col.g, col.b, 0.35), 6)
+			Ortho.line(self, Vector2(0, -4), facing * len * k + Vector2(0, -4), Color(col.r, col.g, col.b, 0.35), 6)
 		elif not cur_attack.get("projectile", false):
 			var reach := 22.0 if cur_attack.id == "lunge" else 30.0
 			var pts := PackedVector2Array([Vector2.ZERO])
 			var half := deg_to_rad(60.0 if cur_attack.id == "lunge" else 100.0)
 			for i in 9: pts.append(Vector2.from_angle(facing.angle() - half + half * 2 * i / 8.0) * reach * (0.5 + 0.5 * k))
-			draw_colored_polygon(pts, Color(col.r, col.g, col.b, 0.15 + 0.15 * k))
+			pts.append(Vector2.ZERO)
+			var poly := Ortho.stepped(pts, 4.0)
+			if poly.size() > 1 and poly[0] == poly[poly.size() - 1]: poly.remove_at(poly.size() - 1)
+			if poly.size() >= 4: draw_colored_polygon(poly, Color(col.r, col.g, col.b, 0.15 + 0.15 * k))      # 계단 부채꼴
 		else:
-			draw_line(Vector2(0, -12), facing * 60 * k + Vector2(0, -12), Color(0.9, 0.5, 1.0, 0.5), 1)
+			Ortho.line(self, Vector2(0, -12), facing * 60 * k + Vector2(0, -12), Color(0.9, 0.5, 1.0, 0.5), 1)
 	# 그림자
 	draw_set_transform(Vector2(0, -1), 0, Vector2(1, 0.35))
-	draw_circle(Vector2.ZERO, hurt_radius, Color(0, 0, 0, 0.3))
+	Ortho.disc(self, Vector2.ZERO, hurt_radius, Color(0, 0, 0, 0.3))
 	draw_set_transform(Vector2.ZERO)
 	# 머리 위 작은 HP 바 (일반·정예)
 	if not def.get("infinite", false) and (hp < max_hp or rank != "normal") and not is_boss():

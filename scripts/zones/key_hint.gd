@@ -19,16 +19,15 @@ func _draw() -> void:
 	for a in actions:
 		var r := Rect2(Vector2(x, -9), Vector2(50, 18))
 		draw_rect(r, Color(0.1, 0.08, 0.16, 0.28))
-		draw_rect(r, Color(0.93, 0.89, 0.72, 0.45), false, 1)
+		draw_rect(r, Color(0.34, 0.85, 0.78, 0.5), false, 1)
 		var mobile := Controls.is_mobile()
 		if a == "move":
-			var ks := ("◎ 조이스틱" if mobile else ("우클릭" if not Settings.get_value("control", "swap_mouse", false) else "좌클릭"))
+			var ks := ("◎ 조이스틱" if mobile else "클릭")
 			draw_string(UITheme.font_small, r.position + Vector2(4, 13), ks, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color(1, 1, 1, 0.7))
 		else:
 			draw_texture(SpriteFactory.action_icon(a), r.position + Vector2(2, 1), Color(1, 1, 1, 0.85))
 			var lbl := ""
 			if mobile: lbl = "버튼"
-			elif a == "attack": lbl = "좌클릭" if not Settings.get_value("control", "swap_mouse", false) else "우클릭"
 			else: lbl = InputManager.key_label(InputManager.key_for(a))
 			draw_string(UITheme.font_small, r.position + Vector2(21, 13), lbl, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color(1, 1, 1, 0.75))
 		x += 54

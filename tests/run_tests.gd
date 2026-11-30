@@ -55,6 +55,7 @@ func _run() -> void:
 	check(offers2.size() == 3, "수련자 단검술서 3장")
 	check(offers2.any(func(o): return Data.skills[o.id].tier == "trainee"), "최고 등급 최소 1장")
 	print("== 키 배치")
+	check(InputManager.DEFAULT_KEYS.get(KEY_SPACE) == "attack" and InputManager.DEFAULT_KEYS.get(KEY_SHIFT) == "dash", "6단계 기본 배치: Space 공격, Shift 대시")
 	var m := {KEY_X: "attack", KEY_Z: "dash"}
 	InputManager.assign(m, KEY_Z, "attack")
 	check(m[KEY_Z] == "attack" and m[KEY_X] == "dash", "이미 배정된 키에 놓으면 서로 교체")
@@ -164,12 +165,12 @@ func _run() -> void:
 	var cam: GameCamera = get_viewport().get_camera_2d()
 	cam.enter_zoom()
 	await frames(2)
-	check(cam.zoom.x < 0.99, "카메라: 구역 진입 줌 (넓게 시작)")
+	check(Fx.post_zoom < 0.99 and cam.zoom.x == 1.0, "카메라: 구역 진입 줌 (후처리, 넓게 시작)")
 	cam.cinematic(Game.player.global_position + Vector2(50, 0), 0.2)
 	await frames(30)
 	check(Game.ui.bars[0].visible and Game.ui.bars[0].offset_bottom > 5, "카메라: 보스 시네마틱 레터박스")
 	for i in 260: await get_tree().process_frame
-	check(cam.cine_focus == null and absf(cam.zoom.x - 1.0) < 0.02, "카메라: 시네마틱 뒤 원래대로")
+	check(cam.cine_focus == null and absf(Fx.post_zoom - 1.0) < 0.02 and cam.global_position == cam.global_position.round(), "카메라: 시네마틱 뒤 원래대로, 위치는 정수 픽셀")
 	check(not Game.weather.rain.emitting and main.lighting.weather_sun > 0.95, "날씨: 맑음으로")
 	DayNight.set_phase("day")
 	Game.zones.start("test")
@@ -334,47 +335,44 @@ func _controls_check(m: String) -> void:
 		ui.windows.keyconfig.close_window()
 	Game.god_mode = false
 
-## 4단계: 라일라 마을 길 — 광장에서 마을 끝·포탈·모든 집 문 앞·광장 시설까지 우클릭 길찾기가 이어지는지,
-## 실제로 걸어서 도착하는지, 좁은 골목에서 조이스틱(대각선 입력)으로 걸려도 미끄러져 빠지는지.
+## 라일라 마을 길 (6단계 돌 폐허 마을) — 광장에서 마을 끝·포탈·모든 돌집 앞·광장 시설·높은 땅 사당(계단)까지
+## 우클릭 길찾기가 이어지는지, 실제로 걸어서 도착하는지, 좁은 길에서 조이스틱으로 걸려도 미끄러져 빠지는지.
 func _village_paths() -> void:
 	print("== 라일라 마을 길")
 	var z: GameZone = Game.world
-	var plaza := Vector2(50, 43.5) * 16
-	var goals := {"북쪽 밭 끝": Vector2(49, 5), "서쪽 출구": Vector2(2, 40), "동쪽 끝": Vector2(97, 37), "남쪽 포탈": Vector2(50, 80),
-		"북서 밭": Vector2(34, 16), "동쪽 밭": Vector2(82, 50), "서쪽 밭(울타리 안)": Vector2(10, 50), "그네": Vector2(44, 73)}
+	var plaza := Vector2(50, 44.5) * 16
+	var goals := {"북쪽 끝": Vector2(50, 3), "서쪽 출구": Vector2(2, 40), "동쪽 끝": Vector2(97, 40), "남쪽 포탈": Vector2(50, 80),
+		"사당(계단 위)": Vector2(68, 10.5), "북서 밭": Vector2(33, 10), "동쪽 밭": Vector2(89, 50), "서쪽 밭": Vector2(10, 51),
+		"그네": Vector2(16, 67.5), "돌 식탁": Vector2(31, 48.5), "빨랫줄": Vector2(87, 27)}
 	for n in ["RestLantern", "Workbench", "Storage"]:
 		var node: Node2D = z.find_child(n, true, false)
 		goals[n] = node.global_position / 16 + Vector2(0, 1.5)
-	var all_ok := true
 	for k in goals:
 		var to: Vector2 = goals[k] * 16
 		var path := Controls.pathing.find(plaza, to)
 		var ok := not path.is_empty() and path[path.size() - 1].distance_to(to) < 20
 		check(ok, "광장 → %s 길 있음" % k)
-	# 모든 건물 문 앞
+	# 모든 돌집 앞
 	var doors := 0
 	var door_ok := 0
 	for p in z.find_children("*", "Prop", true, false):
-		if not p.kind.begins_with("bld_"): continue
+		if not p.kind.begins_with("ruin_house_"): continue
 		doors += 1
 		var to: Vector2 = p.global_position + Vector2(0, 14)
 		var path := Controls.pathing.find(plaza, to)
 		if not path.is_empty() and path[path.size() - 1].distance_to(to) < 20: door_ok += 1
-		else: print("   문 앞 길 없음: ", p.kind, " ", p.global_position / 16)
-	check(doors >= 15 and door_ok == doors, "건물 %d채 (15채 이상), 문 앞까지 모두 길 있음 (%d/%d)" % [doors, door_ok, doors])
-	# 건물 뒤로 가면 지붕만 반투명
-	var inn: Prop = null
+		else: print("   집 앞 길 없음: ", p.kind, " ", p.global_position / 16)
+	check(doors >= 10 and door_ok == doors, "돌집 %d채 (10채 이상), 앞까지 모두 길 있음 (%d/%d)" % [doors, door_ok, doors])
+	# 큰 그림 뒤로 가면 반투명
+	var house: Prop = null
 	for p in z.find_children("*", "Prop", true, false):
-		if p.kind == "bld_inn": inn = p
-	Game.player.global_position = inn.global_position + Vector2(0, -34)
+		if p.kind.begins_with("ruin_house_") and house == null: house = p
+	Game.player.global_position = house.global_position + Vector2(0, -24)
 	for i in 40: await frames(1)
-	var roof_a := 1.0
-	for ps in inn.parts:
-		if ps.get_meta("anim") == "roof": roof_a = ps.modulate.a
-	check(roof_a < 0.7 and inn.sprite.modulate.a > 0.99, "건물 뒤: 지붕만 반투명 (지붕 %.2f, 벽 %.2f)" % [roof_a, inn.sprite.modulate.a])
+	check(house.sprite.modulate.a < 0.7, "돌집 뒤: 반투명 (%.2f)" % house.sprite.modulate.a)
 	Game.player.global_position = plaza
 	# 실제로 걸어가기 (우클릭 이동)
-	for k in ["남쪽 포탈", "서쪽 출구", "북쪽 밭 끝", "동쪽 끝"]:
+	for k in ["남쪽 포탈", "서쪽 출구", "북쪽 끝", "동쪽 끝", "사당(계단 위)"]:
 		Game.player.global_position = plaza
 		await frames(2)
 		Controls.move_to(goals[k] * 16, false)
@@ -390,25 +388,25 @@ func _village_paths() -> void:
 		var sc: GameZone = load("res://scenes/zones/%s.tscn" % zid).instantiate()
 		var bad := []
 		for p in sc.find_children("*", "Prop", true, false):
-			if not p.solid or not RegEx.create_from_string("^(tree|bush_(round_l|hedge)|rock|log)_").search(p.kind): continue
+			if not p.solid or not RegEx.create_from_string("^(tree|bush_(big|thicket)|rock)_").search(p.kind): continue
 			var c := Vector2i((p.position / 16).floor())
 			for dy in range(-1, 2):
 				for dx in range(-1, 2):
 					var code := sc.cell(c + Vector2i(dx, dy))
-					if code == 2 or code == 3: bad.append(p.kind + "@" + str(c))
+					if code == 2 or code == 3 or code == 8: bad.append(p.kind + "@" + str(c))
 		sc.free()
 		check(bad.is_empty(), "%s: 길과 1칸 안에 막는 자연물 없음 %s" % [zid, str(bad.slice(0, 4))])
-	# 좁은 골목 + 모바일 조이스틱: 살짝 비스듬히 밀어도 집 모서리에 걸리지 않고 빠져나간다
+	# 모바일 조이스틱: 살짝 비스듬히 밀어도 계단 가장자리·아치 기둥에 걸리지 않고 빠져나간다
 	var mode0: String = Controls.mode
 	Controls._set_mode("mobile", false)
-	for t in [[Vector2(31.5, 35.5), Vector2(0.25, -1), "y", 28.5], [Vector2(67.5, 35.5), Vector2(-0.25, -1), "y", 28.5],
-			[Vector2(29.5, 42), Vector2(0.25, 1), "y", 49.5], [Vector2(21, 27.6), Vector2(1, 0.2), "x", 30.0]]:
+	for t in [[Vector2(65.5, 21), Vector2(0.25, -1), "y", 14.5], [Vector2(65.5, 21), Vector2(-0.25, -1), "y", 14.5],
+			[Vector2(50.5, 31), Vector2(0.25, -1), "y", 21.0], [Vector2(40, 40), Vector2(-1, 0.2), "x_lt", 22.0]]:
 		Game.player.global_position = t[0] * 16
 		await frames(2)
 		Controls.joystick = t[1].normalized()
 		for i in 200: await get_tree().physics_frame
 		Controls.joystick = Vector2.ZERO
 		var pos: Vector2 = Game.player.global_position / 16
-		var passed: bool = (pos.y < t[3] if t[1].y < 0 else pos.y > t[3]) if t[2] == "y" else pos.x > t[3]
-		check(passed, "모바일 조이스틱: 골목 %s 에서 막힘 없이 통과 (지금 %s)" % [str(t[0]), str(pos.round())])
+		var passed: bool = (pos.y < t[3] if t[1].y < 0 else pos.y > t[3]) if t[2] == "y" else (pos.x < t[3] if t[2] == "x_lt" else pos.x > t[3])
+		check(passed, "모바일 조이스틱: 길 %s 에서 막힘 없이 통과 (지금 %s)" % [str(t[0]), str(pos.round())])
 	Controls._set_mode(mode0, false)

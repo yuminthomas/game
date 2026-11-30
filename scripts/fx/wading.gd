@@ -46,4 +46,4 @@ func _draw() -> void:
 	draw_rect(Rect2(-7, -6, 14, 1), Color(0.6, 0.88, 0.9, 0.55 * a))
 	# 둘레 잔물결
 	var w := 9.0 + sin(_t * 4.0) * 1.0
-	draw_arc(Vector2(0, -2), w, 0, TAU, 20, Color(0.75, 0.95, 1.0, 0.5 * a), 1.0)
+	Ortho.ring(self, Vector2(0, -2), w, Color(0.75, 0.95, 1.0, 0.5 * a), 1.0)

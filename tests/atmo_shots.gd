@@ -45,7 +45,7 @@ func _run() -> void:
 		await frames(30)
 		Game.player.global_position = s[2] * 16
 		var cam: Camera2D = get_viewport().get_camera_2d()
-		if cam: cam.reset_smoothing()
+		if cam and cam.has_method("reset_smoothing_snap"): cam.reset_smoothing_snap()
 		var tag: String = "%s_%d_%d" % [s[0], int(s[2].x), int(s[2].y)]
 		for ph in ["day", "sunset", "night"]:
 			weather("clear")
@@ -75,7 +75,7 @@ func _water() -> void:
 			if found != Vector2.ZERO: break
 		if found != Vector2.ZERO:
 			Game.player.global_position = found
-			get_viewport().get_camera_2d().reset_smoothing()
+			get_viewport().get_camera_2d().reset_smoothing_snap()
 			DayNight.set_phase("day")
 			await frames(40)
 			await shot("awakening_water_day")
