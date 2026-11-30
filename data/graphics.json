@@ -44,7 +44,7 @@
    "lut": true,
    "vignette": true,
    "rim": true,
-   "heat_haze": true,
+   "heat_haze": false,
    "gi": false,
    "weather_fx": 0.8,
    "footsteps": true,
@@ -70,7 +70,7 @@
    "lut": true,
    "vignette": true,
    "rim": true,
-   "heat_haze": true,
+   "heat_haze": false,
    "gi": false,
    "weather_fx": 1.0,
    "footsteps": true,
@@ -536,5 +536,6 @@
  "click_marker": {
   "life": 0.5,
   "_comment": "클릭 표시 지속 시간 (초, 0.4~0.6 지시 안에서 decided)"
- }
+ },
+ "_heat_haze": "6단계: 아지랑이(줄 단위 정수 픽셀 밀림)는 낮 화면에 2px 어두운 가로줄을 만들고 HLD 에도 없는 효과라 모든 품질에서 끔 (설정 fx_heat_haze 로 켤 수 있음)"
 }

@@ -141,6 +141,25 @@ func forest_floor(band := 2) -> void:
 ## 높은 땅: 윗면(rim) + 아래쪽 절벽 옆면(face, face_h 칸). 덩어리 모양은 area 와 같다.
 func plateau(c: Vector2, r: Vector2, face_h := 2) -> void:
 	area("rim", c, r, 2, true)
+	# 아래 가장자리 정리: 열마다 윗면을 '가장 낮은 끝 - (0~2칸, 3~7열 구간마다)' 까지 채운다.
+	# 위가 넓고 아래가 좁은 줄 때문에 옆면이 윗면 한가운데 떠 보이던 문제(6단계 점검 1회차) 수정
+	var yb := -1
+	var x_lo := w
+	var x_hi := -1
+	for px in w + 1:
+		var b := rim_bottom(px)
+		if b >= 0: yb = maxi(yb, b); x_lo = mini(x_lo, px); x_hi = maxi(x_hi, px)
+	var cx := x_lo
+	while cx <= x_hi:
+		var L := rng.randi_range(3, 7)
+		var off := rng.randi_range(0, 2) if (cx > x_lo + 1 and cx + L < x_hi - 1) else 2
+		for xx in range(cx, mini(cx + L, x_hi + 1)):
+			var top := -1
+			for y in h + 1:
+				if get_v("rim", xx, y): top = y; break
+			if top < 0: continue
+			for y in range(top, yb - off + 1): set_v("rim", xx, y); set_v("walk", xx, y)
+		cx += L
 	for x in w + 1:
 		for y in range(h, -1, -1):
 			if get_v("rim", x, y) and not get_v("rim", x, y + 1):

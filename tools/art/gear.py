@@ -37,7 +37,8 @@ def weapon(w):
     hilt = ["E1", "E2", "V0"][rng.integers(0, 3)]
     guard = ["S2", "F1", "E3", "B1"][rng.integers(0, 4)]
     if cls in ("sword", "greatsword", "dagger"):
-        L = {"sword": 26 + rng.integers(0, 5), "greatsword": 32 + rng.integers(0, 4), "dagger": 15 + rng.integers(0, 4)}[cls]
+        # 12~16px 기사에 맞춘 길이 (6단계 점검 1회차: 26px 칼은 창처럼 보였음)
+        L = {"sword": 15 + rng.integers(0, 4), "greatsword": 21 + rng.integers(0, 4), "dagger": 9 + rng.integers(0, 3)}[cls]
         bw = {"sword": 3, "greatsword": 5, "dagger": 3}[cls]
         R(cv, 0, 7, 8, 2, hilt, 1.0); R(cv, 0, 7, 2, 2, guard, 1.0)                  # 손잡이 + 끝
         R(cv, 7, 8 - bw // 2 - 2, 2, bw + 4, guard, 1.2)                             # 가드 (세로)
@@ -48,9 +49,9 @@ def weapon(w):
         if cls == "greatsword": R(cv, 9, y0 + bw // 2, L - 6, 1, "S1" if grade == "common" else light, 1.4)
         if grade == "common" and rng.random() < 0.6: cv.alpha[y0, 9 + int(rng.integers(4, L - 4))] = False   # 이 빠진 날
     elif cls == "spear":
-        R(cv, 0, 7, 30, 2, hilt, 1.0); R(cv, 0, 7, 30, 1, "E2", 1.1)
-        R(cv, 30, 6, 6, 4, dark, 1.5); R(cv, 36, 7, 3, 2, dark, 1.5); R(cv, 30, 6, 7, 1, light, 1.6)
-        R(cv, 28, 5, 2, 6, guard, 1.2)
+        R(cv, 0, 7, 24, 2, hilt, 1.0); R(cv, 0, 7, 24, 1, "E2", 1.1)
+        R(cv, 24, 6, 6, 4, dark, 1.5); R(cv, 30, 7, 3, 2, dark, 1.5); R(cv, 24, 6, 7, 1, light, 1.6)
+        R(cv, 22, 5, 2, 6, guard, 1.2)
     elif cls == "bow":
         # 활대: 세로로 선 계단형 (위·아래 끝이 오른쪽으로 꺾임), 시위는 수직선
         for (x, y, h) in ((6, 6, 4), (5, 3, 3), (4, 1, 2), (5, 10, 3), (6, 13, 2)):
@@ -60,9 +61,9 @@ def weapon(w):
         R(cv, 7, 1, 2, 1, dark, 1.4); R(cv, 7, 14, 2, 1, dark, 1.4)
         R(cv, 2, 7, 4, 2, hilt, 1.2)
     elif cls == "staff":
-        R(cv, 0, 7, 28, 2, hilt, 1.0); R(cv, 0, 7, 28, 1, "E2", 1.1)
-        R(cv, 28, 4, 2, 8, guard, 1.2); R(cv, 30, 5, 5, 6, dark, 1.6); R(cv, 31, 6, 3, 4, light, 1.8)
-        R(cv, 35, 7, 2, 2, dark, 1.6)
+        R(cv, 0, 7, 20, 2, hilt, 1.0); R(cv, 0, 7, 20, 1, "E2", 1.1)
+        R(cv, 20, 4, 2, 8, guard, 1.2); R(cv, 22, 5, 5, 6, dark, 1.6); R(cv, 23, 6, 3, 4, light, 1.8)
+        R(cv, 27, 7, 2, 2, dark, 1.6)
     return cv
 
 
