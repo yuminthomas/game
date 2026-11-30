@@ -6,7 +6,7 @@
 1. `docs/GDD.md` — 기획서 텍스트 사본. 수치가 애매하면 원본 `docs/GDD.pdf` 가 기준이다.
 2. `docs/PROGRESS.md` — 단계별 진행, **기획서에 없어서 정한 값(decided)**, 기획서와 다르게 한 부분, 남은 문제.
 3. `docs/ASSETS.md` — 스프라이트 규격과 교체 규칙.
-4. `docs/ART_STYLE.md` — 아트 스타일 가이드, 공통 팔레트 46색, 도트 규칙. 그래픽은 `tools/art/` 스크립트로 만든다.
+4. `docs/ART_STYLE.md` — 아트 스타일 가이드(Hyper Light Drifter 방향), 푸른빛 팔레트 43색, 도트 규칙. 그래픽은 `tools/art/` 스크립트로 만든다.
 5. `docs/CONTROLS.md` — PC(AOS)·모바일 조작. 입력은 `Controls` 가 이동·조준 방향으로 바꿔 Player 에 준다.
 
 ## 규칙
