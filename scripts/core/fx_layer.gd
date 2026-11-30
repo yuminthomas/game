@@ -1,6 +1,7 @@
 class_name FxLayer
 extends Node2D
 ## 월드 위에 그려지는 가벼운 연출 묶음 (파티클, 궤적, 링, 숫자). 노드를 만들지 않고 배열로 관리해 가볍다.
+## 원칙 0: 원·호·선은 Ortho 의 계단 모양, 파티클은 1~3px 정사각형.
 
 const MAX_PARTICLES := 600
 var particles: Array = []   # [pos, vel, life, max_life, color, size]
@@ -100,28 +101,28 @@ func _draw() -> void:
 	for g in glows:
 		var t: float = g.life / g.max
 		var c: Color = _emit(g.col); c.a *= t * 0.5
-		draw_circle(g.p, g.r, c)
+		Ortho.disc(self, g.p, g.r, c)
 		c.a *= 1.5
-		draw_circle(g.p, g.r * 0.5, c)
+		Ortho.disc(self, g.p, g.r * 0.5, c)
 	for a in arcs:
 		var t: float = a.life / a.max
 		var c: Color = _emit(a.col); c.a *= t
-		draw_arc(a.c, a.r, a.a0, a.a1, 12, c, a.w * (0.5 + t * 0.5))
+		# 각진 베기 궤적: 계단 호 + 끝쪽 밝은 심
+		Ortho.arc(self, a.c, a.r, a.a0, a.a1, c, a.w * (0.5 + t * 0.5))
 		var c2 := Color(1, 1, 1, c.a * 0.8)
-		draw_arc(a.c, a.r, lerp(a.a0, a.a1, 0.5), a.a1, 8, c2, 1.0)
+		Ortho.arc(self, a.c, a.r, lerp(a.a0, a.a1, 0.5), a.a1, c2, 1.0)
 	for r in rings:
 		var t: float = 1.0 - r.life / r.max
 		var c: Color = _emit(r.col); c.a *= 1.0 - t
-		draw_arc(r.c, r.r * (0.4 + 0.6 * t), 0, TAU, 32, c, r.w)
+		Ortho.ring(self, r.c, r.r * (0.4 + 0.6 * t), c, r.w)
 	for l in lines:
 		var t: float = l.life / l.max
 		var c: Color = _emit(l.col); c.a *= t
-		draw_line(l.a, l.b, c, l.w * t + 1)
-		draw_line(l.a, l.b, Color(1, 1, 1, c.a), maxf(1.0, l.w * 0.3 * t))
+		Ortho.line(self, l.a, l.b, c, l.w * t + 1)
+		Ortho.line(self, l.a, l.b, Color(1, 1, 1, c.a), maxf(1.0, l.w * 0.3 * t))
 	for p in particles:
 		var c: Color = _emit(p[4]); c.a *= clampf(p[2] / p[3] * 1.5, 0, 1)
-		var s: float = p[5]
-		draw_rect(Rect2(p[0].round(), Vector2(s, s)), c)
+		Ortho.square(self, p[0], p[5], c)          # 파티클은 1~3px 정사각형
 	for d in debug:
 		_draw_shape(d.shape, d.col)
 	for n in numbers:

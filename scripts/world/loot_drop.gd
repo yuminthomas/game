@@ -106,7 +106,7 @@ func _draw() -> void:
 	var bob := (sin(t * 4.0) * 1.5 if bounces >= 3 else 0.0) - z
 	# 바닥 그림자 (뜰수록 작아짐)
 	draw_set_transform(Vector2(0, -1), 0, Vector2(1, 0.4))
-	draw_circle(Vector2.ZERO, maxf(2.0, 6.0 - z * 0.12), Color(0.05, 0.03, 0.12, 0.35))
+	Ortho.disc(self, Vector2.ZERO, maxf(2.0, 6.0 - z * 0.12), Color(0.05, 0.03, 0.12, 0.35))
 	draw_set_transform(Vector2.ZERO)
 	var hdr := 1.5 if Gfx.on("glow") else 1.0
 	var c_hi := Color(c.r * hdr, c.g * hdr, c.b * hdr, 1.0)
@@ -117,17 +117,17 @@ func _draw() -> void:
 			for i in 6:
 				var a := 0.18 * (1.0 - i / 6.0)
 				draw_rect(Rect2(-3 + i * 0.5, -h, 6 - i, h), Color(c.r, c.g, c.b, a))
-		draw_circle(Vector2(0, -2 + bob * 0.3), 9, Color(c.r, c.g, c.b, 0.18 + 0.08 * sin(t * 5)))
+		Ortho.disc(self, Vector2(0, -2 + bob * 0.3), 9, Color(c.r, c.g, c.b, 0.18 + 0.08 * sin(t * 5)))
 		# 반짝임: 이따금 1.0 넘는 별빛이 아이콘 위를 스친다
 		var sp := fmod(t * 0.7, 2.0)
 		if sp < 0.25: draw_rect(Rect2(Vector2(-8 + sp * 64, -14 + bob), Vector2(1, 1)), c_hi)
 		var tex := SpriteFactory.item_icon(item.id)
 		draw_texture(tex, Vector2(-8, -14 + bob))
 	elif book_key != "":
-		draw_circle(Vector2(0, -2), 7, Color(c.r, c.g, c.b, 0.2))
+		Ortho.disc(self, Vector2(0, -2), 7, Color(c.r, c.g, c.b, 0.2))
 		draw_texture(SpriteFactory.book_icon(book_key), Vector2(-8, -14 + bob))
 	else:
-		draw_circle(Vector2(0, -3 + bob), 2.5, c)
-		draw_circle(Vector2(0, -3 + bob), 1.2, Color(hdr, hdr, hdr))
+		Ortho.disc(self, Vector2(0, -3 + bob), 2.5, c)
+		Ortho.disc(self, Vector2(0, -3 + bob), 1.2, Color(hdr, hdr, hdr))
 	if needs_interact() and Game.player and Game.player.global_position.distance_to(global_position) < 22:
 		draw_string(load("res://assets/fonts/Galmuri9.ttf"), Vector2(-14, -22), "[%s]" % InputManager.key_label(InputManager.key_for("interact")), HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(1, 1, 1, 0.9))

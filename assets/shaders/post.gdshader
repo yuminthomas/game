@@ -77,8 +77,9 @@ void fragment() {
 	vec2 w = cam_origin + uv * view_size;
 	float aspect = view_size.x / view_size.y;
 	if (haze > 0.0) {
-		float n = noise(vec2(w.x * 0.08, w.y * 0.2 - TIME * 2.2));
-		uv.x += (n - 0.5) * haze / view_size.x;
+		// 줄(게임 픽셀 2줄)마다 통째로 정수 픽셀만큼 좌우로 밀린다 (원칙 0)
+		float n = noise(vec2(floor(w.y / 2.0) * 0.4, TIME * 2.2));
+		uv.x += round((n - 0.5) * haze * 2.0) / view_size.x;
 	}
 	vec3 c;
 	if (chroma > 0.001 || radial > 0.001) {
@@ -108,23 +109,22 @@ void fragment() {
 	c = to_s(c);
 	float m = 0.0;
 	if (has_mask > 0.5) m = texture(forest_mask, (w - mask_origin) / mask_size).r;
-	// 나뭇잎 그림자 얼룩: 숲 가장자리·숲 속 바닥에 흔들리는 빛 얼룩
+	// 나뭇잎 그림자 얼룩 (원칙 0: 직사각형): 6×4px 블록마다 켜지고 꺼지는 빛 조각, 바람에 정수 픽셀씩 밀림
 	if (dapple > 0.001 && m > 0.05) {
-		vec2 q = w * 0.045 + vec2(sin(TIME * 0.6) * 0.4, cos(TIME * 0.45) * 0.3) * wind;
-		float n = noise(q) * 0.6 + noise(q * 2.3 + vec2(TIME * 0.15 * wind, 0.0)) * 0.4;
-		float spot = smoothstep(0.62, 0.78, n);
+		vec2 shift = floor(vec2(sin(TIME * 0.6), cos(TIME * 0.45)) * 3.0 * wind);
+		vec2 blk = floor((floor(w) + shift) / vec2(6.0, 4.0));
+		float n = noise(blk * 0.28) * 0.6 + hash(blk + floor(TIME * 0.5 * wind)) * 0.4;
+		float spot = step(0.66, n);
 		float k = smoothstep(0.05, 0.6, m) * dapple;
 		c *= 1.0 - k * 0.22;
 		c += ray_color * spot * k * 0.32;
 	}
-	// 빛줄기: 숲 가장자리에서 비스듬히 내려오는 띠, 바람에 살짝 흔들림
+	// 빛줄기 (원칙 0: 수직 띠): 숲 가장자리에서 곧게 내려오는 4px 폭 기둥, 아래로 갈수록 계단처럼 옅어짐
 	if (rays > 0.001 && m > 0.03) {
-		vec2 dir = normalize(ray_dir);
-		vec2 perp = vec2(dir.y, -dir.x);
-		float s = dot(w, perp) * 0.035 + sin(TIME * 0.4 + dot(w, dir) * 0.004) * 0.25 * wind;
-		float band = noise(vec2(s, TIME * 0.05)) * 0.7 + noise(vec2(s * 2.7, 3.0 + TIME * 0.08)) * 0.3;
-		band = smoothstep(0.55, 0.85, band);
-		float fade = noise(vec2(dot(w, dir) * 0.01, s * 0.2));
+		float col = floor(w.x / 4.0);
+		float band = noise(vec2(col * 0.21, TIME * 0.05)) * 0.7 + noise(vec2(col * 0.57, 3.0 + TIME * 0.08)) * 0.3;
+		band = step(0.62, band) * (0.6 + 0.4 * step(0.75, band));
+		float fade = floor(noise(vec2(col * 0.13, floor(w.y / 8.0) * 0.12)) * 4.0) / 4.0;
 		float k = smoothstep(0.03, 0.35, m) * (1.0 - smoothstep(0.75, 1.0, m) * 0.6);
 		c += ray_color * band * fade * k * rays * 0.35;
 	}
@@ -143,7 +143,8 @@ void fragment() {
 		c += glow * (0.3 + d) * fog_light;
 	}
 	if (wet > 0.001) {
-		float pd = smoothstep(0.58, 0.72, noise(w * 0.025) * 0.7 + noise(w * 0.07) * 0.3);
+		vec2 pb = floor(w / vec2(8.0, 4.0));                    // 웅덩이도 직사각형 블록
+		float pd = step(0.64, noise(pb * 0.2) * 0.7 + noise(pb * 0.55) * 0.3);
 		c *= 1.0 - 0.12 * wet;
 		c = mix(c, c * 1.12 + fog_color * 0.06, pd * wet * 0.6);
 		vec3 refl = vec3(0.0);

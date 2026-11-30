@@ -95,30 +95,30 @@ func _draw() -> void:
 		"meteor", "star":
 			if t < delay:
 				var k := t / maxf(delay, 0.01)
-				draw_arc(Vector2.ZERO, radius, 0, TAU, 32, Color(1, 0.3, 0.2, 0.8), 1.5)
-				draw_circle(Vector2.ZERO, radius * k, Color(1, 0.3, 0.2, 0.2))
+				Ortho.ring(self, Vector2.ZERO, radius, Color(1, 0.3, 0.2, 0.8), 1.5)
+				Ortho.disc(self, Vector2.ZERO, radius * k, Color(1, 0.3, 0.2, 0.2))
 				var fall := Vector2(-30, -120) * (1.0 - k)
-				draw_circle(fall, 5 if visual == "meteor" else 3, c)
+				Ortho.disc(self, fall, 5 if visual == "meteor" else 3, c)
 		"blackhole":
-			draw_circle(Vector2.ZERO, radius, Color(0.2, 0.05, 0.3, 0.35 * a))
-			draw_circle(Vector2.ZERO, 6, Color(0, 0, 0, a))
-			draw_arc(Vector2.ZERO, 8, _spin, _spin + 4, 12, Color(0.7, 0.4, 1, a), 2)
+			Ortho.disc(self, Vector2.ZERO, radius, Color(0.2, 0.05, 0.3, 0.35 * a))
+			Ortho.disc(self, Vector2.ZERO, 6, Color(0, 0, 0, a))
+			Ortho.arc(self, Vector2.ZERO, 8, _spin, _spin + 4, Color(0.7, 0.4, 1, a), 2)
 		"blades", "spears":
 			for i in count:
 				var ang := _spin + TAU * i / maxf(count, 1)
 				var p := Vector2.from_angle(ang) * radius * 0.8 + Vector2(0, -6)
-				draw_line(p, p + Vector2.from_angle(ang + PI / 2) * 8, Color(0.85, 0.95, 1, 0.8 * a), 2)
+				Ortho.line(self, p, p + Vector2.from_angle(ang + PI / 2) * 8, Color(0.85, 0.95, 1, 0.8 * a), 2)
 		"sun":
-			draw_circle(Vector2(0, -20), 7, Color(1, 0.7, 0.2, a)); draw_circle(Vector2(0, -20), 4, Color(1, 1, 0.8, a))
-			draw_arc(Vector2.ZERO, radius, 0, TAU, 32, Color(1, 0.6, 0.2, 0.4 * a), 1)
+			Ortho.disc(self, Vector2(0, -20), 7, Color(1, 0.7, 0.2, a)); Ortho.disc(self, Vector2(0, -20), 4, Color(1, 1, 0.8, a))
+			Ortho.ring(self, Vector2.ZERO, radius, Color(1, 0.6, 0.2, 0.4 * a), 1)
 		"trap":
-			draw_arc(Vector2.ZERO, radius, 0, TAU, 16, Color(0.9, 0.8, 0.4, 0.8), 1)
-			draw_line(Vector2(-3, -3), Vector2(3, 3), Color(0.9, 0.8, 0.4)); draw_line(Vector2(3, -3), Vector2(-3, 3), Color(0.9, 0.8, 0.4))
+			Ortho.ring(self, Vector2.ZERO, radius, Color(0.9, 0.8, 0.4, 0.8), 1)
+			Ortho.line(self, Vector2(-3, -3), Vector2(3, 3), Color(0.9, 0.8, 0.4), 1.0); Ortho.line(self, Vector2(3, -3), Vector2(-3, 3), Color(0.9, 0.8, 0.4), 1.0)
 		"slow":
-			draw_circle(Vector2.ZERO, radius, Color(0.6, 0.85, 1, 0.12 * a))
-			draw_arc(Vector2.ZERO, radius, _spin * 0.2, _spin * 0.2 + TAU, 48, Color(0.75, 0.95, 1, 0.5 * a), 1)
+			Ortho.disc(self, Vector2.ZERO, radius, Color(0.6, 0.85, 1, 0.12 * a))
+			Ortho.arc(self, Vector2.ZERO, radius, _spin * 0.2, _spin * 0.2 + TAU, Color(0.75, 0.95, 1, 0.5 * a), 1)
 		"crack":
-			draw_circle(Vector2.ZERO, radius, Color(1, 0.4, 0.1, 0.25 * a))
+			Ortho.disc(self, Vector2.ZERO, radius, Color(1, 0.4, 0.1, 0.25 * a))
 		_:
-			draw_circle(Vector2.ZERO, radius, Color(c.r, c.g, c.b, 0.18 * c.a))
-			draw_arc(Vector2.ZERO, radius, 0, TAU, 32, c, 1)
+			Ortho.disc(self, Vector2.ZERO, radius, Color(c.r, c.g, c.b, 0.18 * c.a))
+			Ortho.ring(self, Vector2.ZERO, radius, c, 1)

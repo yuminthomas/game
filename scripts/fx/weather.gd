@@ -113,5 +113,5 @@ func _draw() -> void:
 		var rad := 1.0 + k * 5.0
 		var col := Color(0.8, 0.9, 1.0, 0.55 * (1.0 - k))
 		draw_set_transform(r[0], 0, Vector2(1, 0.45))
-		draw_arc(Vector2.ZERO, rad, 0, TAU, 12, col, 1.0)
+		Ortho.ring(self, Vector2.ZERO, rad, col, 1.0)
 	draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)

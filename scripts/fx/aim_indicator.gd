@@ -32,14 +32,14 @@ func _draw() -> void:
 	var fill := Color(col.r, col.g, col.b, 0.22)
 	var o := origin + Vector2(0, -6)
 	if point != null:
-		draw_line(o, point, Color(col.r, col.g, col.b, 0.35), 1)
-		draw_circle(point, radius, fill)
-		draw_arc(point, radius, 0, TAU, 32, col, 1)
-		draw_circle(point, 1.5, col)
+		Ortho.line(self, o, point, Color(col.r, col.g, col.b, 0.35), 1)
+		Ortho.disc(self, point, radius, fill)
+		Ortho.ring(self, point, radius, col, 1)
+		Ortho.disc(self, point, 1.5, col)
 	else:
 		var end := o + dir * length
 		var side := dir.orthogonal() * 7
-		draw_colored_polygon(PackedVector2Array([o + side * 0.5, end + side * 0.5, end - side * 0.5, o - side * 0.5]), fill)
-		draw_line(o, end, col, 2)
-		draw_line(end, end - dir * 8 + side, col, 2)
-		draw_line(end, end - dir * 8 - side, col, 2)
+		Ortho.line(self, o, end, fill, 7)
+		Ortho.line(self, o, end, col, 2)
+		Ortho.line(self, end, end - dir * 8 + side, col, 2)
+		Ortho.line(self, end, end - dir * 8 - side, col, 2)
