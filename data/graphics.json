@@ -533,5 +533,7 @@
   "return": 0.6,
   "_comment": "반딧불: 플레이어가 반지름 안에 오면 속도로 흩어지고, return 초당 비율로 진정 (decided)"
  },
- "_heat_haze": "6단계: 아지랑이(줄 단위 정수 픽셀 밀림)는 낮 화면에 2px 어두운 가로줄을 만들고 HLD 에도 없는 효과라 모든 품질에서 끔 (설정 fx_heat_haze 로 켤 수 있음)"
+ "_heat_haze": "6단계: 아지랑이(줄 단위 정수 픽셀 밀림)는 낮 화면에 2px 어두운 가로줄을 만들고 HLD 에도 없는 효과라 모든 품질에서 끔 (설정 fx_heat_haze 로 켤 수 있음)",
+ "knight_eye_glow": 1.8,
+ "_knight_eye_glow": "(decided) 7단계 기사 눈 틈 발광 배율 (HDR 글로우 켜짐일 때)"
 }

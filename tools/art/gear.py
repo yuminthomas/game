@@ -46,8 +46,6 @@ def weapon(w):
         R(cv, 9, y0, L, bw, dark, 1.5)                                                # 날
         R(cv, 9, y0, L, 1, light, 1.6)                                                # 날 윗면 밝게
         R(cv, 9 + L, y0 + 1, 2, max(1, bw - 2), dark, 1.5)                            # 계단형 끝
-        if cls == "greatsword": R(cv, 9, y0 + bw // 2, L - 6, 1, "S1" if grade == "common" else light, 1.4)
-        if grade == "common" and rng.random() < 0.6: cv.alpha[y0, 9 + int(rng.integers(4, L - 4))] = False   # 이 빠진 날
     elif cls == "spear":
         R(cv, 0, 7, 24, 2, hilt, 1.0); R(cv, 0, 7, 24, 1, "E2", 1.1)
         R(cv, 24, 6, 6, 4, dark, 1.5); R(cv, 30, 7, 3, 2, dark, 1.5); R(cv, 24, 6, 7, 1, light, 1.6)
@@ -182,50 +180,50 @@ def icon_skill(s, i):
 
 # ---------------------------------------------------------------- 몬스터
 def monster_frame(kind, row, f):
+    """7단계 상자 세계: 몬스터도 상자(밝은 윗면 + 어두운 앞면), 평평한 면, 빛나는 눈·결정만 작은 디테일.
+    줄: 0 대기4 / 1 이동4 / 2 예고2 / 3 공격3 / 4 피격1. 오른쪽을 봄, 발밑 (16, 30)."""
+    from lib import box as B, face, N_FRONT
     cv = Canvas(32, 32)
     feet = 30
+    hit = row == 4
     if kind == "dew_slime":
-        sq = [[0, 1, 0, 1], [0, 2, 0, 1], [2, 3], [3, 0, 1], [1]][row][f]     # 납작해지는 정도
-        w, h = 16 + sq * 2, 11 - sq
+        sq = [[0, 1, 0, 1], [0, 2, 0, 1], [2, 3], [3, 0, 1], [1]][row][f]
+        w, h = 14 + sq * 2, 11 - sq
         x = 16 - w // 2 + ([0, 1, 2, 1][f] if row == 1 else 0) + (3 if row == 3 and f == 1 else 0)
-        y = feet - h
-        R(cv, x + 2, y, w - 4, 2, "T4", 1.5); R(cv, x, y + 2, w, h - 2, "T3", 1.2)          # 계단형 지붕
-        R(cv, x, y + 2, w, 1, "T5", 1.4); R(cv, x + 3, y + 1, 3, 1, "T6", 1.6)
-        R(cv, x, feet - 2, w, 2, "T1", 0.8); R(cv, x + w - 2, y + 2, 2, h - 4, "T2", 1.1)
-        ex = x + w // 2 + 1
+        top_c, front_c = ("S6", "S4") if hit else ("T5", "T3")
+        B(cv, x, feet - h, w, max(3, h * 2 // 5), h - max(3, h * 2 // 5), top_c, front_c, "T1", 1)
         eye = "P3" if row == 2 else "B5"
-        R(cv, ex, y + 4, 2, 2, eye, 1.6); R(cv, ex + 4, y + 4, 2, 2, eye, 1.6)
-        if row == 4: R(cv, x, y + 2, w, h - 2, "S5", 1.2)
+        ey = feet - h + max(3, h * 2 // 5) + 1
+        face(cv, x + w - 7, ey, 2, 2, eye, N_FRONT, 1.6); face(cv, x + w - 3, ey, 2, 2, eye, N_FRONT, 1.6)
     elif kind == "thorn_rabbit":
         hop = [[0, 0, 1, 0], [0, 2, 3, 1], [0, 1], [0, 2, 1], [0]][row][f]
+        x = 7 + (4 if row == 3 and f == 1 else 0)
         y = feet - 10 - hop
-        x = 8 + (4 if row == 3 and f == 1 else 0)
-        body = "S4" if row == 4 else "E3"
-        R(cv, x, y + 3, 12, 7, body, 1.2); R(cv, x, y + 3, 12, 1, "E4", 1.3)
-        R(cv, x + 9, y, 6, 6, body, 1.4); R(cv, x + 9, y, 6, 1, "E4", 1.5)                 # 머리
-        R(cv, x + 10, y - 6, 2, 6, body, 1.5); R(cv, x + 13, y - 7, 2, 7, "E2", 1.4)       # 긴 귀
-        R(cv, x + 13, y + 2, 1, 1, "P3", 1.6)                                               # 빛나는 눈
-        for k in range(3):                                                                  # 등의 가시 (직사각형)
-            R(cv, x + 2 + k * 3, y + 1, 1, 2, "P2", 1.6)
-        R(cv, x, feet - 2 - hop if row != 3 else feet - 2, 3, 2, "E1", 0.9); R(cv, x + 9, feet - 2 - hop, 3, 2, "E1", 0.9)
-        if row == 2: R(cv, x + 2, y + 1, 9, 1, "P3", 1.7)
+        top_c, front_c = ("S6", "S4") if hit else ("E4", "E2")
+        B(cv, x, y + 3, 12, 3, 5, top_c, front_c, "E1", 1)                 # 몸 상자
+        B(cv, x + 10, y, 6, 2, 4, top_c, front_c, "E1", 1)                 # 머리 상자
+        face(cv, x + 11, y - 6, 2, 6, front_c, N_FRONT, 1.5); face(cv, x + 14, y - 7, 2, 7, "E1", N_FRONT, 1.4)   # 귀 막대
+        face(cv, x + 14, y + 3, 1, 1, "P3", N_FRONT, 1.6)                  # 빛나는 눈
+        for k in range(2): face(cv, x + 2 + k * 4, y + 1, 2, 2, "P2", N_FRONT, 1.6)      # 등의 가시 (상자)
+        if row == 2: face(cv, x + 1, y + 2, 10, 1, "P3", N_FRONT, 1.7)
+        face(cv, x + 1, feet - 2 - (0 if row == 3 else hop), 3, 2, "E1", N_FRONT, 0.9); face(cv, x + 9, feet - 2 - hop, 3, 2, "E1", N_FRONT, 0.9)
     elif kind == "dummy":
         sh = [[0, 0, 0, 0], [0, 0, 0, 0], [0, 1], [0, 1, 0], [1]][row][f]
-        R(cv, 15, 8, 3, 22, "E2", 1.0); R(cv, 15, 8, 1, 22, "E3", 1.1)
-        R(cv, 7 + sh, 13, 18, 3, "E2", 1.1); R(cv, 7 + sh, 13, 18, 1, "E3", 1.2)
-        R(cv, 12 + sh, 3, 9, 8, "E4" if row != 4 else "S5", 1.3); R(cv, 12 + sh, 3, 9, 1, "S5", 1.4)
-        R(cv, 14 + sh, 6, 2, 1, "D1", 1.3); R(cv, 18 + sh, 6, 2, 1, "D1", 1.3)
-        R(cv, 11, 28, 11, 2, "S1", 0.8)
+        face(cv, 15, 10, 3, 20, "E2", N_FRONT, 1.0)                        # 기둥
+        B(cv, 7 + sh, 12, 18, 1, 2, "E3", "E2", hgt=1.1)                   # 가로대
+        B(cv, 11 + sh, 2, 10, 3, 6, "S6" if hit else "E4", "S4" if hit else "E3", "E2", 1, 1.3)   # 머리 상자
+        face(cv, 13 + sh, 7, 2, 1, "D1", N_FRONT, 1.3); face(cv, 17 + sh, 7, 2, 1, "D1", N_FRONT, 1.3)
+        face(cv, 11, 28, 11, 2, "S1", N_FRONT, 0.8)
     elif kind == "test_brute":
         lean = [[0, 0, 0, 0], [0, 1, 0, 1], [-1, -2], [-2, 2, 1], [-1]][row][f]
         x = 9 + lean
-        R(cv, x, 10, 14, 18, "V1", 1.2); R(cv, x, 10, 14, 1, "V2", 1.3); R(cv, x + 12, 11, 2, 17, "V0", 1.1)
-        R(cv, x + 3, 3, 9, 8, "V2", 1.4); R(cv, x + 3, 3, 9, 1, "S4", 1.5)
-        R(cv, x + 6, 6, 5, 1, "B5" if row != 2 else "P3", 1.6)                             # 빛나는 눈 틈
-        R(cv, x + 1, 27, 4, 3, "V0", 0.9); R(cv, x + 9, 27, 4, 3, "V0", 0.9)
+        top_c, front_c = ("S6", "S4") if hit else ("V2", "V1")
+        B(cv, x, 10, 14, 4, 14, top_c, front_c, "V0", 1)                   # 몸 상자
+        B(cv, x + 3, 2, 9, 3, 5, top_c, front_c, "V0", 1, 1.4)             # 머리 상자
+        face(cv, x + 6, 6, 5, 1, "B5" if row != 2 else "P3", N_FRONT, 1.6) # 빛나는 눈 틈
+        face(cv, x + 1, 27, 4, 3, "V0", N_FRONT, 0.9); face(cv, x + 9, 27, 4, 3, "V0", N_FRONT, 0.9)
         arm = [(14, 14), (14, 14), (12, 6), (17, 15), (13, 12)][row]
-        R(cv, x + arm[0], arm[1], 7 if row == 3 and f == 1 else 4, 3, "S3", 1.5)
-        if row == 4: R(cv, x, 10, 14, 18, "S5", 1.2)
+        face(cv, x + arm[0], arm[1], 7 if row == 3 and f == 1 else 4, 3, "S3", N_FRONT, 1.5)
     return cv
 
 
