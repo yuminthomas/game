@@ -269,7 +269,8 @@ func build_tiles(tileset: TileSet) -> void:
 	for y in h:
 		for x in w:
 			var hv := absi(hash(Vector2i(x, y) * seed)) % 10
-			layers.Ground.set_cell(Vector2i(x, y), SRC.grass, Vector2i([0, 0, 0, 0, 0, 0, 1, 2, 3, 0][hv], 0))
+			if cell_code(x, y) != 7:          # 낭떠러지 칸은 바닥을 비워 원경 층이 보이게
+				layers.Ground.set_cell(Vector2i(x, y), SRC.grass, Vector2i([0, 0, 0, 0, 0, 0, 1, 2, 3, 0][hv], 0))
 			var row := absi(hash(Vector2i(x * 3 + 1, y * 5 + 2) + Vector2i(seed, seed))) % 4
 			for k in LAYERS:
 				var m := corners(k, x, y)

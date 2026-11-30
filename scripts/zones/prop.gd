@@ -166,6 +166,19 @@ func _build() -> void:
 		var au := ChronolithAura.new()
 		au.set_meta("prop_part", true)
 		add_child(au)
+	# 충돌 (여러 개: 문 기둥처럼 가운데를 비우는 거대 구조물)
+	if rule.has("colliders") and solid:
+		var mb := StaticBody2D.new()
+		mb.set_meta("prop_part", true)
+		mb.collision_layer = 4
+		mb.collision_mask = 0
+		for cr in rule.colliders:
+			var mcs := CollisionShape2D.new()
+			var rr := RectangleShape2D.new(); rr.size = Vector2(cr[2], cr[3])
+			mcs.shape = rr
+			mcs.position = Vector2(-cr[0] if flip else cr[0], cr[1])
+			mb.add_child(mcs)
+		add_child(mb)
 	# 충돌
 	if rule.has("collider") and solid:
 		var body := StaticBody2D.new()

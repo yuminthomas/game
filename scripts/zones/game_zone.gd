@@ -24,6 +24,13 @@ func _ready() -> void:
 		var fx := FxLayer.new()
 		fx.name = "FxLayer"
 		add_child(fx)
+	# 원경 층: 낭떠러지 칸이 있으면 그 너머로 먼 유적 실루엣 (7단계 [8])
+	if not terrain.is_empty() and terrain.has(7) and find_children("*", "FarLayer", false, false).is_empty():
+		var far := FarLayer.new()
+		far.name = "FarLayer"
+		far.setup(bounds(), zone_id)
+		add_child(far)
+		move_child(far, 0)
 	zone_name = Data.raw.get("zones", {}).get("zones", {}).get(zone_id, {}).get("name", zone_id) if Data.raw.has("zones") else zone_id
 	var water := get_node_or_null("Water")
 	if water:

@@ -67,6 +67,19 @@ func structure(b: ZoneBuilder, kind: String, cell: Vector2, front_clear := true)
 func scatter_ruins(b: ZoneBuilder, n: int, avoid: Array, kinds := ["pillar_0", "pillar_1", "pillar_2", "pillar_3", "pillar_fallen_0", "pillar_fallen_1", "rubble_0", "rubble_1", "rubble_2", "ruin_wall_0", "ruin_wall_1", "fence_broken_0", "fence_broken_1", "fence_broken_2"]) -> void:
 	b.scatter_small(kinds, n, 30, ZoneBuilder.GROUND, null, true, avoid, 3)
 
+## 거대 유적 + 바로 옆 작은 잔해 (크기 대비가 드러나게). 아랫부분만 충돌, 둘레는 예약해 나무가 덮지 않게
+func giant(b: ZoneBuilder, kind: String, cell: Vector2, debris: Array = []) -> void:
+	var tex: Texture2D = load("res://assets/sprites/props/%s.png" % kind)
+	var tw := tex.get_width()
+	var th := tex.get_height()
+	var px := cell * 16
+	for k in 7:
+		b.reserve(px + Vector2(lerpf(-tw * 0.5, tw * 0.5, k / 6.0), -minf(th, 96) * 0.3), maxf(30.0, minf(tw, th) * 0.45))
+	b.prop(kind, px, true, null, 0.0, true)
+	for dd in debris:
+		var q: Vector2 = (cell + dd[1]) * 16
+		if b.free_at(q, 12) and b.prop(dd[0], q, true, null, 0.02) != null: b.reserve(q, 12)
+
 func light_set(b: ZoneBuilder, items: Array) -> void:
 	for it in items:
 		var pp: Vector2 = it[1] * 16
@@ -81,7 +94,8 @@ func awakening(ts: TileSet) -> void:
 	b.leaf_pref = ["green", "teal"]
 	b.begin("awakening")
 	b.area("walk", Vector2(30, 26), Vector2(24, 15), 2)
-	b.area("walk", Vector2(30, 9), Vector2(6, 5), 1)
+	b.area("walk", Vector2(30, 10), Vector2(10, 7), 2)          # 7단계: 크로놀리스(300px) 둘레를 넓게
+	b.area("stone", Vector2(30, 12), Vector2(5, 2), 1)          # 결정화된 바닥
 	b.rect("walk", 54, 20, 60, 27)
 	b.plateau(Vector2(46, 13), Vector2(8, 4))
 	var sx := 44
@@ -99,10 +113,8 @@ func awakening(ts: TileSet) -> void:
 	b.make_containers()
 	b.root.butterflies = 3
 	var keep := [Rect2(14, 22, 10, 9), Rect2(25, 3, 11, 10), Rect2(54, 19, 7, 9)]
-	b.reserve(Vector2(30, 7) * 16, 64)
-	structure(b, "chronolith_broken", Vector2(30.5, 8), false)
-	for it in [["pillar_fallen_0", Vector2(25.5, 10)], ["rubble_1", Vector2(34.5, 9.5)], ["pillar_2", Vector2(26, 6.5)], ["crystal_0", Vector2(35, 7)]]:
-		b.reserve(it[1] * 16, 16); b.prop(it[0], it[1] * 16, true, null, 0.02, true)
+	giant(b, "chronolith_broken", Vector2(30.5, 12.5), [["chrono_shard_0", Vector2(-4.5, 0.6)], ["chrono_shard_2", Vector2(4, 1.2)], ["chrono_shard_1", Vector2(-6.5, -2)],
+		["chrono_shard_3", Vector2(6.5, -1.5)], ["block_1", Vector2(-8, 1)], ["rubble_1", Vector2(8.5, 1.5)], ["pillar_2", Vector2(-9, -3.5)]])
 	# 높은 땅 위: 오래된 장치와 기둥
 	structure(b, "relic_0", Vector2(47, 11.5), false)
 	light_set(b, [["device_0", Vector2(51, 12)], ["pillar_1", Vector2(41.5, 11)], ["crystal_1", Vector2(52.5, 14.5)]])
@@ -167,11 +179,13 @@ func wind_meadow(ts: TileSet) -> void:
 	b.build_blockers()
 	b.make_containers()
 	b.root.butterflies = 7
-	var keep := [Rect2(0, 40, 8, 8), Rect2(36, 0, 9, 8), Rect2(68, 26, 8, 8), Rect2(97, 9, 15, 13)]
+	var keep := [Rect2(0, 40, 8, 8), Rect2(36, 0, 9, 8), Rect2(68, 26, 8, 8), Rect2(97, 9, 15, 13), Rect2(57, 15, 19, 9), Rect2(34, 2, 13, 12)]
 	b.reserve(Vector2(104, 14) * 16, 80)
 	structure(b, "windmill_ruin", Vector2(104, 15), false)
 	light_set(b, [["brazier", Vector2(101, 18.5)], ["brazier", Vector2(107.5, 18.5)], ["crystal_2", Vector2(112, 13)]])
 	structure(b, "statue_head_0", Vector2(21, 21), false)
+	giant(b, "giant_statue_fallen", Vector2(66, 22.5), [["block_0", Vector2(-9.5, 0.6)], ["rubble_2", Vector2(9.8, 0.4)], ["block_2", Vector2(-7, 1.6)]])
+	giant(b, "giant_gate", Vector2(40.5, 13), [["block_1", Vector2(-7.5, 0.8)], ["rubble_0", Vector2(7.5, 1.0)]])
 	light_set(b, [["crystal_3", Vector2(17, 22)], ["pillar_0", Vector2(27, 20.5)]])
 	# 낭떠러지 둘레 부서진 울타리
 	for it in [["fence_broken_0", Vector2(10, 58)], ["fence_broken_2", Vector2(18, 58.5)], ["fence_broken_1", Vector2(21.5, 63)]]:
@@ -298,6 +312,9 @@ func laila(ts: TileSet) -> void:
 	light_set(b, [["device_1", Vector2(63, 10)], ["crystal_2", Vector2(75, 9)], ["pillar_2", Vector2(60.5, 12.5)], ["pillar_0", Vector2(75.5, 13.5)], ["torch_wall_0", Vector2(65.5, 8)], ["torch_wall_1", Vector2(70.5, 8)]])
 	# 풍차 폐허 (동쪽 밭 옆), 남쪽 포탈 둘레 횃불
 	structure(b, "windmill_ruin", Vector2(90, 44), false)
+	# 7단계 [8] 거대 유적: 북서 탑의 밑동, 남서 반쯤 묻힌 구조물 (+ 옆에 작은 잔해)
+	giant(b, "giant_tower", Vector2(12, 22), [["block_0", Vector2(7.5, 0.5)], ["rubble_1", Vector2(-6.5, 1)], ["pillar_fallen_1", Vector2(8, 3)]])
+	giant(b, "giant_buried", Vector2(30, 75), [["block_2", Vector2(-8.5, -0.2)], ["rubble_0", Vector2(8.8, 0.4)]])
 	light_set(b, [["torch_wall_0", Vector2(46.5, 79)], ["torch_wall_1", Vector2(53.5, 79)], ["crystal_3", Vector2(83, 70)]])
 	# 버려진 밭: 부서진 울타리를 군데군데 (입구 쪽은 비움), 밭 안은 풀
 	for f in fields:

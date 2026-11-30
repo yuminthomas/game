@@ -119,7 +119,8 @@ def p_rim(cv, ox, oy, inside, d, rng, row, mb):
 
 
 def p_void(cv, ox, oy, inside, d, rng, row, mb):
-    put(cv, ox, oy, inside, "D0", -1.0)
+    """낭떠러지: 가장자리 2px 만 남색 턱, 안쪽은 비워 둔다 → 아래의 원경 층(먼 유적 실루엣·안개)이 보인다 (7단계 [8])."""
+    put(cv, ox, oy, inside & (d <= 2), "D0", -1.0)
 
 
 PAINTERS = {"meadow": (p_meadow, 3), "dirt": (p_dirt, 3), "stone": (p_stone, 2), "water": (p_water, 3),

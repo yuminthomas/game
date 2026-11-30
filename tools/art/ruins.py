@@ -471,15 +471,10 @@ def windmill_ruin():
 
 
 def build():
+    """7단계: 기둥·벽·아치·동상·석상 머리·돌무더기·크로놀리스는 giants.py 가 웅장한 크기로 만든다."""
     out = {}
-    for v in range(4): out[f"props/ruin_wall_{v}"] = ruin_wall(v)
     for v in range(4): out[f"props/ruin_house_{v}"] = ruin_house(v)
-    for v in range(2): out[f"props/arch_{v}"] = arch(v)
-    for v in range(4): out[f"props/pillar_{v}"] = pillar(v)
     for v in range(2): out[f"props/pillar_fallen_{v}"] = pillar_fallen(v)
-    for v in range(3): out[f"props/rubble_{v}"] = rubble(v)
-    out["props/statue_aurelian"] = statue_aurelian()
-    for v in range(2): out[f"props/statue_head_{v}"] = statue_head(v)
     for v in range(2): out[f"props/relic_{v}"] = relic_block(v)
     out["props/fountain_dry"] = fountain_dry()
     out["props/well"] = well()
@@ -501,7 +496,6 @@ def build():
     out["props/chest_closed"] = chest(False)
     out["props/chest_open"] = chest(True)
     out["props/sword_in_ground"] = sword_in_ground()
-    out["props/chronolith_broken"] = chronolith_broken()
     out["props/windmill_ruin"] = windmill_ruin()
     for k, cv in out.items():
         save(cv, k)
