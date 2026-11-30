@@ -117,13 +117,11 @@ func _make_shade() -> void:
 func apply_quality() -> void:
 	quality = Gfx.quality
 	if (shade != null and is_instance_valid(shade)) != Gfx.on("forest_shade"): _make_shade()
-	Prop.shadow_material().set_shader_parameter("blur", float(Data.raw.graphics.shadow.blur[["low", "mid", "high"].find(quality) if quality in ["low", "mid", "high"] else 2]))
 	env.glow_enabled = Gfx.on("glow") and Gfx.on("hdr")
 	post_mat.set_shader_parameter("linear_in", 1.0 if Gfx.on("hdr") else 0.0)
 	Prop.set_sway_enabled(Gfx.on("sway"))
 	var pk := Gfx.num("particles", 1.0)
 	for pt in particles: pt.amount = maxi(2, int(pt.get_meta("base") * pk))
-	for s in get_tree().get_nodes_in_group("sun_shadow"): s.visible = Gfx.on("shadows")
 	for s in get_tree().get_nodes_in_group("rect_shadow"): s.visible = Gfx.on("shadows")
 	for w in get_tree().get_nodes_in_group("water_layer"):
 		if w.material: w.material.set_shader_parameter("quality", Gfx.num("water"))
@@ -183,26 +181,17 @@ func _process(delta: float) -> void:
 	sun.color = s[2]
 	var sd := DayNight.shadow_dir()
 	sun.rotation = (-sd).angle() + PI / 2
-	# 해 방향 그림자: 해가 낮을수록 길고, 밤에는 사라진다
 	var night := DayNight.is_night()
-	var shadow_a := 0.0 if night else clampf(s[1] * 0.85, 0, 0.36)
 	# 전역 셰이더 값: 해 방향·림라이트 (나무 sway, 캐릭터 rim 셰이더)
 	RenderingServer.global_shader_parameter_set("sun_dir", sd)
 	var rc: Dictionary = Data.raw.graphics.rim
-	var sun_k := clampf(s[1] / 0.46, 0.0, 1.0)
+	var sun_k := DayNight.sun_k
 	RenderingServer.global_shader_parameter_set("rim_color", s[2])
 	RenderingServer.global_shader_parameter_set("rim_strength", (lerpf(float(rc.night), float(rc.day), sun_k) if Gfx.on("rim") else 0.0))
 	if shade and is_instance_valid(shade):
 		var fc: Dictionary = Data.raw.graphics.forest_shade
 		shade.material.set_shader_parameter("amount", 1.0 - lerpf(float(fc.night), float(fc.day), sun_k))
-	var show_shadows := Gfx.on("shadows")
-	for sh in get_tree().get_nodes_in_group("sun_shadow"):
-		sh.visible = show_shadows and shadow_a > 0.02
-		# 원칙 0: 기울이지(skew) 않는다 — 1px 지그재그가 생기므로. 해 쪽 반대로 정수 픽셀만큼 통째로 민다.
-		var tex_h: float = sh.texture.get_height() if sh.texture else 32.0
-		sh.position.x = roundf(clampf(-sd.x, -1.0, 1.0) * tex_h * 0.22)
-		sh.scale.y = -roundf((0.3 + 0.25 * absf(sd.x)) * 8.0) / 8.0
-		sh.modulate.a = shadow_a
+	_sun_shadows(sd, night)
 	var cam := get_viewport().get_camera_2d()
 	if cam:
 		var center := cam.get_screen_center_position()
@@ -230,6 +219,33 @@ func _process(delta: float) -> void:
 	if _budget_t <= 0:
 		_budget_t = 0.4
 		_light_budget()
+
+## 10단계 [7] 해 그림자: 해 방향(아침 한쪽·저녁 반대쪽)과 높이(아침·저녁 길게, 한낮 짧게)로 '높이 1px 당 밀림'을 정하고,
+## 단계(sun_shadow.quant)로 끊어 바뀔 때만 RectShadow 를 모두 다시 그린다. 밤은 달빛 방향으로 아주 옅게.
+var _shadow_key := Vector3(INF, INF, INF)
+func _sun_shadows(sd: Vector2, night: bool) -> void:
+	var c: Dictionary = Data.raw.graphics.sun_shadow
+	var v: Vector2
+	var a: float
+	if night:
+		v = Vector2(float(c.moon[0]), float(c.moon[1]))
+		a = float(c.night_alpha)
+	else:
+		var low := clampf(absf(sd.x) / float(c.sd_max), 0.0, 1.0)     # 0 한낮 ~ 1 해가 낮음 (DayNight.shadow_dir x 의 가장 큰 값)
+		var L := lerpf(float(c.len_noon), float(c.len_low), low)
+		var dir := Vector2(sd.x, float(c.down)).normalized()
+		v = Vector2(dir.x * L, dir.y * L * float(c.y_squash))
+		a = lerpf(float(c.night_alpha), float(c.alpha), clampf(DayNight.sun_k * 1.6, 0.0, 1.0))
+	var q := float(c.quant)
+	v = (v / q).round() * q
+	a = snappedf(a, 0.02)
+	if not Gfx.on("shadows"): a = 0.0
+	var key := Vector3(v.x, v.y, a)
+	if key == _shadow_key: return
+	_shadow_key = key
+	RectShadow.sun_v = v
+	RectShadow.alpha = a
+	get_tree().call_group("rect_shadow", "queue_redraw")
 
 ## 동적 점광원은 화면 가까운 것부터 품질별 최대 개수만 켠다 (GDD 12-6)
 func _light_budget() -> void:

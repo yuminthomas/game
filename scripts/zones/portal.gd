@@ -1,6 +1,6 @@
 class_name Portal
 extends Interactable
-## 빛의 통로 (GDD 10-2): 부유하는 빛 알갱이와 아지랑이. 가까이 가면 밝아지고 Space 로 이동 (페이드 0.4초).
+## 빛의 통로 (GDD 10-2): 부유하는 빛 알갱이와 아지랑이. 가까이 가면 밝아지고 상호작용 키(기본 G)로 이동 (페이드 0.4초).
 
 @export var portal_id := "east"
 @export var target_zone := ""

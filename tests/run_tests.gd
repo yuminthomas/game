@@ -56,7 +56,13 @@ func _run() -> void:
 	check(offers2.any(func(o): return Data.skills[o.id].tier == "trainee"), "최고 등급 최소 1장")
 	print("== 키 배치")
 	var dk := InputManager.DEFAULT_KEYS
-	check(dk.get(KEY_X) == "attack" and dk.get(KEY_Z) == "dash" and dk.get(KEY_C) == "parry" and dk.get(KEY_SPACE) == "interact", "7단계 기본 배치: X 공격, Z 대시, C 패링, Space 상호작용")
+	check(dk.get(KEY_X) == "attack" and dk.get(KEY_SPACE) == "dash" and dk.get(KEY_C) == "parry" and dk.get(KEY_G) == "interact" and not dk.has(KEY_Z), "10단계 기본 배치: X 공격, Space 대시, C 패링, G 상호작용")
+	var dup := {}
+	for k in dk: dup[dk[k]] = dup.get(dk[k], 0) + 1
+	check(dup.values().max() == 1, "기본 배치: 한 기능이 두 키에 겹치지 않음")
+	var dkw := InputManager.DEFAULT_KEYS.duplicate()
+	InputManager._strip_move_keys(dkw)
+	check(dkw.get(KEY_G) == "interact" and dkw.get(KEY_SPACE) == "dash", "WASD 모드에서도 Space 대시·G 상호작용 유지")
 	var skeys := [KEY_Q, KEY_W, KEY_E, KEY_R, KEY_A, KEY_S, KEY_D, KEY_F]
 	check(range(8).all(func(i): return dk.get(skeys[i]) == "slot_%d" % (i + 1)), "스킬 8칸 = Q W E R A S D F")
 	var acts := dk.values()
@@ -164,9 +170,15 @@ func _run() -> void:
 		if not Game.player.dead and not Transition.covered: break
 		await get_tree().process_frame
 	check(Game.zones.current_id == "laila" and not Game.player.dead and not Transition.covered, "죽으면 마지막 쉼터에서 부활 (빛이 걷히며)")
+	DayNight.set_phase("day")
+	await frames(3)
+	var day_amb: Color = main.lighting.modulate_node.color
 	DayNight.set_phase("night")
 	await frames(3)
-	check(DayNight.is_night() and main.lighting.modulate_node.color.v < 0.6, "밤 환경광")
+	var night_amb: Color = main.lighting.modulate_node.color
+	# 10단계: 밤은 예전 낮 밝기 — 낮보다 어둡고 푸르다
+	check(DayNight.is_night() and night_amb.r + night_amb.g < day_amb.r + day_amb.g and night_amb.b > night_amb.r, "밤 환경광: 낮보다 어둡고 푸름")
+	check(DayNight.light_factor() > 1.0, "밤에는 점광원이 더 밝다")
 	# 날씨: 비가 오면 빗줄기·젖은 바닥·흐린 햇빛·비 LUT, 맑음으로 돌아온다
 	Game.weather.set_weather("rain", true)
 	for i in 240: await get_tree().process_frame
@@ -392,13 +404,13 @@ func _village_paths() -> void:
 		if not path.is_empty() and path[path.size() - 1].distance_to(to) < 20: door_ok += 1
 		else: print("   집 앞 길 없음: ", p.kind, " ", p.global_position / 16)
 	check(doors >= 10 and door_ok == doors, "돌집 %d채 (10채 이상), 앞까지 모두 길 있음 (%d/%d)" % [doors, door_ok, doors])
-	# 큰 그림 뒤로 가면 반투명
+	# 10단계 [4]: 큰 그림 뒤로 가도 투명해지지 않는다
 	var house: Prop = null
 	for p in z.find_children("*", "Prop", true, false):
 		if p.kind.begins_with("ruin_house_") and house == null: house = p
 	Game.player.global_position = house.global_position + Vector2(0, -24)
 	for i in 40: await frames(1)
-	check(house.sprite.modulate.a < 0.7, "돌집 뒤: 반투명 (%.2f)" % house.sprite.modulate.a)
+	check(house.sprite.modulate.a > 0.99, "돌집 뒤: 투명해지지 않음 (%.2f)" % house.sprite.modulate.a)
 	Game.player.global_position = plaza
 	# 실제로 걸어가기: 찾은 경로를 따라 방향 입력(조이스틱 값)을 준다 — 키보드로 길을 따라 걷는 것과 같다
 	for k in ["남쪽 포탈", "서쪽 출구", "북쪽 끝", "동쪽 끝", "사당(계단 위)"]:

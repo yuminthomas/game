@@ -9,6 +9,9 @@ var cycle := 1440.0
 var paused := false
 var phase := "day"
 var cfg := {}
+var sun_max := 1.0          # keys 중 가장 센 햇빛 (해 세기 비율 sun_k 의 기준)
+var sun_min := 0.0
+var sun_k := 1.0            # 지금 햇빛을 가장 약한 햇빛(밤 달빛) 0 ~ 가장 센 햇빛(한낮) 1 로. 점광원·림라이트·숲 그늘이 쓴다
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_PAUSABLE
@@ -16,8 +19,23 @@ func _ready() -> void:
 	cycle = float(cfg.cycle)
 	time = float(cfg.start_time)
 	phase = phase_at(time)
+	sun_max = 0.0
+	sun_min = INF
+	for k in cfg["keys"]:
+		sun_max = maxf(sun_max, float(k[2]))
+		sun_min = minf(sun_min, float(k[2]))
+	_update_k()
+
+func _update_k() -> void:
+	sun_k = clampf((float(sample()[1]) - sun_min) / maxf(0.01, sun_max - sun_min), 0.0, 1.0)
+
+## 점광원 세기 배율: 한낮엔 은은하게, 밤엔 돋보이게 (data/graphics.json lights.time_factor)
+func light_factor() -> float:
+	var tf: Array = Data.raw.graphics.lights.time_factor
+	return lerpf(float(tf[1]), float(tf[0]), sun_k)
 
 func _process(delta: float) -> void:
+	_update_k()
 	if paused: return
 	time = fposmod(time + delta, cycle)
 	var p := phase_at(time)
@@ -68,6 +86,7 @@ func set_phase(name: String) -> void:
 	var t := {"dawn": 30.0, "day": 400.0, "sunset": 1140.0, "night": 1300.0}.get(name, 400.0)
 	time = t
 	phase = phase_at(time)
+	_update_k()
 	phase_changed.emit(phase)
 
 func label() -> String:

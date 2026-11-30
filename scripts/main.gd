@@ -20,9 +20,7 @@ func _ready() -> void:
 	add_child(weather)
 	zones.zone_changed.connect(_on_zone)
 	var start: Dictionary = Data.raw.zones.start
-	var first = not Game.data.flags.get("prologue_done", false)
-	zones.start(start.zone, start.portal)
-	if first and start.zone == "awakening": Prologue.play(zones)
+	zones.start(start.zone, start.portal)     # 10단계 [3]: 깨어남 연출 없이 바로 조작 가능한 상태로 시작
 
 func _on_zone(id: String) -> void:
 	var z: Dictionary = Data.raw.zones.zones.get(id, {})

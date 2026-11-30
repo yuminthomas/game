@@ -5,7 +5,7 @@
 - 명암은 직사각형끼리의 색 차이로만: 위·왼쪽 = 밝음(L), 가운데 = 중간(M), 아래·오른쪽 = 어두움(D) (+ 가장 아래 그늘 X)
 - 잎 덩어리 = 나무 높이의 60~70%, 폭은 보이는 줄기 길이보다 넓게. 위로 솟은 직사각형 1~2개
 - 가지 0~3개: 줄기 위쪽 절반에서만, 수평 2~5px → 직각으로 위로 꺾여 바로 잎 속으로 (굵기 1px)
-- 줄기 하나 곧게 (2~4px, 왼쪽 1px 밝게), 윗부분은 잎 속에 가려짐, 밑동 한 단 + 아래 작은 그림자(tree_shadows.json)
+- 줄기 하나 곧게 (2~4px, 왼쪽 1px 밝게), 윗부분은 잎 속에 가려짐, 밑동 한 단. 그림자용 높이 상자는 tree_shadows.json (10단계: 해 방향·길이에 따라 RectShadow 가 땅에 비춤)
 종류: round(둥글고 넓은) / tall(잎이 위로 길쭉) / small(작은 나무), 변형 0~3, 크기 s·m·l, 색 조합 0~5
 파일: nature/tree_<kind>_<var>_<s|m|l>_<색>.png (+ _n), 밑동 가운데 = 그림 아래 3px 위
 """
@@ -103,9 +103,11 @@ def make(kind, var, size, ci):
     # 9단계: 잎은 두 톤만 — 밝음(L) → 중간(M), 맨 아래 그늘(X) → 어두움(D). 직사각형 배치·윤곽은 그대로
     TWO_TONE = [1, 1, 2, 2]
     normals = [N_TOP, N_MID, N_FRONT, N_FRONT]
+    # 10단계 [7] 그림자용 높이 상자 [x(발밑 가운데 기준), 폭, 아래 높이, 위 높이, 바닥 깊이]: 줄기 + 잎 직사각형마다 하나
+    shadow = [[tx - W / 2, tw, 0, ground - cb + 4, 2]]
     for (x, y, w, h, t) in rects(kind, rng, x0, y0, cw, ch, var):
-        face(cv, x, y, w, h, tones[TWO_TONE[t]], normals[t], 2.0 - t * 0.3)
-    shadow = [[-round(cw * 0.42) + 2, -2, round(cw * 0.84), 4], [-tw // 2 - 2, -1, tw + 4, 2]]
+        face(cv, x, y, w, h, tones[TWO_TONE[t]], N_MID, 1.6)   # 10단계: 잎 노멀은 모두 같게 — 면마다 노멀이 달라 광원 근처에서 직사각형 하나하나가 통째로 밝아지던 문제 (명암은 두 톤 색으로만)
+        shadow.append([x - W / 2, w, max(0, ground - (y + h)), ground - y, max(3, round(w * 0.3))])
     return cv, shadow
 
 

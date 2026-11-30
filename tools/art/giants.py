@@ -4,6 +4,7 @@
   작은 잔해 (1~3배)    : props/rubble_<0~2>, statue_head_<0/1>, block_<0~2>                 16~48px
   중간 유적 (4~8배)    : props/pillar_<0~3> (64~128px), ruin_wall_<0~3> (72~112px), arch_<0/1> (96~120px), statue_aurelian (112px)
   거대 유적 (10~20배)  : props/giant_statue_fallen (누운 석상), giant_gate (문), giant_tower (탑 밑동), giant_buried (반쯤 묻힌 구조물)
+  메리디안 잔해 (8배)   : props/meridian_remnant (184×140, 10단계 깨어난 풀밭 북쪽)
   크로놀리스 (15~25배) : props/chronolith_broken (300px), chrono_shard_<0~3> (흩어진 결정 파편)
 규칙(1장): 상자(밝은 윗면 + 어두운 앞면 + 옆면), 면마다 한 색, 질감 없음. 크다고 디테일을 늘리지 않는다 — 큰 평평한 면이 웅장함.
 높이감: 앞면을 아주 높게, 윗면은 좁게. 큰 상자 위에 작은 상자를 계단처럼 쌓고, 부서진 위는 큰 직각 계단.
@@ -208,6 +209,41 @@ def chronolith_broken():
     return cv
 
 
+def meridian_remnant():
+    """10단계 [2] 깨어난 풀밭 북쪽 메리디안 유적 잔해: 부서진 기둥 셋 + 무너진 아치. 184×140 (캐릭터 키의 약 8배).
+    왼쪽 큰 기둥에 아치 가로 상자가 반쯤 붙어 있고 끝은 큰 직각 계단으로 끊김, 오른쪽 짝 기둥은 중간에서 부러짐,
+    떨어진 가로 상자 조각이 앞 땅에 누움. 틈마다 은은한 청백 빛."""
+    rng = rng_for("meridian10", 0)
+    W, H = 184, 140
+    cv = Canvas(W, H)
+    box(cv, 2, 122, 178, 5, 11, *STONE_LIGHT, 3)                          # 바닥 판 (반쯤 묻힌 기단)
+    # 왼쪽 큰 기둥 (아치의 한쪽 다리)
+    box(cv, 12, 104, 38, 5, 16, *STONE_LIGHT, 2)                          # 받침
+    box(cv, 17, 8, 28, 5, 98, *STONE, 2)                                   # 몸통
+    broken_top(cv, rng, 17, 8, 30, 24, 6, 10)
+    # 아치 가로 상자: 왼쪽 기둥 위에서 오른쪽으로 뻗다가 끊김 (끝은 큰 직각 계단)
+    box(cv, 47, 22, 58, 5, 14, *STONE_LIGHT, 0)
+    cv.alpha[22:41, 99:105] = False
+    cv.alpha[31:41, 89:99] = False                                         # 아랫부분이 더 짧게 떨어져 나감
+    # 오른쪽 짝 기둥: 중간에서 부러짐
+    box(cv, 108, 106, 34, 5, 14, *STONE_LIGHT, 2)
+    box(cv, 113, 54, 24, 4, 54, *STONE, 2)
+    broken_top(cv, rng, 113, 54, 26, 12, 6, 10)
+    # 오른쪽 끝 낮은 기둥 그루터기
+    box(cv, 152, 96, 22, 4, 28, *STONE, 2)
+    broken_top(cv, rng, 152, 96, 24, 8, 6, 9)
+    # 떨어진 아치 조각: 앞 땅에 누운 가로 상자
+    box(cv, 58, 112, 42, 6, 12, *STONE_LIGHT, 2)
+    box(cv, 36, 124, 14, 4, 8, *STONE, 1)                                  # 작은 블록
+    # 틈에서 새는 청백 빛 (은은하게)
+    light_slit(cv, 30, 44, 34, 2)                                          # 왼쪽 기둥 세로 틈
+    face(cv, 30, 44, 8, 2, "B4", N_FRONT, 2.6)                             # 직각으로 꺾인 금
+    light_slit(cv, 124, 72, 22, 1)                                         # 오른쪽 기둥 틈
+    face(cv, 86, 30, 3, 6, "B4", N_FRONT, 2.6)                             # 아치 끊긴 단면
+    face(cv, 78, 120, 10, 2, "B4", N_FRONT, 2.5)                           # 떨어진 조각 아래 틈
+    return cv
+
+
 def chrono_shard(v):
     """크로놀리스 둘레 결정 파편 상자 (일부는 게임에서 떠 있음)."""
     W, H = [(12, 26), (18, 34), (8, 16), (14, 20)][v]
@@ -231,6 +267,7 @@ def build():
     out["props/giant_tower"] = giant_tower()
     out["props/giant_buried"] = giant_buried()
     out["props/chronolith_broken"] = chronolith_broken()
+    out["props/meridian_remnant"] = meridian_remnant()
     for v in range(4): out[f"props/chrono_shard_{v}"] = chrono_shard(v)
     for k, cv in out.items():
         save(cv, k)

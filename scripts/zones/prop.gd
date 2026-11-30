@@ -20,7 +20,6 @@ extends Node2D
 		if is_inside_tree(): _build()
 
 var sprite: Sprite2D
-var shadow: Sprite2D
 var rule := {}
 var parts: Array = []
 var _t := 0.0
@@ -30,7 +29,6 @@ var _rustle := 0.0
 static var _rules: Array = []
 static var _cfg := {}
 static var _mats := {}
-static var _shadow_mat: ShaderMaterial
 
 static func rules() -> Array:
 	if _rules.is_empty():
@@ -55,13 +53,6 @@ static func sway_material(strength: float) -> ShaderMaterial:
 		_mats[key] = m
 	return _mats[key]
 
-## 해 그림자 공용 재질 (가장자리 흐림, 흐림 반경은 품질별로 WorldLighting 이 정한다)
-static func shadow_material() -> ShaderMaterial:
-	if _shadow_mat == null:
-		_shadow_mat = ShaderMaterial.new()
-		_shadow_mat.shader = load("res://assets/shaders/soft_shadow.gdshader")
-	return _shadow_mat
-
 static func set_sway_enabled(on: bool) -> void:
 	var sh: Shader = load("res://assets/shaders/sway.gdshader" if Gfx.on("rim") else "res://assets/shaders/sway_basic.gdshader")
 	for k in _mats:
@@ -83,7 +74,7 @@ static func texture_for(k: String, dir: String, lit := true) -> Texture2D:
 func _ready() -> void:
 	_build()
 	_phase = fmod(global_position.x * 0.013 + global_position.y * 0.007, TAU)
-	set_process(not Engine.is_editor_hint() and (not parts.is_empty() or rule.get("occlude", false) or rule.get("rustle", false)))
+	set_process(not Engine.is_editor_hint() and (not parts.is_empty() or rule.get("rustle", false)))
 
 func _build() -> void:
 	for c in get_children():
@@ -95,31 +86,17 @@ func _build() -> void:
 	var w := tex.get_width()
 	var h := tex.get_height()
 	var bottom := int(rule.get("bottom", 2))
-	# 7단계 나무: 잎 상자 자리를 따른 평평한 직사각형 그림자
-	if rule.get("box_shadow", false):
+	# 10단계 [7] 해 그림자: 높이 상자를 땅에 비춘 평평한 직사각형들 (나무는 줄기·잎 상자, 유적·소품은 그림 윤곽 열 높이)
+	if rule.get("box_shadow", false) or rule.get("shadow", false):
 		var rs := RectShadow.new()
 		rs.set_meta("prop_part", true)
-		rs.rects = RectShadow.rects_for(kind)
+		var bx: Array = RectShadow.rects_for(kind) if rule.get("box_shadow", false) else RectShadow.boxes_from_texture(kind, tex, h - bottom)
 		if flip:
 			var fl: Array = []
-			for r in rs.rects: fl.append([-r[0] - r[2], r[1], r[2], r[3]])
-			rs.rects = fl
+			for r in bx: fl.append([-r[0] - r[1], r[1], r[2], r[3], r[4]])
+			bx = fl
+		rs.boxes = bx
 		add_child(rs)
-	# 해 방향 그림자 (가짜): 같은 그림을 납작하게 뒤집어 기울인다. 실제 기울기는 WorldLighting 이 바꾼다.
-	if rule.get("shadow", false):
-		shadow = Sprite2D.new()
-		shadow.set_meta("prop_part", true)
-		shadow.texture = texture_for(kind, rule.get("dir", "props"), false)
-		shadow.centered = false
-		shadow.offset = Vector2(-w / 2.0, -h + bottom)
-		shadow.scale = Vector2(1, -0.42)
-		shadow.modulate = Color(0.1, 0.06, 0.2, 0.32)
-		shadow.flip_h = flip
-		shadow.z_index = -9
-		shadow.z_as_relative = false
-		shadow.material = shadow_material()
-		shadow.add_to_group("sun_shadow")
-		add_child(shadow)
 	sprite = Sprite2D.new()
 	sprite.set_meta("prop_part", true)
 	sprite.texture = tex
@@ -214,15 +191,3 @@ func _process(delta: float) -> void:
 			# 원칙 0: 돌리지 않고 정수 픽셀로 밀어 흔들림을 낸다
 			"swing": ps.offset.x = -ps.get_meta("px") + roundf(sin(_t * 1.7 + _phase) * 3.0)     # 아무도 없는데 혼자 흔들리는 그네
 			"cloth": ps.offset.x = -ps.get_meta("px") + roundf(sin(_t * 2.3 + _phase + ps.position.x * 0.2) * 1.0)
-	if rule.get("occlude", false) and sprite and Game.player:
-		var pp: Vector2 = Game.player.global_position
-		var r := Rect2(global_position + sprite.offset, sprite.texture.get_size())
-		var behind := r.has_point(pp + Vector2(0, -10)) and pp.y < global_position.y - 2
-		var target := float(Prop._cfg.get("occlude_alpha", 0.45)) if behind else 1.0
-		if str(rule.occlude) == "roof":
-			# 건물: 지붕(굴뚝 포함)만 반투명, 벽은 그대로
-			for ps in parts:
-				if ps.get_meta("anim") == "roof": ps.modulate.a = move_toward(ps.modulate.a, target, delta * 4.0)
-		else:
-			sprite.modulate.a = move_toward(sprite.modulate.a, target, delta * 4.0)
-			for ps in parts: ps.modulate.a = sprite.modulate.a
