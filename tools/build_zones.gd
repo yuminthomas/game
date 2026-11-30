@@ -93,7 +93,7 @@ func awakening(ts: TileSet) -> void:
 	b.tree_mix = {"round": 4, "tall": 2, "small": 2}
 	b.begin("awakening")
 	b.area("walk", Vector2(30, 26), Vector2(24, 15), 2)
-	b.area("walk", Vector2(30, 10), Vector2(10, 7), 2)          # 7단계: 크로놀리스(300px) 둘레를 넓게
+	b.area("walk", Vector2(30, 10), Vector2(10, 7), 2)          # 북쪽 유적 잔해 둘레 빈터
 	b.area("stone", Vector2(30, 12), Vector2(5, 2), 1)          # 결정화된 바닥
 	b.rect("walk", 54, 20, 60, 27)
 	b.plateau(Vector2(46, 13), Vector2(8, 4))
@@ -112,8 +112,8 @@ func awakening(ts: TileSet) -> void:
 	b.make_containers()
 	b.root.butterflies = 3
 	var keep := [Rect2(14, 22, 10, 9), Rect2(25, 3, 11, 10), Rect2(54, 19, 7, 9)]
-	giant(b, "chronolith_broken", Vector2(30.5, 12.5), [["chrono_shard_0", Vector2(-4.5, 0.6)], ["chrono_shard_2", Vector2(4, 1.2)], ["chrono_shard_1", Vector2(-6.5, -2)],
-		["chrono_shard_3", Vector2(6.5, -1.5)], ["block_1", Vector2(-8, 1)], ["rubble_1", Vector2(8.5, 1.5)], ["pillar_2", Vector2(-9, -3.5)]])
+	# 10단계 [2]: 거대한 크로놀리스(300px) 대신 메리디안 유적 잔해(140px, 캐릭터의 약 8배) — 부서진 기둥 셋 + 무너진 아치
+	giant(b, "meridian_remnant", Vector2(30.5, 11.5), [["block_1", Vector2(-7.5, 1)], ["rubble_1", Vector2(7.5, 1.5)], ["block_2", Vector2(-3, 2)]])
 	# 높은 땅 위: 오래된 장치와 기둥
 	structure(b, "relic_0", Vector2(47, 11.5), false)
 	light_set(b, [["device_0", Vector2(51, 12)], ["pillar_1", Vector2(41.5, 11)], ["crystal_1", Vector2(52.5, 14.5)]])

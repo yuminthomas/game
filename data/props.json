@@ -257,6 +257,32 @@
    ]
   },
   {
+   "match": "^meridian_remnant",
+   "dir": "props",
+   "_comment": "(decided) 10단계 [2] 깨어난 풀밭 북쪽 메리디안 잔해: 기둥 받침·떨어진 조각만 충돌, 기둥 사이는 지나갈 수 있음",
+   "colliders": [
+    [-61, -12, 38, 20],
+    [33, -12, 34, 18],
+    [71, -10, 22, 16],
+    [-13, -10, 42, 14]
+   ],
+   "occlude": true,
+   "shadow": true,
+   "bottom": 1,
+   "light": [
+    60,
+    0.6,
+    0.9,
+    1.0,
+    0.45,
+    1.8
+   ],
+   "light_at": [
+    -60,
+    -70
+   ]
+  },
+  {
    "match": "^chronolith_broken",
    "dir": "props",
    "collider": {

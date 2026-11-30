@@ -3,7 +3,7 @@ extends Node
 ## xvfb-run -a godot --path . --rendering-driver opengl3 --resolution 1280x720 res://tests/giant_shots.tscn -- <폴더>
 
 var out := "user://giant_shots"
-const SPOTS := [["awakening", "chronolith", Vector2(30.5, 16)], ["wind_meadow", "fallen_statue", Vector2(64, 26)], ["wind_meadow", "gate", Vector2(40.5, 17)],
+const SPOTS := [["awakening", "meridian", Vector2(30.5, 14.5)], ["wind_meadow", "fallen_statue", Vector2(64, 26)], ["wind_meadow", "gate", Vector2(40.5, 17)],
 	["wind_meadow", "abyss", Vector2(14, 57)], ["laila", "tower", Vector2(14, 26)], ["laila", "buried", Vector2(30, 78)], ["laila", "plaza_statue", Vector2(50, 45)], ["laila", "abyss_village", Vector2(88, 68)]]
 
 func _ready() -> void:

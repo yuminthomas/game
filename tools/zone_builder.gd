@@ -382,7 +382,7 @@ func prop(kind: String, pos: Vector2, solid := true, parent: Node = null, tint_a
 	p.kind = kind
 	p.position = pos.round()
 	p.solid = solid
-	p.flip = rng.randf() < 0.5 and not RegEx.create_from_string("^(ruin_house|statue|stairs|windmill|torch|device|chronolith)").search(kind)
+	p.flip = rng.randf() < 0.5 and not RegEx.create_from_string("^(ruin_house|statue|stairs|windmill|torch|device|chronolith|meridian)").search(kind)
 	# 개체마다 아주 약한 명도 차이 (색상은 팔레트 그대로)
 	var v := 1.0 + rng.randf_range(-tint_amount, tint_amount)
 	p.tint = Color(v, v, v)
