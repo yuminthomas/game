@@ -64,37 +64,43 @@ GDD 11-3 의 레이어 목록에 장갑·신발 색 반영(GDD 9-2)을 위해 `f
 ## 2. 무기
 경로: `assets/sprites/weapons/<무기id>.png` (무기 id 는 `data/weapons.json`)
 - 40×16 px, **오른쪽을 향하게**, 손잡이 쥐는 점이 (4, 8).
-- 이 그림이 캐릭터 손에 붙어 공격 방향으로 회전한다. 같은 그림이 아이콘에도 축소되어 쓰인다 (아이콘을 따로 넣으면 그쪽 우선).
+- 이 그림이 캐릭터 손에 붙어 공격 방향으로 **90° 단위로만** 돈다 (원칙 0). 날 길이는 기사(12~16px)에 맞춰 칼 15~18, 대검 21~24, 단검 9~11px. 날만 밝은 등급 색.
+- 무기 아이콘 `icons/<무기id>.png` 은 같은 그림을 열 건너뛰기로 줄여 90° 세운 것 (`tools/art/gear.py`).
 
 ## 3. 아이콘 (16×16)
 | 종류 | 경로 |
 |---|---|
 | 아이템(무기·방어구·소모품·재료) | `assets/sprites/icons/<아이템id>.png` |
-| 스킬 | `assets/sprites/skills/<스킬id>.png` |
+| 스킬 | `assets/sprites/skills/<스킬id>.png` (무기군 바탕색 + 동작 유형 무늬) |
+| 스킬서 | `icons/book_<old\|trainee\|master\|meridian\|chrono>.png` |
+| 행동·창 단축키 | `icons/action_<attack\|dash\|interact\|parry\|menu\|minimap\|win_*>.png` |
 
 ## 4. 몬스터
 경로: `assets/sprites/enemies/<시트 이름>.png` (`data/monsters.json` 의 `sheet`) — 프레임 32×32, 발밑이 (16, 30).
 가로 4칸 × 세로 5줄: 대기(4) / 이동(4) / 예고(2) / 공격(3) / 피격(1). 오른쪽을 보게 그리고 왼쪽은 뒤집는다.
 
-## 5. 지형 타일 (16×16)
+## 5. 지형 타일 (16×16, `tools/art/ground.py`)
 | 파일 | 크기 | 설명 |
 |---|---|---|
-| `tiles/grass.png` | 64×16 | 풀 바탕 4가지 |
-| `tiles/wang_meadow.png`, `wang_dirt.png`, `wang_stone.png`, `wang_water.png` | 256×32 | 코너 기반 오토타일. 가로 = 마스크 0~15 (왼위 1, 오위 2, 오아래 4, 왼아래 8), 세로 = 변형 2. 마스크 0 칸은 비움 |
+| `tiles/grass.png` | 64×16 | 풀 바탕 4가지 (거의 한 색) |
+| `tiles/wang_<meadow\|dirt\|stone\|water\|rim\|face\|void>.png` | 256×64 | 코너 오토타일. 가로 = 마스크 0~15 (왼위 1, 오위 2, 오아래 4, 왼아래 8), **세로 = 변형 4**. 마스크 0 칸은 비움. meadow 숲 바닥, dirt 흙길, stone 돌바닥, water 빛나는 물, **rim 높은 땅 윗면, face 절벽 옆면, void 낭떠러지** |
 
-오토타일 원리: 칸의 네 꼭짓점이 그 지형인지로 마스크를 만든다. 타일 경계에서는 꼭짓점 값만으로 경계 위치가 정해져 이웃 타일과 이음매 없이 맞는다. 지형 판정과 배치는 `tools/zone_builder.gd`.
+경계는 칸을 네 사분면으로 나누고 사분면 경계선을 구간마다 정수만큼 밀어 **직선으로 달리다 직각으로 꺾이게** 한다 (칸 가장자리 2px 는 밀지 않아 이음매가 맞는다). 지형 판정·높이·계단은 `tools/zone_builder.gd` (칸 코드 0 숲 1 풀 2 흙 3 돌 4 물 5 절벽 6 높은 땅 7 낭떠러지 8 계단).
 
-## 5-1. 자연물·오브젝트
+## 5-1. 자연물·오브젝트 (6단계)
 | 경로 | 내용 |
 |---|---|
-| `nature/tree_<oak\|round\|pine\|umbrella>_<모양 0~3>_<s\|m\|l>_<색>.png` | 나무 156장 (`tools/art/trees.py`). 색: oak·round 0~3(3 단풍), pine 0~1, umbrella 0~2. 밑동 가운데가 그림 아래 3px 위 |
-| `nature/bush_<round_s\|shrub\|flower\|round_l\|hedge>_<변형 0~3>_<색 0~2>.png` | 덤불 60장. round_l·hedge 는 막고 나머지는 지나감(스치면 흔들림) |
-| `nature/rock_<0~3>_<이끼 0/1>.png`, `log_<0/1>.png`, `tuft_<0~3>.png`, `flower_<색>_<0~2>.png` | 바위, 쓰러진 나무, 풀, 들꽃 |
-| `props/bld_<이름>.png` + `bld_<이름>_roof.png` (+ `_full` 미리보기) | 건물 15종 (`tools/art/buildings.py`). 같은 크기 두 장: 벽(본체)과 지붕(굴뚝 포함). 지붕만 반투명해진다. 발밑 = 그림 아래 3px 위, 벽 가운데 |
-| `props/<barrel\|crate\|cart\|woodpile\|bench\|lamp_post\|signpost\|mailbox\|basket\|chicken_coop\|bucket\|haystack\|scarecrow\|fence_v\|flower_pot\|flowerbed\|field\|crop>_*.png` | 마을 소품·밭 (`tools/art/village_props.py`). field·crop 은 바닥 장식 |
-| `props/*.png` | 집 2종, 우물, 그네(틀 + 의자), 식탁, 빨래줄(기둥 + 빨래 3), 동상, 쉼터 등불(꺼짐/켜짐), 제작대, 창고, 상자(닫힘/열림), 풍차(몸통 + 날개), 땅에 꽂힌 검, 부서진 크로놀리스 |
+| `nature/tree_<broad\|tall\|willow\|old>_<변형 0~5>_<s\|m\|l>_<색 0~2>.png` | 나무 216장 (`trees.py`). 변형 4 = 빛나는 분홍 꽃, 5 = 청백 결정. 밑동 가운데가 그림 아래 3px 위 |
+| `nature/bush_<low\|fern\|flower\|big\|thicket>_<변형 0~3>_<색 0~2>.png` | 덤불 60장 (`flora.py`). big·thicket 은 막고 나머지는 지나감(스치면 1px 흔들림) |
+| `nature/grass_<0~5>`, `tuft_<0~3>`, `flower_<pink\|white\|blue>_<0~2>`, `mushroom_<0~3>`(2·3 빛남), `glowplant_<0~3>`, `rock_<s\|m\|l>_<0~2>_<이끼 0/1>`, `pebble_<0~3>`, `leaves_<0~3>` | 풀숲(수직 막대), 꽃, 버섯, 빛나는 식물, 바위, 자갈, 낙엽 |
+| `props/ruin_wall_<0~3>`, `ruin_house_<0~3>`, `arch_<0/1>`, `pillar_<0~3>`, `pillar_fallen_<0/1>`, `rubble_<0~2>`, `relic_<0/1>` | 메리디안 돌 폐허 (`ruins.py`) |
+| `props/statue_aurelian`, `statue_head_<0/1>`, `fountain_dry`, `well`, `chronolith_broken`, `windmill_ruin` | 석상·분수·우물·크로놀리스·부서진 풍차 |
+| `props/stone_table`, `swing_frame` + `swing_seat`, `laundry_posts` + `cloth_<0~2>`, `fence_broken_<0~2>`, `stairs_<0/1>` | 기억의 장면, 부서진 울타리, 계단(바닥 장식) |
+| `props/crystal_<0~3>`, `device_<0/1>`, `torch_wall_<0/1>`, `brazier`, `lantern_<off\|on>` | 광원 |
+| `props/workbench`, `storage`, `chest_<closed\|open>`, `sword_in_ground` | 상호작용 물체 |
+| `ui/panel`, `tip`, `btn_*`, `slot`, `slot_rim`, `bar`, `divider`, `gem`, `gem_big`, `cursor`, `cursor_attack` | UI 9-슬라이스·커서 (`ui.py`, `docs/ART_STYLE.md` 8장) |
 
-오브젝트의 충돌·흔들림·반투명·그림자·부속 애니메이션 규칙은 `data/props.json`.
+오브젝트의 충돌·흔들림·반투명·그림자·광원·소리·부속 규칙은 `data/props.json`. 모든 그림은 `python3 tools/art/build_all.py` 로 다시 만들고, `python3 tools/art/check_ortho.py` 로 원칙 0(1px 대각 계단)을 점검한다.
 
 ## 5-2. 소리
 모든 소리는 외부 음원 없이 이 저장소의 스크립트가 합성한다 → 출처: 프로젝트 자체 제작, 라이선스: 이 프로젝트 소유(외부 배포 시 CC0 로 둬도 문제없음). 22050Hz 모노 16비트 WAV, 가져올 때 QOA 압축.
