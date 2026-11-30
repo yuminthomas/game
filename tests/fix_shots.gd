@@ -35,6 +35,24 @@ func goto(zone: String, cell: Vector2, phase := "day", t := -1.0) -> void:
 	if cam and cam.has_method("reset_smoothing_snap"): cam.reset_smoothing_snap()
 	await frames(25)
 
+## 몬스터 넷을 둘레에 세우고 예고 단계 60% 에서 멈춘다 (패링 불가 내려치기·돌진·몸통 박치기·찌르기)
+func telegraphs() -> void:
+	var kinds := [["test_brute", "heavy", Vector2(-44, -14)], ["thorn_rabbit", "charge", Vector2(52, -20)], ["dew_slime", "body_slam", Vector2(10, 40)], ["test_brute", "lunge", Vector2(-40, 34)]]
+	for kd in kinds:
+		var e: Enemy = Game.world.spawn_enemy(kd[0], Game.player.global_position + kd[2], 3, "")
+		e.respawn = false
+		await frames(2)
+		e.global_position = Game.player.global_position + kd[2]
+		for a in e.def.attacks:
+			if a.id == kd[1]: e.cur_attack = a
+		e.facing = (Game.player.global_position - e.global_position).normalized()
+		e._set_ai(Enemy.A.TELEGRAPH)
+		e.ai_t = float(e.cur_attack.telegraph) * 0.6
+		e.set_physics_process(false)
+		e.set_process(false)
+	Game.data.flags["god"] = true
+	await frames(3)
+
 func _run() -> void:
 	var main = load("res://scenes/main.tscn").instantiate()
 	get_tree().root.add_child(main)
@@ -46,24 +64,12 @@ func _run() -> void:
 	await goto("laila", Vector2(47, 25), "day", 140.0); await shot("shadow_arch_morning")
 	await goto("laila", Vector2(47, 25), "day", 1100.0); await shot("shadow_arch_evening")
 	await goto("laila", Vector2(43, 33.5), "day", 1100.0); await shot("shadow_window_wall")
-	await goto("awakening", Vector2(36, 26))
-	var kinds := [["test_brute", "heavy", Vector2(-40, -10)], ["thorn_rabbit", "charge", Vector2(40, -10)], ["dew_slime", "body_slam", Vector2(0, 36)], ["test_brute", "lunge", Vector2(-30, 40)]]
-	for kd in kinds:
-		var e: Enemy = Game.world.spawn_enemy(kd[0], Game.player.global_position + kd[2], 3, "")
-		e.respawn = false
+	for spot in [["awakening", Vector2(36, 26), "telegraph"], ["wind_meadow", Vector2(20, 38), "telegraph_open"]]:
+		await goto(spot[0], spot[1])
+		await telegraphs()
+		await shot(spot[2])
+		for e in Game.enemies(): e.queue_free()
 		await frames(2)
-		for a in e.def.attacks:
-			if a.id == kd[1]: e.cur_attack = a
-		e.facing = (Game.player.global_position - e.global_position).normalized()
-		e._set_ai(Enemy.A.TELEGRAPH)
-		e.ai_t = float(e.cur_attack.telegraph) * 0.6
-		e.set_physics_process(false)
-		e.set_process(false)
-		e.queue_redraw()
-	Game.data.flags["god"] = true
-	await frames(3)
-	await shot("telegraph")
-	for e in Game.enemies(): e.queue_free()
 	await goto("awakening", Vector2(55.5, 23.5)); await shot("portal_awakening_east")
 	await goto("wind_meadow", Vector2(40, 4.5)); await shot("portal_wind_meadow_north")
 	get_tree().quit()

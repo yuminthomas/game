@@ -279,6 +279,26 @@
  "status_icons_max": 8,
  "enemy": {
   "aggro_range": 120,
-  "_aggro_range": "(decided) 7단계: 몬스터가 플레이어를 알아채는 거리(px). 카메라가 가까워져(세로 약 240~270px) 140 이면 화면 밖에서 쫓아와 120 으로 (화면 세로 절반쯤)"
+  "_aggro_range": "(decided) 7단계: 몬스터가 플레이어를 알아채는 거리(px). 카메라가 가까워져(세로 약 240~270px) 140 이면 화면 밖에서 쫓아와 120 으로 (화면 세로 절반쯤)",
+  "attack_shape": {
+   "reach": {
+    "heavy": 26,
+    "default": 16
+   },
+   "pad": 6,
+   "arc_deg": {
+    "lunge": 120,
+    "default": 200
+   },
+   "lunge_speed": {
+    "lunge": 170,
+    "default": 120
+   },
+   "active_time": 0.16,
+   "projectile_speed": 150,
+   "projectile_range_mult": 1.6,
+   "projectile_radius": 4,
+   "_comment": "몬스터 근접 공격 판정 모양 (원래 enemy.gd 에 있던 값을 그대로 옮김, 11단계 [4]): 반지름 = reach + pad, 부채꼴 각도 arc_deg, 공격 중 앞으로 lunge_speed × dash_time(없으면 active_time) 만큼 밀려 나간다. 예고 표시도 같은 값으로 그린다"
+  }
  }
 }

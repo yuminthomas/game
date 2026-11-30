@@ -1,7 +1,7 @@
 class_name Enemy
 extends Combatant
 ## 테스트 몬스터와 허수아비. AI 상태: 배회 → 추적 → 예고 → 공격 → 후퇴(쉬기), 그로기.
-## 예고 중에는 테두리가 깜빡인다. 붉은 테두리 = 패링·가드 불가 (대시로만 피함).
+## 예고는 바닥에 공격 범위(EnemyTelegraph): 주황 → 빨강으로 차오름, 진한 빨강 깜빡임 = 패링·가드 불가 (대시로만 피함).
 
 enum A { IDLE, CHASE, TELEGRAPH, ATTACK, RECOVER, STAGGER }
 
@@ -13,7 +13,6 @@ var cur_attack := {}
 var attack_cd := 1.0
 var spawn_pos := Vector2.ZERO
 var sprite: Sprite2D
-var telegraph_ring := 0.0
 var respawn := true
 var exp_given := false
 var dps_log: Array = []      # 허수아비: [시각, 피해]
@@ -44,6 +43,9 @@ func _ready() -> void:
 		if cam is GameCamera: cam.cinematic.call_deferred(global_position + Vector2(0, -16))
 	team = "enemy"
 	add_to_group("enemy")
+	var tg := EnemyTelegraph.new()       # 바닥 공격 예고 (11단계 [4])
+	tg.enemy = self
+	add_child(tg)
 	hurt_radius = float(def.get("radius", 7))
 	move_speed = float(def.get("speed", 50))
 	var col := CollisionShape2D.new()
@@ -196,6 +198,22 @@ func _wander(dt: float, tm: float) -> void:
 	if velocity.length() > 1: facing = velocity.normalized()
 	move_and_slide()
 
+## 공격 판정 모양 (11단계 [4]: 판정과 바닥 예고가 같은 값을 쓴다, data/balance.json enemy.attack_shape)
+## reach·radius(부채꼴 반지름)·arc_deg·lunge(밀려 나가는 속도)·active(판정 시간)·travel(밀려 나가는 거리), 투사체는 speed·length·width
+func attack_geom(a: Dictionary) -> Dictionary:
+	var c: Dictionary = Data.bal("enemy.attack_shape")
+	var id: String = a.get("id", "")
+	var reach := float(c.reach.get(id, c.reach.default))
+	var lunge := float(a.get("lunge", c.lunge_speed.get(id, c.lunge_speed.default)))
+	var active := float(a.get("dash_time", c.active_time))
+	var g := {"reach": reach, "radius": reach + float(c.pad), "arc_deg": float(c.arc_deg.get(id, c.arc_deg.default)),
+		"lunge": lunge, "active": active, "travel": lunge * active}
+	if a.get("projectile", false):
+		g.speed = float(c.projectile_speed)
+		g.length = float(a.get("range", 100)) * float(c.projectile_range_mult)
+		g.width = float(c.projectile_radius) * 2.0
+	return g
+
 func _set_ai(s: int) -> void:
 	ai = s
 	ai_t = 0.0
@@ -232,23 +250,25 @@ func _begin_attack() -> void:
 			var h := HitInfo.make(self, float(cur_attack.damage), "enemy")
 			h.knockback = 30
 			return h
-		var pr := Projectile.spawn(Game.world.entities, global_position + Vector2(0, -12), dir, 150, float(cur_attack.range) * 1.6, maker,
-			{"team": "enemy", "visual": "enemy_bolt", "color": Color(0.9, 0.5, 1.0), "radius": 4.0})
+		var g := attack_geom(cur_attack)
+		var pr := Projectile.spawn(Game.world.entities, global_position + Vector2(0, -12), dir, float(g.speed), float(g.length), maker,
+			{"team": "enemy", "visual": "enemy_bolt", "color": Color(0.9, 0.5, 1.0), "radius": float(g.width) * 0.5})
 		pr.add_to_group("enemy_projectile")
 	else:
-		lunge_vel = facing * float(cur_attack.get("lunge", 170.0 if cur_attack.id == "lunge" else 120.0))
+		lunge_vel = facing * float(attack_geom(cur_attack).lunge)
 
 func _update_attack(dt: float) -> void:
 	if cur_attack.get("projectile", false):
 		if ai_t > 0.3: _set_ai(A.RECOVER)
 		return
-	var active_end := float(cur_attack.get("dash_time", 0.16))
+	var g := attack_geom(cur_attack)
+	var active_end := float(g.active)
 	if ai_t <= active_end:
 		move_and_collide(lunge_vel * dt)
 		if not _attack_hit:
 			var pl: Player = Game.player
-			var reach := 26.0 if cur_attack.id == "heavy" else 16.0
-			var shape := Combat.arc(global_position + Vector2(0, -6), reach + 6, facing.angle(), 120 if cur_attack.id == "lunge" else 200)
+			var reach := float(g.reach)
+			var shape := Combat.arc(global_position + Vector2(0, -6), float(g.radius), facing.angle(), float(g.arc_deg))
 			Fx.debug_shape(shape, Color(1, 0.2, 0.2))
 			if pl and not pl.dead and Combat.overlaps(shape, pl.global_position + pl.hurt_offset(), pl.hurt_radius):
 				_attack_hit = true
@@ -327,27 +347,7 @@ func _respawn() -> void:
 
 func _draw() -> void:
 	if dead: return
-	# 예고 표시
-	if ai == A.TELEGRAPH:
-		var k := ai_t / maxf(0.01, float(cur_attack.telegraph))
-		var red: bool = cur_attack.get("unblockable", false)
-		var col := Color(1, 0.15, 0.15) if red else Color(1, 0.95, 0.6)
-		var blink := 0.5 + 0.5 * sin(ai_t * 40.0)
-		Ortho.ring(self, Vector2(0, -14 - air_height), 14, Color(col.r, col.g, col.b, 0.4 + 0.5 * blink), 2.0 if red else 1.0)
-		if cur_attack.has("dash_time"):
-			var len := float(cur_attack.lunge) * float(cur_attack.dash_time)
-			Ortho.line(self, Vector2(0, -4), facing * len * k + Vector2(0, -4), Color(col.r, col.g, col.b, 0.35), 6)
-		elif not cur_attack.get("projectile", false):
-			var reach := 22.0 if cur_attack.id == "lunge" else 30.0
-			var pts := PackedVector2Array([Vector2.ZERO])
-			var half := deg_to_rad(60.0 if cur_attack.id == "lunge" else 100.0)
-			for i in 9: pts.append(Vector2.from_angle(facing.angle() - half + half * 2 * i / 8.0) * reach * (0.5 + 0.5 * k))
-			pts.append(Vector2.ZERO)
-			var poly := Ortho.stepped(pts, 4.0)
-			if poly.size() > 1 and poly[0] == poly[poly.size() - 1]: poly.remove_at(poly.size() - 1)
-			if poly.size() >= 4: draw_colored_polygon(poly, Color(col.r, col.g, col.b, 0.15 + 0.15 * k))      # 계단 부채꼴
-		else:
-			Ortho.line(self, Vector2(0, -12), facing * 60 * k + Vector2(0, -12), Color(0.9, 0.5, 1.0, 0.5), 1)
+	# 예고 표시는 바닥 층의 EnemyTelegraph 가 그린다 (11단계 [4])
 	# 그림자
 	draw_set_transform(Vector2(0, -1), 0, Vector2(1, 0.35))
 	Ortho.disc(self, Vector2.ZERO, hurt_radius, Color(0, 0, 0, 0.3))
