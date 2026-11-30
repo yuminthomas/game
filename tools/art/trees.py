@@ -104,7 +104,7 @@ def make(kind, var, size, ci):
     TWO_TONE = [1, 1, 2, 2]
     normals = [N_TOP, N_MID, N_FRONT, N_FRONT]
     for (x, y, w, h, t) in rects(kind, rng, x0, y0, cw, ch, var):
-        face(cv, x, y, w, h, tones[TWO_TONE[t]], normals[t], 2.0 - t * 0.3)
+        face(cv, x, y, w, h, tones[TWO_TONE[t]], N_MID, 1.6)   # 10단계: 잎 노멀은 모두 같게 — 면마다 노멀이 달라 광원 근처에서 직사각형 하나하나가 통째로 밝아지던 문제 (명암은 두 톤 색으로만)
     shadow = [[-round(cw * 0.42) + 2, -2, round(cw * 0.84), 4], [-tw // 2 - 2, -1, tw + 4, 2]]
     return cv, shadow
 

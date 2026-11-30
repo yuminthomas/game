@@ -40,7 +40,7 @@
    "particles": 0.7,
    "fog": true,
    "god_rays": true,
-   "leaf_shadows": true,
+   "leaf_shadows": false,
    "tilt_shift": 0.0,
    "lut": true,
    "vignette": true,
@@ -67,7 +67,7 @@
    "particles": 1.0,
    "fog": true,
    "god_rays": true,
-   "leaf_shadows": true,
+   "leaf_shadows": false,
    "tilt_shift": 0.7,
    "lut": true,
    "vignette": true,
@@ -585,5 +585,6 @@
    0.22
   ],
   "_comment": "(decided) 7단계 [8] 원경 층: 낭떠러지 너머 먼 유적 실루엣 개수·크기(px)·패럴랙스·색"
- }
+ },
+ "_leaf_shadows": "10단계: 나뭇잎 빛 얼룩(후처리 dapple, 키 leaf_shadows)은 화면 위에 14×8px 블록으로 그려져 나무 잎 위에 밝은 사각형으로 보여 모든 품질에서 끔 (설정 fx_leaf_shadows 로 켤 수 있음)"
 }

@@ -395,7 +395,8 @@ func prop(kind: String, pos: Vector2, solid := true, parent: Node = null, tint_a
 ## 나무 종류 (8단계): round / tall / small × 변형 0~3 × 색 조합 0~5 (tools/art/trees.py).
 ## 같은 색 조합의 나무가 바로 옆(56px 안)에 붙어 반복되지 않게 고른다.
 var _tree_cols: Array = []          # [위치, 색 조합]
-func tree_kind(size: String, at := Vector2.INF) -> String:
+const DEEP_TREE_COLORS := [1, 2, 5]   # 숲 안쪽: 짙은 숲 초록·청록·짙은 남청 (10단계)
+func tree_kind(size: String, at := Vector2.INF, deep := false) -> String:
 	var total := 0
 	for k in tree_mix: total += tree_mix[k]
 	var r := rng.randi() % total
@@ -407,10 +408,12 @@ func tree_kind(size: String, at := Vector2.INF) -> String:
 	if at != Vector2.INF:
 		for e in _tree_cols:
 			if (e[0] as Vector2).distance_to(at) < 56.0: near.append(e[1])
+	# 숲 안쪽(막힌 칸) 나무는 어두운 색 조합만 — 밝은 나무가 어두운 나무 틈으로 사각형 조각처럼 튀어 보이지 않게 (10단계 [1])
+	var pool: Array = DEEP_TREE_COLORS if deep else range(TREE_COLOR_COUNT)
 	var opts := []
-	for c in TREE_COLOR_COUNT:
+	for c in pool:
 		if not c in near: opts.append(c)
-	if opts.is_empty(): opts = range(TREE_COLOR_COUNT)
+	if opts.is_empty(): opts = pool.duplicate()
 	var ci: int = opts[rng.randi() % opts.size()]
 	if at != Vector2.INF: _tree_cols.append([at, ci])
 	rng.randf()                       # 예전과 같은 수만큼 난수를 써서 다른 오브젝트 배치가 바뀌지 않게
@@ -465,7 +468,9 @@ func scatter_forest(edge_spill := 2, density := 1.0) -> void:
 		var size := "l" if rng.randf() < (0.6 if inside else 0.3) else ("m" if rng.randf() < 0.6 else "s")
 		var r: float = {"l": 34.0, "m": 27.0, "s": 19.0}[size]
 		if not free_at(p, r): continue
-		if prop(tree_kind(size, p), p, not inside) == null: continue
+		var tp := prop(tree_kind(size, p, inside), p, not inside)
+		if tp == null: continue
+		if inside: tp.tint = Color(0.84, 0.87, 0.92)       # 숲 덩어리는 한 단계 어둡게 (난수 안 씀)
 		reserve(p, r)
 		if rng.randf() < 0.4:
 			var bp := p + Vector2(rng.randi_range(-16, 16), rng.randi_range(6, 14))
