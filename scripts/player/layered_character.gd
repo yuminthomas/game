@@ -206,8 +206,11 @@ func _update_weapon() -> void:
 	weapon_sprite.position = (hand_pos() + Vector2.from_angle(weapon_sprite.rotation) * weapon_extend).round()
 	var ang: float
 	if weapon_angle_override != null: ang = weapon_angle_override
-	elif weapon_class in ["bow", "staff"]: ang = face.angle() - (0.0 if weapon_class == "bow" else 0.9 * signf(face.x if abs(face.x) > 0.1 else 1.0))
-	else: ang = face.angle() + (1.1 if face.x >= -0.1 else -1.1)
+	# 7단계: 쉬는 자세 — 근접 무기는 옆에 아래로 늘어뜨림, 지팡이는 세워 듦, 활은 앞을 향함
+	# (6단계의 '바라보는 방향 + 63°' 는 90° 로 반올림되면 칼이 뒤로 가로 삐져나와 막대처럼 보였다)
+	elif weapon_class == "bow": ang = snappedf(face.angle(), PI / 2)
+	elif weapon_class == "staff": ang = -PI / 2
+	else: ang = PI / 2
 	# 원칙 0: 월드 스프라이트는 비스듬히 돌리지 않는다 → 90도 단위로만 (도트 직각 유지)
 	ang = snappedf(ang, PI / 2)
 	weapon_sprite.rotation = ang
