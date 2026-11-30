@@ -1,93 +1,70 @@
-"""나무 (docs/ART_STYLE.md 4장). '기둥 + 공' 금지: 줄기 → 재귀 가지 → 가지 끝 잎 덩어리 → 아래쪽 그늘에 드러나는 가지.
+"""나무 (docs/ART_STYLE.md 4장, 원칙 0: 모든 선은 수평·수직).
 
+구조: 계단처럼 좁아지는 줄기 → ㄱ·ㄴ자로 꺾이는 재귀 가지 → 가지 끝마다 각진 잎 덩어리(직각 계단 윤곽)
+      → 덩어리 아래 그늘에 드러나는 짙은 가지 → 위쪽 직사각형 하이라이트, 마른 가지, 꽃·결정.
 종류 4 × 변형 6 × 크기 3 × 색 3:
-  broad  : 넓게 퍼지는 큰 활엽수 (낮게 갈라져 옆으로 퍼짐, 큰 덩어리)
-  tall   : 키 크고 가지가 위로 뻗는 나무 (좁은 각도, 세로로 긴 덩어리)
-  willow : 가지가 축 늘어진 버드나무형 (덩어리 아래로 잎 줄기가 드리움)
-  old    : 잎이 듬성한 고목 (굵고 비틀린 줄기, 작은 덩어리, 마른 가지 많음)
+  broad  : 넓게 퍼지는 큰 활엽수
+  tall   : 키 크고 가지가 위로 뻗는 나무
+  willow : 버드나무형 (늘어진 가지 = 수직 막대 다발)
+  old    : 잎이 듬성한 고목 (굵고 꺾인 줄기, 마른 가지 많음)
 파일: nature/tree_<종류>_<변형 0~5>_<s|m|l>_<색 0~2>.png, 밑동 가운데가 그림 아래 4px 위.
+변형 4 = 빛나는 분홍 꽃, 변형 5 = 청백 결정.
 """
-import math
-
 import numpy as np
 
-from lib import Canvas, col, distance, rng_for, rough_blob, save, stroke, ellipse_mask
+from lib import (Canvas, band_tones, clean_zigzag, col, ortho_blob, paint_index, rect_stroke, rng_for, runs, save)
 from palette import MIX
 
 SIZE = {"s": 0.6, "m": 0.8, "l": 1.0}
 TYPES = {
-    #  캔버스(w,h), 줄기 높이(키 대비), 굵기, 분기 수, 깊이, 퍼짐 각, 첫 가지 길이(키 대비), 덩어리 반지름(키 대비 %), 덩어리 세로비, 마른 가지 비율
-    "broad":  dict(w=112, h=104, trunk=0.22, tw=11, kids=(2, 4), depth=2, spread=1.5, blen=0.26, clump=(17, 26), vy=0.72, dry=0.08),
-    "tall":   dict(w=72, h=128, trunk=0.26, tw=9, kids=(2, 3), depth=3, spread=0.6, blen=0.24, clump=(11, 16), vy=1.2, dry=0.1),
-    "willow": dict(w=104, h=108, trunk=0.26, tw=10, kids=(3, 4), depth=2, spread=1.3, blen=0.24, clump=(13, 19), vy=0.7, dry=0.04),
-    "old":    dict(w=92, h=100, trunk=0.30, tw=13, kids=(2, 3), depth=2, spread=1.2, blen=0.26, clump=(8, 13), vy=0.85, dry=0.4),
+    #  캔버스, 줄기 높이(캔버스 높이 대비), 밑동 굵기, 분기 수, 깊이, 가지 수평 뻗음(캔버스 폭 대비), 가지 수직(높이 대비), 덩어리 폭·높이(px, l 기준), 마른 가지 비율
+    "broad":  dict(w=120, h=100, trunk=0.2, tw=12, kids=(2, 3), depth=2, reach=0.2, rise=0.11, clump=((32, 48), (24, 36)), dry=0.08, mid=0.7),
+    "tall":   dict(w=84, h=128, trunk=0.18, tw=10, kids=(2, 2), depth=3, reach=0.14, rise=0.15, clump=((20, 30), (18, 28)), dry=0.12, mid=1.6),
+    "willow": dict(w=108, h=108, trunk=0.26, tw=11, kids=(2, 3), depth=2, reach=0.19, rise=0.09, clump=((28, 40), (18, 26)), dry=0.05, mid=0.6),
+    "old":    dict(w=96, h=96, trunk=0.3, tw=14, kids=(2, 3), depth=2, reach=0.2, rise=0.12, clump=((16, 24), (12, 18)), dry=0.45, mid=0.3),
 }
 COLORS = {"broad": ["leaf", "leaf_mint", "leaf_blue"], "tall": ["leaf_deep", "leaf", "leaf_blue"],
           "willow": ["leaf_mint", "leaf", "leaf_deep"], "old": ["leaf", "leaf_deep", "leaf_dusk"]}
+BARK = ["D0", "V0", "V1", "E2"]       # 어두운 면 → 밝은 면 (+ 왼쪽 밝은 줄)
 
 
-def grow(rng, p, ang, length, width, depth, cfg, out_branches, tips):
-    """재귀 분기. 가지는 2~3마디로 계단식으로 꺾인다."""
-    segs = int(rng.integers(2, 4))
-    pts = [p]
-    widths = [width]
-    a = ang
-    x, y = p
-    for s in range(segs):
-        a += (rng.random() - 0.5) * 0.7
-        L = length / segs
-        x += math.cos(a) * L
-        y += math.sin(a) * L
-        pts.append((x, y))
-        widths.append(max(0.008, width * (1.0 - 0.35 * (s + 1) / segs)))
-    out_branches.append((pts, widths, depth))
-    if depth <= 0 or width < 0.012:
-        tips.append(((x, y), a, depth))
+def trunk_rects(rng, cx, base_y, height, w0, lean):
+    """계단처럼 좁아지는 줄기: 구간마다 폭이 1~2px 줄고, 기울기는 구간마다 1~2px 옆으로 옮김."""
+    rects = []
+    y = base_y
+    x = cx
+    w = w0
+    for L in runs(rng, int(height), 4, 9):
+        rects.append((int(round(x - w / 2)), int(y - L), int(w), int(L)))
+        y -= L
+        w = max(3, w - int(rng.integers(1, 3)))
+        if rng.random() < 0.55: x += lean * int(rng.integers(1, 3))
+    return rects, (x, y, w)
+
+
+def branch(rng, x, y, w, dirx, depth, cfg, W, H, segs, tips):
+    """ㄱ·ㄴ자 가지: 위로 a → 옆으로 b (또는 옆 → 위). 끝에서 다시 갈라진다."""
+    reach = cfg["reach"] * W * (0.6 + rng.random() * 0.6) * (0.75 ** (cfg["depth"] - depth))
+    rise = cfg["rise"] * H * (0.6 + rng.random() * 0.6) * (0.8 ** (cfg["depth"] - depth))
+    if cfg is TYPES["tall"]: reach *= 0.6; rise *= 1.4
+    nx = int(round(x + dirx * reach))
+    ny = int(round(y - rise))
+    nx = max(6, min(W - 6, nx)); ny = max(10, ny)
+    if rng.random() < 0.6:
+        path = [(x, y, x, ny), (x, ny, nx, ny)]               # ㄱ: 위로 → 옆으로
+    else:
+        mid = int(round(x + dirx * reach * 0.5))
+        path = [(x, y, mid, y), (mid, y, mid, ny), (mid, ny, nx, ny)]   # 옆 → 위 → 옆
+    for p in path:
+        segs.append((p, max(1, w)))
+    if depth <= 1 or w <= 2:
+        tips.append((nx, ny, w))
         return
     k = int(rng.integers(cfg["kids"][0], cfg["kids"][1] + 1))
-    if depth == 1: k = max(1, k - 1)
-    base = a
-    for i in range(k):
-        off = (i - (k - 1) / 2) / max(1, (k - 1) / 2) if k > 1 else 0.0
-        na = base + off * cfg["spread"] * 0.5 + (rng.random() - 0.5) * 0.5
-        # 위로 향하도록 살짝 끌어당김 (버드나무는 옆으로)
-        up = -math.pi / 2
-        pull = 0.15 if cfg is not TYPES["willow"] else 0.02
-        na += (up - na) * pull
-        nl = length * (0.62 + rng.random() * 0.22)
-        grow(rng, (x, y), na, nl, width * (0.58 + rng.random() * 0.12), depth - 1, cfg, out_branches, tips)
-
-
-def skeleton(kind, rng, cfg):
-    """추상 좌표(밑동 (0,0), 위가 음수)에서 줄기·가지·잎 덩어리를 만든다. 나중에 캔버스에 맞춰 늘이고 줄인다."""
-    lean = (rng.random() - 0.5) * (0.35 if kind != "old" else 0.6)
-    th = cfg["trunk"] * (0.9 + rng.random() * 0.25)
-    tw = 0.10 * cfg["tw"] / 11.0
-    tpts, tws = [], []
-    n = 5
-    bend_a = (rng.random() - 0.5) * 0.08
-    for i in range(n + 1):
-        t = i / n
-        tpts.append((lean * th * t + math.sin(t * math.pi) * bend_a, -th * t))
-        tws.append(tw * (1.0 - 0.45 * t) * (1.25 if i == 0 else 1.0))
-    branches, tips = [], []
-    grow(rng, tpts[-1], -math.pi / 2 + lean, cfg["blen"] * (0.9 + rng.random() * 0.2), tw * 0.72, cfg["depth"], cfg, branches, tips)
-    if kind in ("broad", "old") and rng.random() < 0.8:
-        i = int(rng.integers(2, 4))
-        side = -1 if rng.random() < 0.5 else 1
-        grow(rng, tpts[i], -math.pi / 2 + side * (0.9 + rng.random() * 0.3), cfg["blen"] * 0.6, tw * 0.45, 1, cfg, branches, tips)
-    clumps, dry = [], []
-    r0, r1 = cfg["clump"]
-    for (p, a, d) in tips:
-        if rng.random() < cfg["dry"]:
-            dry.append((p, a)); continue
-        r = (r0 + rng.random() * (r1 - r0)) / 100.0
-        for j in range(int(rng.integers(1, 4))):
-            rr = r * (1.0 if j == 0 else 0.55 + rng.random() * 0.3)
-            ox = (rng.random() - 0.5) * r * 1.4 if j else 0
-            oy = (rng.random() - 0.7) * r * 0.9 if j else -r * 0.3
-            clumps.append([p[0] + ox, p[1] + oy, rr, rr * cfg["vy"] * (0.85 + rng.random() * 0.3)])
-    return dict(tpts=tpts, tws=tws, branches=branches, clumps=clumps, dry=dry, tw=tw, th=th)
+    dirs = [-1, 1] if k == 2 else [-1, 0, 1]
+    if k == 2 and rng.random() < 0.3: dirs = [dirx, -dirx * 0.3]
+    for d in dirs:
+        branch(rng, nx, ny, max(1, w - int(rng.integers(1, 3))), d if d != 0 else 0.25 * dirx, depth - 1, cfg, W, H, segs, tips)
 
 
 def make(kind, var, size, ci):
@@ -95,124 +72,163 @@ def make(kind, var, size, ci):
     k = SIZE[size]
     W, H = int(cfg["w"] * k) + 8, int(cfg["h"] * k) + 8
     cv = Canvas(W, H)
-    rng = rng_for("tree6", kind, var, size, ci)
+    rng = rng_for("tree7", kind, var, size, ci)
     leaf = MIX[COLORS[kind][ci]]
-    bark = ["D0", "V0", "V1"]
-    sk = skeleton(kind, rng, cfg)
-    # ---------- 캔버스에 맞추기: 밑동은 아래 가운데, 가장 넓은 쪽이 캔버스를 채우게
-    xs = [c[0] - c[2] for c in sk["clumps"]] + [c[0] + c[2] for c in sk["clumps"]] + [p[0] for b in sk["branches"] for p in b[0]]
-    ys = [c[1] - c[3] for c in sk["clumps"]] + [p[1] for b in sk["branches"] for p in b[0]]
-    minx, maxx, miny = min(xs + [-0.05]), max(xs + [0.05]), min(ys + [-0.3])
     base_y = H - 5
-    sc = min((H - 10) / -miny, (W - 8) / max(1e-3, 2 * max(-minx, maxx)))
-    cx = W / 2 - (minx + maxx) / 2 * sc * 0.3
-    T = lambda p: (cx + p[0] * sc, base_y + p[1] * sc)
-    tpts = [T(p) for p in sk["tpts"]]
-    tws = [max(2.0, w * sc) for w in sk["tws"]]
-    tw = tws[0]
-    th = base_y - tpts[-1][1]
+    cx = W // 2 + int(rng.integers(-3, 4))
+    lean = int(rng.choice([-1, 0, 1])) if kind != "old" else int(rng.choice([-1, 1]))
+    tw = max(4, int(cfg["tw"] * k * (0.9 + rng.random() * 0.25)))
 
     # ---------- 1. 줄기 + 뿌리
-    trunk = stroke(W, H, tpts, tws)
-    roots = np.zeros_like(trunk)
-    for r in range(int(rng.integers(2, 5))):
-        side = -1 if r % 2 == 0 else 1
-        rl = (4 + rng.random() * 6) * k + tw * 0.4
-        sx = tpts[0][0] + side * tw * (0.15 + rng.random() * 0.25)
-        pts = [(sx, base_y - 2 - rng.random() * 2), (sx + side * rl * 0.55, base_y + 0.5), (sx + side * rl, base_y + 1.5 + rng.random())]
-        roots |= stroke(W, H, pts, [tw * 0.45, tw * 0.25, 1.0])
-    # ---------- 2. 가지
-    branches = [([T(p) for p in pts], [max(1.0, w * sc) for w in ws], d) for pts, ws, d in sk["branches"]]
-    bmask = np.zeros((H, W), bool)
-    for pts, ws, d in branches:
-        bmask |= stroke(W, H, pts, ws)
-    # ---------- 3. 잎 덩어리
-    clumps = sorted([(T(c[:2])[0], T(c[:2])[1], c[2] * sc, c[3] * sc) for c in sk["clumps"]], key=lambda c: c[1])
+    trects, (fx, fy, fw) = trunk_rects(rng, cx, base_y, H * cfg["trunk"] * (0.9 + rng.random() * 0.2), tw, lean)
+    trunk = np.zeros((H, W), bool)
+    for (x, y, w, h) in trects:
+        trunk[max(0, y):y + h, max(0, x):x + w] = True
+    roots = np.zeros((H, W), bool)
+    for side in (-1, 1):
+        for r in range(int(rng.integers(1, 3))):
+            L = int(rng.integers(3, 8 + int(tw * 0.4)))
+            ry = base_y - 1 - r * int(rng.integers(1, 3))
+            x0 = cx + side * (tw // 2)
+            xa, xb = (x0 - L, x0) if side < 0 else (x0, x0 + L)
+            roots[ry:ry + 2, max(0, xa):min(W, xb)] = True                         # 수평으로 뻗고
+            xe = xa if side < 0 else xb - 1
+            roots[ry:min(H, ry + 2 + int(rng.integers(1, 3))), max(0, xe):xe + 1 + (r == 0)] = True  # 직각으로 꺾여 박힘
+    # ---------- 2. 가지 (재귀, ㄱ·ㄴ자)
+    segs, tips = [], []
+    fx, fy = int(round(fx)), int(round(fy))
+    first = [-1, 1] if rng.random() < 0.5 else [1, -1]
+    for d in first[: int(rng.integers(2, 3))]:
+        branch(rng, fx, fy + 2, max(2, fw - 1), d, cfg["depth"], cfg, W, H, segs, tips)
+    if kind in ("broad", "tall") and rng.random() < 0.7:          # 가운데로 곧게 오르는 가지
+        branch(rng, fx, fy + 2, max(2, fw - 2), 0.2 * first[0], cfg["depth"], cfg, W, H, segs, tips)
+    if kind in ("broad", "old") and len(trects) > 3 and rng.random() < 0.8:   # 줄기 중간의 낮은 가지
+        x, y, w, h = trects[len(trects) // 2]
+        branch(rng, x + (w if first[0] > 0 else 0), y + h // 2, 2, first[0], 1, cfg, W, H, segs, tips)
+    bmask = rect_stroke(W, H, [s[0] for s in segs], [s[1] for s in segs])
+
+    # ---------- 3. 잎 덩어리 (가지 끝마다 1~3개, 크기 제각각)
+    (cw0, cw1), (ch0, ch1) = cfg["clump"]
+    clumps = []
+    dry = []
+    for (x, y, w) in tips:
+        if rng.random() < cfg["dry"]:
+            dry.append((x, y)); continue
+        for j in range(int(rng.integers(1, 4))):
+            s = 1.0 if j == 0 else 0.5 + rng.random() * 0.3
+            cw = int((cw0 + rng.random() * (cw1 - cw0)) * k * s)
+            chh = int((ch0 + rng.random() * (ch1 - ch0)) * k * s)
+            ox = int(rng.integers(-cw // 2, cw // 2 + 1)) if j else int(rng.integers(-cw // 5, cw // 5 + 1))
+            oy = int(rng.integers(-chh // 2, chh // 3 + 1)) if j else -int(chh * 0.35)
+            x0 = max(1, x + ox - cw // 2); y0 = max(1, y + oy - chh // 2)
+            x1 = min(W - 1, x0 + cw); y1 = min(H - 8, y0 + chh)
+            if x1 - x0 > 5 and y1 - y0 > 4:
+                clumps.append((x0, y0, x1, y1))
+    # 가지 중간 마디에도 덩어리 (잎이 가지를 따라 붙음, 수관이 한 덩어리가 아니게)
+    for (seg, w) in segs:
+        if rng.random() < cfg["mid"] * 0.5:
+            x, y = seg[2], seg[3]
+            cw = int((cw0 + rng.random() * (cw1 - cw0)) * k * (0.45 + rng.random() * 0.25))
+            chh = int((ch0 + rng.random() * (ch1 - ch0)) * k * (0.45 + rng.random() * 0.25))
+            x0 = max(1, x - cw // 2); y0 = max(1, y - chh // 2 - 2)
+            x1 = min(W - 1, x0 + cw); y1 = min(H - 8, y0 + chh)
+            if x1 - x0 > 5 and y1 - y0 > 4 and y1 < H * (0.8 if kind == "tall" else 0.75): clumps.append((x0, y0, x1, y1))
+    clumps.sort(key=lambda c: c[1])                  # 뒤(위)부터 → 앞(아래)이 위에 그려짐
     canopy = np.zeros((H, W), bool)
     cmasks = []
-    for (x, y, rx, ry) in clumps:
-        big = rx > 6
-        m = rough_blob(W, H, x, y, rx, ry, rng, wobble=0.25, step=2, bite=0.25 if big else 0.0, scatter=0.03 if big else 0.0, flat_bottom=0.3)
+    for (x0, y0, x1, y1) in clumps:
+        big = (x1 - x0) > 12
+        m = ortho_blob(W, H, x0, y0, x1, y1, rng, lo=2 if not big else 3, hi=5 if not big else 8,
+                       tips=0.035 if big else 0.0, notches=0.5 if big else 0.0, flat_bottom=0.3)
         cmasks.append(m)
         canopy |= m
-    dry_tips = [(T(p), a) for p, a in sk["dry"]]
 
-    # ---------- 칠하기
+    # ---------- 칠하기: 뿌리·줄기 (세로로 나뉜 밝은 면·어두운 면)
     wood = trunk | roots
-    cv.shade_flat(wood, bark, bias=-0.05, step=1, base_h=0.6, bulge=3, top_light=0.0)
-    # 왼쪽 밝은 면 1px 선, 껍질 줄, 옹이, 아래쪽 이끼
-    left = wood & ~np.roll(wood, 1, axis=1)
-    cv.rgb[left & trunk] = col("E2")
-    ys_, xs_ = np.nonzero(trunk)
-    for i in range(int(2 + tw * 0.6)):
-        j = rng.integers(0, len(ys_))
-        x, y = xs_[j], ys_[j]
-        for q in range(int(rng.integers(2, 5))):
-            if trunk[min(H - 1, y + q), x] and not left[min(H - 1, y + q), x]: cv.px(x, y + q, "D0", 0.6)
-    yy, xx = np.mgrid[0:H, 0:W]
-    moss = trunk & (yy > base_y - th * 0.4) & (rng.random((H, W)) < 0.3) & ~left
-    cv.rgb[moss & (xx < tpts[0][0])] = col("T1")
-    cv.shade_flat(bmask & ~wood, bark, bias=-0.1, step=1, base_h=1.4, bulge=2, top_light=0.0)
+    cv.fill(wood, BARK[1], 0.6)
+    for (x, y, w, h) in trects:
+        dark_w = max(1, w // 3)
+        cv.rgb[max(0, y):y + h, x + w - dark_w:x + w][wood[max(0, y):y + h, x + w - dark_w:x + w]] = col(BARK[0])
+        cv.rgb[max(0, y):y + h, x:x + 1][wood[max(0, y):y + h, x:x + 1]] = col(BARK[3])   # 왼쪽 밝은 줄
+    cv.rgb[roots & ~trunk] = col(BARK[0])
+    # 옹이·껍질·이끼: 직사각형 조각
+    for (x, y, w, h) in trects:
+        if h > 5 and w > 4 and rng.random() < 0.5:
+            ky = y + int(rng.integers(1, h - 2)); kx = x + int(rng.integers(1, max(2, w - 3)))
+            cv.rgb[ky:ky + 2, kx:kx + 2] = col("D0")
+        if rng.random() < 0.35:
+            sy = y + int(rng.integers(0, max(1, h - 3))); sx = x + 1 + int(rng.integers(0, max(1, w - 3)))
+            cv.rgb[sy:sy + int(rng.integers(2, 4)), sx:sx + 1] = col(BARK[0])
+    lowest = trects[0]
+    if rng.random() < 0.8:
+        mx, my = lowest[0] + 1, lowest[1] + int(rng.integers(1, max(2, lowest[3] - 2)))
+        cv.rgb[my:my + 2, mx:mx + int(rng.integers(2, 4))] = col("T2")
+    cv.fill(bmask & ~wood, BARK[1], 1.4)
+    edge_r = bmask & ~np.roll(bmask, -1, axis=1)
+    cv.rgb[edge_r & ~wood] = col(BARK[0])
 
+    # ---------- 잎 덩어리: 수평 경계 명암 3단계 + 덩어리 아래 가장자리 어둡게
     for m in cmasks:
-        cv.shade_flat(m, leaf, bias=-0.04 + rng.random() * 0.06, step=2, base_h=2.0, bulge=7, top_light=0.55)
-        under = m & np.roll(~m, -2, axis=0) & (distance(m) <= 2)
-        cv.rgb[under] = col(leaf[0])
-
+        idx = band_tones(m, 3, rng, lo=5, hi=12, top_frac=0.14, bot_frac=0.22, jitter=0.6)
+        paint_index(cv, m, idx, leaf[1:], 2.0)
+        p = np.pad(m, 1)
+        bottom = m & ~p[2:, 1:-1]
+        bottom2 = m & ~np.pad(m, ((0, 2), (0, 0)))[2:, :]
+        cv.rgb[bottom | bottom2] = col(leaf[0])
+    # 아래쪽 그늘: 수관 아래 1/3 + 가지 둘레 → 가장 어두운 잎색, 그 위로 짙은 가지가 드러남
+    yy = np.mgrid[0:H, 0:W][0]
     cys = np.nonzero(canopy)[0]
     if len(cys):
         ctop, cbot = cys.min(), cys.max()
-        low = canopy & (yy > ctop + (cbot - ctop) * 0.6)
-        near_b = np.zeros_like(canopy)
-        for pts, ws, d in branches:
-            near_b |= stroke(W, H, pts, [w + 4 * k for w in ws])
-        shade = canopy & (low | near_b) & (yy > ctop + (cbot - ctop) * 0.4)
+        near = rect_stroke(W, H, [s[0] for s in segs], [s[1] + int(4 * k) for s in segs])
+        shade = canopy & ((yy > ctop + (cbot - ctop) * 0.62) | (near & (yy > ctop + (cbot - ctop) * 0.35)))
+        shade = clean_zigzag(shade)
         cv.rgb[shade] = col(leaf[0])
-        vis_b = bmask & shade
-        cv.rgb[vis_b] = col(bark[0])
-        ring = (np.roll(vis_b, 1, 0) | np.roll(vis_b, -1, 1)) & shade & ~vis_b & (rng.random((H, W)) < 0.35)
-        cv.rgb[ring] = col("D0")
-
-    for (p, a) in dry_tips:
-        L = (5 + rng.random() * 8) * k
-        pts = [p, (p[0] + math.cos(a) * L * 0.6, p[1] + math.sin(a) * L * 0.6), (p[0] + math.cos(a + 0.4) * L, p[1] + math.sin(a + 0.4) * L)]
-        cv.fill(stroke(W, H, pts, [1.5, 1.0, 1.0]), bark[1], 1.5)
-    top_edge = canopy & ~np.roll(canopy, 1, axis=0)
-    ys_, xs_ = np.nonzero(top_edge)
-    for j in rng.permutation(len(ys_))[: max(2, len(ys_) // 9)]:
-        cv.px(xs_[j], ys_[j] + 1, leaf[-1], 2.5)
-    for j in rng.permutation(len(ys_))[: max(1, len(ys_) // 25)]:
-        cv.px(xs_[j], ys_[j] - 1, leaf[-2], 2.5)
-        cv.px(xs_[j] + 1, ys_[j] - 2, leaf[-2], 2.5)
-
+        vis = bmask & shade
+        cv.rgb[vis] = col(BARK[0])
+    # 마른 가지: 잎 밖으로 삐져나온 ㄱ자 가는 가지
+    for (x, y) in dry:
+        a, b = int(rng.integers(3, 8)), int(rng.integers(2, 6))
+        d = 1 if rng.random() < 0.5 else -1
+        m = rect_stroke(W, H, [(x, y, x, y - a), (x, y - a, x + d * b, y - a)], 1)
+        cv.fill(m, BARK[1], 1.5)
+    # 위쪽 직사각형 하이라이트 (몇 개만), 튀어나온 잎
+    p = np.pad(canopy, 1)
+    top_edge = canopy & ~p[:-2, 1:-1]
+    ys, xs = np.nonzero(top_edge)
+    for j in rng.permutation(len(ys))[: max(2, len(ys) // 20)]:
+        w_ = int(rng.integers(2, 4))
+        cv.rgb[ys[j] + 1:ys[j] + 2, xs[j]:xs[j] + w_] = col(leaf[-1])
+    # 버드나무: 덩어리 아래로 드리운 수직 막대 다발 (끝만 한 칸 옆으로)
     if kind == "willow":
-        for (x, y, rx, ry) in clumps:
-            for s_ in range(int(rng.integers(2, 5))):
-                sx = x + (rng.random() - 0.5) * rx * 1.4
-                sy = y + ry * 0.4
-                L = (10 + rng.random() * 18) * k
-                pts = [(sx, sy)]
-                for q in range(3):
-                    sx += (rng.random() - 0.5) * 2
-                    sy += L / 3
-                    pts.append((sx, sy))
-                sm = stroke(W, H, pts, [2.4, 2.0, 1.6, 1.0]) & ~canopy
-                cv.fill(sm, leaf[1], 1.6)
-                cv.rgb[sm & ~np.roll(sm, -1, axis=1)] = col(leaf[0])
-
-    if var == 5:
-        for j in range(int(3 + 4 * k)):
-            pts, ws, d = branches[rng.integers(0, len(branches))]
-            x, y = pts[-1]
-            x, y = int(x + (rng.random() - 0.5) * 6), int(y + (rng.random() - 0.5) * 6)
-            for dx, dy, c in [(0, -1, "B5"), (0, 0, "B4"), (-1, 0, "B3"), (1, 0, "B4"), (0, 1, "B2")]:
-                cv.px(x + dx, y + dy, c, 2.6)
+        for (x0, y0, x1, y1) in clumps:
+            cols_ = list(range(x0 + 1, max(x0 + 2, x1 - 1), 3))
+            rng.shuffle(cols_)
+            for sx in cols_[: int(rng.integers(2, 6))]:
+                sy = y1 - 2
+                L = int((8 + rng.random() * 16) * k)
+                ww = 2 if rng.random() < 0.5 else 1
+                strand = np.zeros((H, W), bool)
+                strand[sy:min(H - 6, sy + L), sx:sx + ww] = True
+                hook = sx + (ww if rng.random() < 0.5 else -1)
+                if sy + L < H - 6: strand[sy + L - 1:sy + L, max(0, hook):hook + 1] = True
+                strand &= ~canopy
+                cv.fill(strand, leaf[2], 1.6)
+                cv.rgb[strand & ~np.roll(strand, -1, axis=1)] = col(leaf[1])
+    # 변형 4: 빛나는 분홍 꽃 (2×1), 변형 5: 청백 결정 (각진 기둥)
     if var == 4:
-        ys_, xs_ = np.nonzero(canopy)
-        for j in rng.permutation(len(ys_))[: int(6 + 8 * k)]:
-            if rng.random() < 0.6:
-                cv.px(xs_[j], ys_[j], "P3", 2.6); cv.px(xs_[j] + 1, ys_[j], "P2", 2.6)
-    cv.outline_bottom(bark[0], wood)
+        ys, xs = np.nonzero(canopy & ~shade if len(cys) else canopy)
+        for j in rng.permutation(len(ys))[: int(5 + 7 * k)]:
+            cv.rgb[ys[j], xs[j]:xs[j] + 2] = col("P3")
+            cv.rgb[ys[j] + 1, xs[j]:xs[j] + 1] = col("P2")
+    if var == 5:
+        for j in range(int(3 + 3 * k)):
+            (x0, y0, x1, y1), wseg = segs[rng.integers(0, len(segs))]
+            x, y = (x0 + x1) // 2, (y0 + y1) // 2 - 2
+            for (xx, ya, yb, c) in ((x, y - 2, y + 1, "B5"), (x + 1, y - 1, y + 2, "B3")):
+                m = np.zeros((H, W), bool); m[max(0, ya):yb, xx:xx + 1] = True
+                cv.fill(m, c, 2.6)
+    cv.alpha &= True
     return cv
 
 
