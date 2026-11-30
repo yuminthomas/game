@@ -94,7 +94,7 @@ GDD 11-3 의 레이어 목록에 장갑·신발 색 반영(GDD 9-2)을 위해 `f
 ## 5-1. 자연물·오브젝트 (6단계)
 | 경로 | 내용 |
 |---|---|
-| `nature/tree_<target\|broad\|tall\|old>_<변형 0~5>_<s\|m\|l>_<색 0~2>.png` | 나무 216장 (`trees.py`, 7단계 상자 나무). 변형 4 = 분홍 결정 상자, 5 = 청백 결정 상자. 밑동 가운데가 그림 아래 3px 위. 바닥 그림자 직사각형 `nature/tree_shadows.json` |
+| `nature/tree_<round\|tall\|small>_<변형 0~3>_<s\|m\|l>_<색 0~5>.png` | 나무 216장 (`trees.py`, 8단계 직사각형 잎). 밑동 가운데가 그림 아래 3px 위. 바닥 그림자 직사각형 `nature/tree_shadows.json` |
 | `nature/bush_<low\|fern\|flower\|big\|thicket>_<변형 0~3>_<색 0~2>.png` | 덤불 60장 (`flora.py`). big·thicket 은 막고 나머지는 지나감(스치면 1px 흔들림) |
 | `nature/grass_<0~5>`, `tuft_<0~3>`, `flower_<pink\|white\|blue>_<0~2>`, `mushroom_<0~3>`(2·3 빛남), `glowplant_<0~3>`, `rock_<s\|m\|l>_<0~2>_<이끼 0/1>`, `pebble_<0~3>`, `leaves_<0~3>` | 풀숲(수직 막대), 꽃, 버섯, 빛나는 식물, 바위, 자갈, 낙엽 |
 | `props/ruin_wall_<0~3>`, `pillar_<0~3>`, `arch_<0/1>`, `statue_aurelian`, `statue_head_<0/1>`, `block_<0~2>`, `rubble_<0~2>` | 웅장한 크기의 메리디안 유적 (`giants.py`, 7단계 [8]) |
