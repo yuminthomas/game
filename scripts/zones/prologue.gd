@@ -12,9 +12,14 @@ static func play(zones: ZoneManager) -> void:
 	DayNight.time = float(Data.raw.zones.day_night.start_time)
 	var tree := zones.get_tree()
 	await tree.create_timer(0.6).timeout
+	# 기억 연출: 어둠이 걷히며 청백 빛이 천천히 흩어진다
+	Transition._setup(0)
+	Transition.mat.set_shader_parameter("progress", 1.0)
+	Transition.covered = true
 	var tw := zones.create_tween()
-	tw.tween_property(zones.fade, "color:a", 0.0, 3.0)
+	tw.tween_property(zones.fade, "color:a", 0.0, 1.2)
 	await tw.finished
+	await Transition.light_in(2.4)
 	await tree.create_timer(0.8).timeout
 	p.look.anim_speed = 0.6
 	await tree.create_timer(1.6).timeout

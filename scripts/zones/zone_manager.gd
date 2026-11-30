@@ -34,13 +34,11 @@ func start(id: String, portal_id := "") -> void:
 func travel(id: String, portal_id: String) -> void:
 	if busy: return
 	busy = true
-	var tw := create_tween()
-	tw.tween_property(fade, "color:a", 1.0, 0.4)
-	await tw.finished
+	# 빛으로 번지는 전환 (Transition): 빛이 화면을 덮었다가 새 구역에서 걷힌다
+	await Transition.light_out()
 	_load(id, portal_id)
-	var tw2 := create_tween()
-	tw2.tween_property(fade, "color:a", 0.0, 0.4)
-	await tw2.finished
+	await get_tree().process_frame
+	await Transition.light_in()
 	busy = false
 
 func _instance(id: String) -> Node2D:
@@ -99,6 +97,7 @@ func _setup_camera(r: Rect2) -> void:
 		cam.limit_rect = r
 		current.add_child(cam)
 	cam.make_current()
+	cam.enter_zoom.call_deferred()
 
 func _preload_neighbors(id: String) -> void:
 	for p in current.find_children("*", "Portal", true, false):
@@ -115,6 +114,7 @@ func mark_elite_dead(spawner_id: String) -> void:
 
 ## 죽었을 때: 마지막으로 쉰 쉼터 등불 (없으면 구역 시작점)
 func respawn_player() -> void:
+	if Transition.covered: Transition.light_in.call_deferred(0.9)
 	var r: Dictionary = Game.data.respawn
 	if r.is_empty() or r.zone == current_id:
 		player.global_position = r.get("pos", player.spawn_point) if not r.is_empty() else player.spawn_point

@@ -548,6 +548,7 @@ func _die(hit: HitInfo) -> void:
 	Fx.burst(global_position + Vector2(0, -10), Color(0.8, 0.95, 1.0), 40, 60, 1.5)
 	data.lose_exp_on_death()
 	Game.notify("쓰러졌다… 마지막으로 쉰 등불에서 다시 깨어난다", Color(0.8, 0.8, 0.9))
+	Transition.death()      # 화면 연출: 결정이 부서지는 전환
 
 func _update_dead(dt: float) -> void:
 	look.modulate.a = maxf(0.0, 1.0 - state_t / 1.2)

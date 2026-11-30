@@ -5,6 +5,8 @@ extends Control
 var ui: UIRoot
 var cards: Array = []
 var offers: Array = []
+var _t := 0.0
+var _glows: Array = []        # 카드 빛 StyleBoxFlat (숨쉬기)
 
 func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -15,6 +17,7 @@ func open(list: Array) -> void:
 	offers = list
 	for c in cards: c.queue_free()
 	cards.clear()
+	_glows.clear()
 	visible = true
 	move_to_front()
 	get_tree().paused = true
@@ -31,19 +34,57 @@ func open(list: Array) -> void:
 		card.scale = Vector2(0, 1)
 		add_child(card)
 		cards.append(card)
+		# 뒤집히며 등장: 뒷면이 펼쳐졌다 접히고, 앞면이 튀며 펼쳐진 뒤 하얗게 번쩍
+		var front: Control = card.get_meta("front")
+		var back: Control = card.get_meta("back")
+		var flash: ColorRect = card.get_meta("flash")
+		front.visible = false; back.visible = true
 		var tw := card.create_tween()
-		tw.tween_interval(0.12 * i)
-		tw.tween_property(card, "scale", Vector2(1, 1), 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tw.tween_interval(0.14 * i)
+		tw.tween_callback(func(): Audio.ui("ui_open"))
+		tw.tween_property(card, "scale", Vector2(1, 1), 0.16).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		tw.tween_property(card, "scale", Vector2(0, 1), 0.1).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+		tw.tween_callback(func(): front.visible = true; back.visible = false; flash.color.a = 0.85)
+		tw.tween_property(card, "scale", Vector2(1, 1), 0.24).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tw.parallel().tween_property(flash, "color:a", 0.0, 0.35)
 
 func _card(o: Dictionary, i: int) -> PanelContainer:
 	var s: Dictionary = Data.skills[o.id]
 	var tier: Dictionary = Data.skill_tiers[s.tier]
 	var p := PanelContainer.new()
-	p.add_theme_stylebox_override("panel", UITheme.box(Color(0.07, 0.08, 0.16, 0.97), Color(tier.color), 2, 6))
+	# 등급색 카드 테두리 + 바깥으로 번지는 빛 (숨쉬기)
+	var tc := Color(tier.color)
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.05, 0.06, 0.14, 0.97)
+	sb.border_color = tc
+	sb.set_border_width_all(2)
+	sb.set_content_margin_all(6)
+	sb.shadow_color = Color(tc.r, tc.g, tc.b, 0.45)
+	sb.shadow_size = 7
+	sb.anti_aliasing = false
+	p.add_theme_stylebox_override("panel", sb)
+	_glows.append(sb)
 	p.mouse_filter = Control.MOUSE_FILTER_STOP
+	var stack := Control.new()
+	stack.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.add_child(stack)
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 4)
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	p.add_child(v)
+	# 뒷면: 메리디안 문양 (결정 + 금 구분선)
+	var back := VBoxContainer.new()
+	back.alignment = BoxContainer.ALIGNMENT_CENTER
+	back.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	back.add_child(UITheme.divider())
+	back.add_child(UITheme.gem_rect(true))
+	back.add_child(UITheme.divider())
+	p.add_child(back)
+	var flash := ColorRect.new()
+	flash.color = Color(1, 1, 1, 0)
+	flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.add_child(flash)
+	p.set_meta("front", v); p.set_meta("back", back); p.set_meta("flash", flash)
 	var top := UITheme.label("%d" % (i + 1), 10, UITheme.TEXT_DIM)
 	v.add_child(top)
 	var icon := TextureRect.new()
@@ -69,9 +110,24 @@ func _card(o: Dictionary, i: int) -> PanelContainer:
 	var info := UITheme.label("기력 %d · 쿨 %ds" % [s.stamina, s.cooldown], 9, UITheme.TEXT_DIM)
 	v.add_child(info)
 	p.gui_input.connect(func(e): if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT: choose(i))
-	p.mouse_entered.connect(func(): p.modulate = Color(1.15, 1.15, 1.15))
-	p.mouse_exited.connect(func(): p.modulate = Color.WHITE)
+	p.mouse_entered.connect(func():
+		p.modulate = Color(1.15, 1.15, 1.15)
+		Audio.ui("ui_hover")
+		p.create_tween().tween_property(p, "position:y", get_viewport_rect().size.y / 2 - 96, 0.12))
+	p.mouse_exited.connect(func():
+		p.modulate = Color.WHITE
+		p.create_tween().tween_property(p, "position:y", get_viewport_rect().size.y / 2 - 90, 0.12))
 	return p
+
+func _draw() -> void:
+	# 카드 뒤 화면을 어둡게
+	draw_rect(Rect2(Vector2.ZERO, get_viewport_rect().size), Color(0.01, 0.01, 0.05, 0.55))
+
+func _process(delta: float) -> void:
+	if not visible: return
+	_t += delta
+	for sb in _glows:
+		sb.shadow_color.a = 0.32 + 0.18 * sin(_t * 2.4)
 
 func _unhandled_key_input(event: InputEvent) -> void:
 	if not visible or not event.pressed: return
@@ -84,6 +140,7 @@ func choose(i: int) -> void:
 	if not visible: return
 	var o: Dictionary = offers[i]
 	var lv := Game.data.learn_skill(o.id)
+	Audio.ui("ui_levelup")
 	ui.show_notice("%s %s" % [Data.skills[o.id].name, "습득!" if lv == 1 else "Lv%d" % lv], UITheme.CRYSTAL)
 	for j in cards.size():
 		var c: Control = cards[j]

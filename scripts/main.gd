@@ -14,6 +14,10 @@ func _ready() -> void:
 	lighting = WorldLighting.new()
 	lighting.name = "Lighting"
 	add_child(lighting)
+	var weather := Weather.new()
+	weather.name = "Weather"
+	weather.lighting = lighting
+	add_child(weather)
 	zones.zone_changed.connect(_on_zone)
 	var start: Dictionary = Data.raw.zones.start
 	var first = not Game.data.flags.get("prologue_done", false)
@@ -22,4 +26,4 @@ func _ready() -> void:
 
 func _on_zone(id: String) -> void:
 	var z: Dictionary = Data.raw.zones.zones.get(id, {})
-	Audio.play_zone(z.get("bgm", ""), z.get("ambience", ""))
+	Audio.play_zone(z.get("music", {}), z.get("ambience", ""))

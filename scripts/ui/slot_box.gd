@@ -14,6 +14,11 @@ var is_new := false
 var locked := false
 var highlight := false
 var empty_hint := ""
+var glow := 0.0              # 등급 빛 세기 (희귀 이상, set_grade)
+var ready_sound := false     # 쿨타임이 끝나면 반짝 + 소리 (퀵슬롯)
+var _flash := 0.0
+var _prev_cd := 0.0
+var _t := 0.0
 var payload = null           # 드래그 시 넘길 데이터 (null 이면 드래그 불가)
 var accept: Callable         # func(data) -> bool
 var on_drop: Callable        # func(data)
@@ -33,8 +38,28 @@ func _init(sz := Vector2(20, 20)) -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 
 func _ready() -> void:
-	mouse_entered.connect(func(): if not Controls.is_mobile(): _hover_in())
-	mouse_exited.connect(func(): if ui and not Controls.is_mobile(): ui.hide_tooltip())
+	mouse_entered.connect(func():
+		_pop(true)
+		if not Controls.is_mobile(): _hover_in())
+	mouse_exited.connect(func():
+		_pop(false)
+		if ui and not Controls.is_mobile(): ui.hide_tooltip())
+	_t = randf() * 6.0
+
+## 등급색 테두리 + 빛 (희귀 이상은 은은하게 숨쉬는 빛)
+func set_grade(g: String) -> void:
+	border = Data.grade_color(g).darkened(0.1)
+	glow = clampf(Data.grade_order.find(g) * 0.3, 0.0, 1.2)
+
+## 올리거나 탭하면 살짝 커짐
+var _pop_tw: Tween
+func _pop(on: bool) -> void:
+	pivot_offset = size / 2
+	if _pop_tw: _pop_tw.kill()
+	_pop_tw = create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_pop_tw.tween_property(self, "scale", Vector2.ONE * (1.08 if on else 1.0), 0.12)
+	if on: z_index = 1
+	else: _pop_tw.tween_callback(func(): z_index = 0)
 
 func _hover_in() -> void:
 	if is_new:
@@ -58,7 +83,9 @@ func _touch_input(event: InputEvent) -> void:
 	if event.pressed:
 		_press_t = Time.get_ticks_msec() / 1000.0
 		_long_done = false
+		_pop(true)
 	else:
+		_pop(false)
 		if _press_t < 0 or _long_done:
 			_press_t = -1; return
 		_press_t = -1
@@ -74,7 +101,16 @@ func _touch_input(event: InputEvent) -> void:
 			if ui and tooltip_fn.is_valid(): ui.anchor_tooltip(get_global_rect())
 	accept_event()
 
-func _process(_d: float) -> void:
+func _process(d: float) -> void:
+	_t += d
+	# 쿨타임이 막 끝나면 하얀 반짝 + 작은 소리
+	if _prev_cd > 0.0 and cooldown <= 0.0 and icon != null:
+		_flash = 1.0
+		if ready_sound: Audio.ui("ui_ready")
+	_prev_cd = cooldown
+	if _flash > 0.0 or glow > 0.0 or is_new:
+		_flash = maxf(0.0, _flash - d * 3.0)
+		queue_redraw()
 	if _press_t < 0 or _long_done: return
 	if Time.get_ticks_msec() / 1000.0 - _press_t >= LONG_PRESS:
 		_long_done = true
@@ -110,7 +146,15 @@ func _drop_data(_pos: Vector2, data) -> void:
 
 func _draw() -> void:
 	var r := Rect2(Vector2.ZERO, size)
-	draw_rect(r, Color(0.03, 0.04, 0.08, 0.85))
+	# 칸 틀 (오목한 칸)
+	draw_style_box(UITheme.tex_box("slot", 4, 0), r)
+	# 등급 빛: 바깥으로 번지는 은은한 테두리 (숨쉬기)
+	if glow > 0.0:
+		var a := (0.18 + 0.1 * sin(_t * 2.2)) * glow
+		var gc := border
+		draw_rect(r.grow(1), Color(gc.r, gc.g, gc.b, a), false, 1)
+		draw_rect(r.grow(2), Color(gc.r, gc.g, gc.b, a * 0.45), false, 1)
+		draw_rect(r.grow(-2), Color(gc.r, gc.g, gc.b, a * 0.35))
 	if icon:
 		var isz := icon.get_size()
 		var p := ((size - isz) / 2).floor()
@@ -121,19 +165,44 @@ func _draw() -> void:
 	elif empty_hint != "":
 		draw_string(UITheme.font_small, Vector2(2, size.y / 2 + 4), empty_hint, HORIZONTAL_ALIGNMENT_CENTER, size.x - 4, 9, Color(1, 1, 1, 0.25))
 	if cooldown > 0.0:
-		draw_rect(Rect2(0, 0, size.x, size.y * cooldown), Color(0, 0, 0, 0.6))
-	draw_rect(r, UITheme.CRYSTAL if highlight else border, false, 1)
+		# 시계 방향으로 걷히는 어두운 덮개 (12시에서 시작)
+		var c := size / 2
+		var rad := size.length() * 0.6
+		var pts := PackedVector2Array([c])
+		var steps := 24
+		var a0 := -PI / 2 + TAU * (1.0 - cooldown)
+		for i in steps + 1:
+			var a := a0 + (TAU * cooldown) * i / steps
+			pts.append(c + Vector2(cos(a), sin(a)) * rad)
+		var clip := Rect2(Vector2(1, 1), size - Vector2(2, 2))
+		var cp := PackedVector2Array()
+		for q in pts: cp.append(Vector2(clampf(q.x, clip.position.x, clip.end.x), clampf(q.y, clip.position.y, clip.end.y)))
+		draw_colored_polygon(cp, Color(0.02, 0.02, 0.06, 0.68))
+	if _flash > 0.0:
+		draw_rect(r.grow(-1), Color(1, 1, 1, 0.55 * _flash))
+		draw_rect(r.grow(1 + 2 * (1.0 - _flash)), Color(0.8, 0.97, 1.0, 0.8 * _flash), false, 1)
+	# 테두리: 강조 > 등급색 > 기본
+	if highlight: draw_style_box(UITheme.tex_box("slot_rim", 4, 0, UITheme.CRYSTAL), r)
+	elif border != UITheme.GOLD_DIM: draw_style_box(UITheme.tex_box("slot_rim", 4, 0, border), r)
 	UITheme.fonts()
 	if count_text != "":
 		var w := UITheme.font_small.get_string_size(count_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 9).x
-		draw_string_outline(UITheme.font_small, Vector2(size.x - w - 1, size.y - 2), count_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, 2, Color.BLACK)
-		draw_string(UITheme.font_small, Vector2(size.x - w - 1, size.y - 2), count_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color.WHITE)
+		_shadow_text(Vector2(size.x - w - 2, size.y - 2), count_text, Color.WHITE)
 	if key_text != "":
-		draw_string_outline(UITheme.font_small, Vector2(1, 8), key_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, 2, Color.BLACK)
-		draw_string(UITheme.font_small, Vector2(1, 8), key_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, UITheme.GOLD.lightened(0.4))
+		_shadow_text(Vector2(2, 9), key_text, UITheme.GOLD_HI)
 	if corner_text != "":
-		draw_string_outline(UITheme.font_small, Vector2(1, size.y - 2), corner_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, 2, Color.BLACK)
-		draw_string(UITheme.font_small, Vector2(1, size.y - 2), corner_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, UITheme.CRYSTAL)
-	if is_new: draw_rect(Rect2(size.x - 4, 1, 3, 3), Color(1, 0.85, 0.2))
+		_shadow_text(Vector2(2, size.y - 2), corner_text, UITheme.CRYSTAL)
+	if is_new:
+		# 새 아이템: 반짝이는 별
+		var k := 0.6 + 0.4 * sin(_t * 6.0)
+		var sp := Vector2(size.x - 4, 4)
+		var sc := Color(1, 0.9, 0.35, k)
+		draw_rect(Rect2(sp - Vector2(0.5, 2.5), Vector2(1, 5)), sc)
+		draw_rect(Rect2(sp - Vector2(2.5, 0.5), Vector2(5, 1)), sc)
+		draw_rect(Rect2(sp - Vector2(0.5, 0.5), Vector2(1, 1)), Color(1, 1, 1, k))
 	if locked:
 		draw_rect(Rect2(1, 1, 5, 4), Color(0.9, 0.8, 0.4)); draw_rect(Rect2(2, -1, 3, 2), Color(0.9, 0.8, 0.4), false, 1)
+
+func _shadow_text(p: Vector2, s: String, col: Color) -> void:
+	draw_string(UITheme.font_small, p + Vector2(1, 1), s, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color(0, 0, 0.04, 0.85))
+	draw_string(UITheme.font_small, p, s, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, col)

@@ -9,6 +9,11 @@ var count := 1
 var book_key := ""
 var t := 0.0
 var attract := false
+var z := 0.0              # 바닥에서 뜬 높이 (튀어 오르기)
+var vz := 0.0
+var vxy := Vector2.ZERO
+var bounces := 0
+var glow_light: GlowLight
 
 static func spawn_item(pos: Vector2, it: Dictionary) -> LootDrop:
 	var d := LootDrop.new(); d.item = it
@@ -26,6 +31,13 @@ func _place(pos: Vector2) -> void:
 	global_position = pos + Vector2(randf_range(-10, 10), randf_range(-8, 8))
 	add_to_group("loot")
 	Game.world.entities.add_child(self)
+	# 통통 튀며 떨어진다 (data/graphics.json loot)
+	var lc: Dictionary = Data.raw.graphics.loot
+	vz = randf_range(float(lc.up[0]), float(lc.up[1]))
+	vxy = Vector2.from_angle(randf() * TAU) * randf_range(0.4, 1.0) * float(lc.spread)
+	# 희귀 이상 장비는 작은 빛을 낸다
+	if not item.is_empty() and Data.grade_order.find(item.grade) >= 1:
+		glow_light = GlowLight.make(self, 26 + 6 * Data.grade_order.find(item.grade), Data.grade_color(item.grade), 0.5, Vector2(0, -6), 0.7)
 	if not item.is_empty():
 		var g: String = Data.grades[item.grade].drop_fx
 		if g in ["pillar_sound", "pillar_screen"]: Fx.shake(2.0 if g == "pillar_sound" else 4.0)
@@ -68,6 +80,18 @@ func _color() -> Color:
 func _physics_process(delta: float) -> void:
 	var dt := Clock.dt(delta, true)
 	t += dt
+	if bounces < 3:
+		var lc: Dictionary = Data.raw.graphics.loot
+		vz -= float(lc.gravity) * dt
+		z += vz * dt
+		global_position += vxy * dt
+		vxy *= 0.9
+		if z <= 0.0:
+			z = 0.0
+			vz = -vz * float(lc.bounce)
+			bounces += 1
+			if bounces == 1: Fx.burst(global_position, _color(), 4, 25, 0.25)
+			if vz < 12: bounces = 3
 	var pl: Node2D = Game.player
 	if pl and not needs_interact():
 		var d := global_position.distance_to(pl.global_position)
@@ -79,7 +103,13 @@ func _physics_process(delta: float) -> void:
 
 func _draw() -> void:
 	var c := _color()
-	var bob := sin(t * 4.0) * 1.5
+	var bob := (sin(t * 4.0) * 1.5 if bounces >= 3 else 0.0) - z
+	# 바닥 그림자 (뜰수록 작아짐)
+	draw_set_transform(Vector2(0, -1), 0, Vector2(1, 0.4))
+	draw_circle(Vector2.ZERO, maxf(2.0, 6.0 - z * 0.12), Color(0.05, 0.03, 0.12, 0.35))
+	draw_set_transform(Vector2.ZERO)
+	var hdr := 1.5 if Gfx.on("glow") else 1.0
+	var c_hi := Color(c.r * hdr, c.g * hdr, c.b * hdr, 1.0)
 	if not item.is_empty():
 		var fx: String = Data.grades[item.grade].drop_fx
 		if fx.begins_with("pillar"):
@@ -87,7 +117,10 @@ func _draw() -> void:
 			for i in 6:
 				var a := 0.18 * (1.0 - i / 6.0)
 				draw_rect(Rect2(-3 + i * 0.5, -h, 6 - i, h), Color(c.r, c.g, c.b, a))
-		draw_circle(Vector2(0, -2), 9, Color(c.r, c.g, c.b, 0.18 + 0.08 * sin(t * 5)))
+		draw_circle(Vector2(0, -2 + bob * 0.3), 9, Color(c.r, c.g, c.b, 0.18 + 0.08 * sin(t * 5)))
+		# 반짝임: 이따금 1.0 넘는 별빛이 아이콘 위를 스친다
+		var sp := fmod(t * 0.7, 2.0)
+		if sp < 0.25: draw_rect(Rect2(Vector2(-8 + sp * 64, -14 + bob), Vector2(1, 1)), c_hi)
 		var tex := SpriteFactory.item_icon(item.id)
 		draw_texture(tex, Vector2(-8, -14 + bob))
 	elif book_key != "":
@@ -95,6 +128,6 @@ func _draw() -> void:
 		draw_texture(SpriteFactory.book_icon(book_key), Vector2(-8, -14 + bob))
 	else:
 		draw_circle(Vector2(0, -3 + bob), 2.5, c)
-		draw_circle(Vector2(0, -3 + bob), 1.2, Color.WHITE)
+		draw_circle(Vector2(0, -3 + bob), 1.2, Color(hdr, hdr, hdr))
 	if needs_interact() and Game.player and Game.player.global_position.distance_to(global_position) < 22:
 		draw_string(load("res://assets/fonts/Galmuri9.ttf"), Vector2(-14, -22), "[%s]" % InputManager.key_label(InputManager.key_for("interact")), HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(1, 1, 1, 0.9))

@@ -29,8 +29,21 @@ func _ready() -> void:
 		var l := get_node_or_null(n)
 		if l: l.z_index = -20; l.z_as_relative = false
 
-## 구역에 들어올 때 ZoneManager 가 부른다: 몬스터 생성, 나비
+## 위치 소리: 물(물 칸이 4개 넘는 12×12 칸 묶음마다 하나, 물 칸 가운데)
+func place_sounds() -> void:
+	var B := 12
+	for by in range(0, size.y, B):
+		for bx in range(0, size.x, B):
+			var sum := Vector2.ZERO
+			var n := 0
+			for y in range(by, mini(by + B, size.y)):
+				for x in range(bx, mini(bx + B, size.x)):
+					if terrain[y * size.x + x] == 4: sum += Vector2(x, y); n += 1
+			if n >= 4: Audio.make_source(self, "water", (sum / n) * T + Vector2(8, 8))
+
+## 구역에 들어올 때 ZoneManager 가 부른다: 몬스터 생성, 나비, 위치 소리
 func populate() -> void:
+	if not terrain.is_empty(): place_sounds()
 	for s in find_children("*", "MonsterSpawner", true, false):
 		s.spawn_all(self)
 	var rng := RandomNumberGenerator.new()

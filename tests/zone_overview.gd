@@ -9,6 +9,9 @@ func _ready() -> void:
 	if args.size() > 0: out = args[0]
 	DirAccess.make_dir_recursive_absolute(out)
 	Game.data.flags["prologue_done"] = true
+	Settings.set_value("graphics", "auto_quality", false, false)
+	# 캡처는 품질 "높음" 기준 (GFX_Q 환경 변수로 바꿀 수 있다). 저장하지 않는다.
+	Settings.set_value("graphics", "quality", OS.get_environment("GFX_Q") if OS.get_environment("GFX_Q") != "" else "high", false)
 	Game.data.equipment.weapon = Items.make_weapon("sword_old_meridian")
 	_run.call_deferred(args[1] if args.size() > 1 else "laila", (args[2] if args.size() > 2 else "day,sunset,night").split(","))
 

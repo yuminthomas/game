@@ -38,7 +38,7 @@ func refresh() -> void:
 		b.on_drop = func(d): _drop(idx, d)
 		if it != null:
 			b.icon = SpriteFactory.item_icon(it.id)
-			b.border = Data.grade_color(it.grade).darkened(0.2)
+			b.set_grade(it.grade)
 			b.payload = {"type": "store", "index": i, "item": it}
 			b.tooltip_fn = func(): return Items.tooltip_lines(it, {}, pd)
 			b.on_click = func(btn, _dbl): if btn == MOUSE_BUTTON_RIGHT: _take(idx)
@@ -54,7 +54,7 @@ func refresh() -> void:
 		b.on_drop = func(d): _drop_bag(idx, d)
 		if it != null:
 			b.icon = SpriteFactory.item_icon(it.id)
-			b.border = Data.grade_color(it.grade).darkened(0.2)
+			b.set_grade(it.grade)
 			b.payload = {"type": "item", "from": "inv", "index": i, "item": it}
 			b.tooltip_fn = func(): return Items.tooltip_lines(it, {}, pd)
 			b.on_click = func(btn, _dbl): if btn == MOUSE_BUTTON_RIGHT: _put(idx)

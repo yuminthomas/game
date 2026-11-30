@@ -25,9 +25,15 @@ func _ready() -> void:
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 4)
 	panel.add_child(v)
-	var title := UITheme.label("일시정지", 14, UITheme.GOLD.lightened(0.3))
+	var trow := HBoxContainer.new()
+	trow.alignment = BoxContainer.ALIGNMENT_CENTER
+	trow.add_child(UITheme.gem_rect())
+	var title := UITheme.label("일시정지", 12, UITheme.GOLD_HI)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	v.add_child(title)
+	trow.add_child(title)
+	trow.add_child(UITheme.gem_rect())
+	v.add_child(trow)
+	v.add_child(UITheme.divider())
 	main_box = VBoxContainer.new()
 	main_box.add_theme_constant_override("separation", 3)
 	v.add_child(main_box)
@@ -56,9 +62,16 @@ func _ready() -> void:
 	_slider("HUD 크기", "gameplay", "hud_scale", 0.8, 1.2, 0.05)
 	_slider("선입력 허용 시간(초)", "control", "input_buffer", 0.0, 0.3, 0.01)
 	_quality_row()
+	settings_box.add_child(UITheme.label("화면 효과 (품질대로 · 켬 · 끔)", 11, UITheme.GOLD.lightened(0.3)))
+	for fx in [["블룸(빛 번짐)", "glow"], ["안개", "fog"], ["빛줄기", "god_rays"], ["나뭇잎 그림자", "leaf_shadows"], ["테두리 빛(림라이트)", "rim"],
+			["색보정(LUT)", "lut"], ["스킬 색수차", "chroma"], ["카메라 움직임", "camera_motion"], ["발걸음 입자", "footsteps"], ["전역 조명(실험)", "gi"]]:
+		_choice(fx[0], "graphics", "fx_" + fx[1], [["auto", "품질대로"], [true, "켬"], [false, "끔"]])
+	_slider("틸트시프트 세기", "graphics", "tilt_strength", 0.0, 1.5, 0.05, 1.0)
+	_check("날씨가 바뀜 (끄면 늘 맑음)", "graphics", "weather")
 	_slider("전체 음량", "sound", "master", 0.0, 1.0, 0.05, 0.8)
 	_slider("배경음", "sound", "bgm", 0.0, 1.0, 0.05, 0.7)
 	_slider("환경음", "sound", "ambience", 0.0, 1.0, 0.05, 0.7)
+	_slider("효과음", "sound", "sfx", 0.0, 1.0, 0.05, 0.7)
 	_check("FPS 표시", "graphics", "show_fps")
 	_check("데미지 숫자 표시", "gameplay", "damage_numbers")
 	_check("조준 보정", "gameplay", "aim_assist")
@@ -117,13 +130,13 @@ func _choice(label: String, sec: String, key: String, opts: Array) -> void:
 func _mark_choice(row: Control, sec: String, key: String) -> void:
 	var cur = Settings.get_value(sec, key, row.get_child(1).get_meta("v"))
 	for c in row.get_children():
-		if c is Button: c.add_theme_color_override("font_color", UITheme.CRYSTAL if c.get_meta("v") == cur else UITheme.TEXT_DIM)
+		if c is Button: c.add_theme_color_override("font_color", UITheme.CRYSTAL if str(c.get_meta("v")) == str(cur) else UITheme.TEXT_DIM)
 
 func _check_cb(label: String, sec: String, key: String, cb: Callable) -> void:
 	var c := CheckBox.new()
 	c.text = label
 	c.focus_mode = Control.FOCUS_NONE
-	c.button_pressed = bool(Settings.get_value(sec, key, false))
+	c.button_pressed = bool(Settings.get_value(sec, key, Settings.DEFAULTS.get(sec, {}).get(key, false)))
 	c.toggled.connect(func(on): Settings.set_value(sec, key, on); cb.call(on))
 	settings_box.add_child(c)
 
@@ -155,10 +168,14 @@ func open() -> void:
 	main_box.visible = true; settings_scroll.visible = false
 	get_tree().paused = true
 	_place.call_deferred()
+	Audio.ui("ui_open")
+	modulate.a = 0.0
+	create_tween().tween_property(self, "modulate:a", 1.0, 0.16)
 
 func close() -> void:
 	visible = false
 	get_tree().paused = false
+	Audio.ui("ui_close")
 
 func _restart() -> void:
 	get_tree().paused = false

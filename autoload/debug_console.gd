@@ -31,6 +31,9 @@ const HELP := [
 	["zone <awakening|wind_meadow|laila|test>", "구역 이동"],
 	["time <dawn|day|sunset|night|stop|go>", "시간대 바꾸기 / 시간 멈춤"],
 	["quality <low|mid|high>", "그래픽 품질"],
+	["weather <clear|overcast|rain|fog>", "날씨 바꾸기"],
+	["cine", "보스 등장 시네마틱 미리 보기 (앞쪽으로 줌 + 레터박스)"],
+	["fx <키> <auto|true|false|숫자>", "화면 효과 하나 켜고 끄기 (data/graphics.json presets 의 키)"],
 	["clear", "콘솔 비우기"],
 ]
 
@@ -225,6 +228,21 @@ func run(text: String) -> String:
 			DayNight.set_phase(t); return "시간대: " + DayNight.label()
 		"quality":
 			Settings.set_value("graphics", "quality", a[1] if a.size() > 1 else "high"); return "그래픽 품질 " + Settings.get_value("graphics", "quality")
+		"cine":
+			var cam := get_viewport().get_camera_2d()
+			if cam is GameCamera and Game.player: cam.cinematic(Game.player.global_position + Vector2(60, -20)); return "시네마틱"
+			return "카메라 없음"
+		"weather":
+			if Game.weather: Game.weather.set_weather(a[1] if a.size() > 1 else "clear")
+			return "날씨: " + (Game.weather.kind if Game.weather else "-")
+		"fx":
+			if a.size() < 3: return "fx <키> <값>"
+			var v = a[2]
+			if v == "true": v = true
+			elif v == "false": v = false
+			elif v.is_valid_float(): v = float(v)
+			Settings.set_value("graphics", "fx_" + a[1], v)
+			return "%s = %s" % [a[1], str(Gfx.val(a[1]))]
 		"list":
 			var what := a[1] if a.size() > 1 else "weapons"
 			var keys: Array = {"weapons": Data.weapons.keys(), "skills": Data.skills.keys(), "armor": Data.armor.keys(),

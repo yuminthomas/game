@@ -2,15 +2,9 @@ class_name ZoneObjects
 ## 구역 안의 상호작용 물체들 (빛의 통로, 쉼터 등불, 제작대, 창고, 상자, 땅에 꽂힌 낡은 검).
 ## 각 클래스는 아래 내부 클래스가 아니라 같은 폴더의 개별 파일에 있다. 이 파일은 공용 도우미만 둔다.
 
-static func light(parent: Node, radius: int, col: Color, energy: float, pos := Vector2.ZERO) -> PointLight2D:
-	var pl := PointLight2D.new()
-	pl.texture = SpriteFactory.soft_light(radius)
-	pl.color = col
-	pl.energy = energy
-	pl.position = pos
-	pl.add_to_group("dyn_light")
-	parent.add_child(pl)
-	return pl
+## 겹 광원 (GlowLight). emissive > 0 이면 가운데에 블룸이 걸리는 빛 점
+static func light(parent: Node, radius: int, col: Color, energy: float, pos := Vector2.ZERO, emissive := 0.0) -> GlowLight:
+	return GlowLight.make(parent, radius, col, energy, pos, emissive)
 
 static func prop_sprite(parent: Node, rel: String, bottom := 1) -> Sprite2D:
 	var s := Sprite2D.new()

@@ -37,7 +37,7 @@ func add_text(pos: Vector2, s: String, col: Color) -> void:
 	numbers.append({"pos": pos + Vector2(0, -14), "s": s, "col": col, "size": 11, "life": 0.9, "max": 0.9, "vy": -22.0})
 
 func add_burst(pos: Vector2, col: Color, count: int, speed: float, life: float, size: float) -> void:
-	var q: float = float(Settings.get_value("graphics", "particles", 1.0))
+	var q: float = Gfx.num("particles", 1.0)
 	count = int(ceil(count * q))
 	for i in count:
 		if particles.size() >= MAX_PARTICLES: particles.pop_front()
@@ -90,30 +90,36 @@ func _physics_process(delta: float) -> void:
 	debug = debug.filter(func(e): return e.life > 0)
 	queue_redraw()
 
+## HDR 일 때 연출 색을 1.0 넘게 올려 글로우가 걸리게 한다 (data/graphics.json fx_emissive)
+func _emit(c: Color) -> Color:
+	if not Gfx.on("glow"): return c
+	var k := float(Data.raw.graphics.fx_emissive)
+	return Color(c.r * k, c.g * k, c.b * k, c.a)
+
 func _draw() -> void:
 	for g in glows:
 		var t: float = g.life / g.max
-		var c: Color = g.col; c.a *= t * 0.5
+		var c: Color = _emit(g.col); c.a *= t * 0.5
 		draw_circle(g.p, g.r, c)
 		c.a *= 1.5
 		draw_circle(g.p, g.r * 0.5, c)
 	for a in arcs:
 		var t: float = a.life / a.max
-		var c: Color = a.col; c.a *= t
+		var c: Color = _emit(a.col); c.a *= t
 		draw_arc(a.c, a.r, a.a0, a.a1, 12, c, a.w * (0.5 + t * 0.5))
 		var c2 := Color(1, 1, 1, c.a * 0.8)
 		draw_arc(a.c, a.r, lerp(a.a0, a.a1, 0.5), a.a1, 8, c2, 1.0)
 	for r in rings:
 		var t: float = 1.0 - r.life / r.max
-		var c: Color = r.col; c.a *= 1.0 - t
+		var c: Color = _emit(r.col); c.a *= 1.0 - t
 		draw_arc(r.c, r.r * (0.4 + 0.6 * t), 0, TAU, 32, c, r.w)
 	for l in lines:
 		var t: float = l.life / l.max
-		var c: Color = l.col; c.a *= t
+		var c: Color = _emit(l.col); c.a *= t
 		draw_line(l.a, l.b, c, l.w * t + 1)
 		draw_line(l.a, l.b, Color(1, 1, 1, c.a), maxf(1.0, l.w * 0.3 * t))
 	for p in particles:
-		var c: Color = p[4]; c.a *= clampf(p[2] / p[3] * 1.5, 0, 1)
+		var c: Color = _emit(p[4]); c.a *= clampf(p[2] / p[3] * 1.5, 0, 1)
 		var s: float = p[5]
 		draw_rect(Rect2(p[0].round(), Vector2(s, s)), c)
 	for d in debug:
@@ -121,11 +127,17 @@ func _draw() -> void:
 	for n in numbers:
 		var t: float = n.life / n.max
 		var c: Color = n.col; c.a = clampf(t * 2.0, 0, 1)
+		if n.size >= 16 and Gfx.on("glow"): c = Color(c.r * 1.5, c.g * 1.5, c.b * 1.2, c.a)     # 치명타는 살짝 번짐
 		var f := font if n.size >= 11 else font_small
+		var age: float = n.max - n.life
+		var k := 1.0 + 0.6 * clampf(1.0 - age / 0.12, 0, 1)        # 처음 0.12초 크게 튀었다 줄어듦
 		var w := f.get_string_size(n.s, HORIZONTAL_ALIGNMENT_LEFT, -1, n.size).x
-		var p: Vector2 = (n.pos - Vector2(w / 2, 0)).round()
-		draw_string_outline(f, p, n.s, HORIZONTAL_ALIGNMENT_LEFT, -1, n.size, 3, Color(0, 0, 0, c.a))
+		draw_set_transform((n.pos).round(), 0, Vector2(k, k))
+		var p := Vector2(-w / 2, 0).round()
+		draw_string(f, p + Vector2(1, 1), n.s, HORIZONTAL_ALIGNMENT_LEFT, -1, n.size, Color(0, 0, 0.04, c.a * 0.8))
+		draw_string_outline(f, p, n.s, HORIZONTAL_ALIGNMENT_LEFT, -1, n.size, 2, Color(0.03, 0.02, 0.06, c.a * 0.8))
 		draw_string(f, p, n.s, HORIZONTAL_ALIGNMENT_LEFT, -1, n.size, c)
+		draw_set_transform(Vector2.ZERO)
 
 func _draw_shape(s: Dictionary, col: Color) -> void:
 	var fill := col; fill.a = 0.25

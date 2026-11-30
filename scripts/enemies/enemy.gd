@@ -38,6 +38,10 @@ static func create(kind_id: String, lv := -1, rank_id := "") -> Enemy:
 	return e
 
 func _ready() -> void:
+	# 보스 등장 시네마틱 (카메라 줌 + 레터박스)
+	if rank == "boss" and not Engine.is_editor_hint():
+		var cam := get_viewport().get_camera_2d()
+		if cam is GameCamera: cam.cinematic.call_deferred(global_position + Vector2(0, -16))
 	team = "enemy"
 	add_to_group("enemy")
 	hurt_radius = float(def.get("radius", 7))

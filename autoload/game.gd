@@ -9,6 +9,7 @@ var player: Node2D
 var world: Node2D
 var ui: CanvasLayer
 var zones: Node
+var weather: Node          # Weather (날씨)
 var god_mode := false
 
 func _ready() -> void:

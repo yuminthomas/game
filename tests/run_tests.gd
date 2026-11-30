@@ -128,11 +128,49 @@ func _run() -> void:
 	var killer := HitInfo.new(); killer.team = "enemy"; killer.base_attack = 9999; killer.ignore_defense = true
 	Game.player.invuln_time = 0
 	Game.player.take_hit(killer)
-	await frames(200)
-	check(Game.zones.current_id == "laila" and not Game.player.dead, "죽으면 마지막 쉼터에서 부활")
+	await frames(60)
+	for i in 300:
+		if Transition.covered: break
+		await get_tree().process_frame
+	check(Transition.covered, "사망: 결정이 부서지는 전환으로 화면이 덮임")
+	for i in 400:
+		if not Game.player.dead and not Transition.covered: break
+		await get_tree().process_frame
+	check(Game.zones.current_id == "laila" and not Game.player.dead and not Transition.covered, "죽으면 마지막 쉼터에서 부활 (빛이 걷히며)")
 	DayNight.set_phase("night")
 	await frames(3)
 	check(DayNight.is_night() and main.lighting.modulate_node.color.v < 0.6, "밤 환경광")
+	# 날씨: 비가 오면 빗줄기·젖은 바닥·흐린 햇빛·비 LUT, 맑음으로 돌아온다
+	Game.weather.set_weather("rain", true)
+	for i in 240: await get_tree().process_frame
+	check(AudioServer.get_bus_index("Ambience") != -1 and Audio.layers.lyr_rain.volume_db > -50.0, "소리: 비 환경음 층이 커진다 (%.0f dB)" % Audio.layers.lyr_rain.volume_db)
+	check(Game.weather.rain.emitting and main.lighting.weather_sun < 0.5 and main.lighting.weather_name == "rain", "날씨: 비 (빗줄기·햇빛 줄어듦·비 색보정)")
+	Game.weather.set_weather("clear", true)
+	await frames(3)
+	# 배경음: 구역·시간대 곡, 밤 곡으로 교차 페이드, 쉼(음악 없이 환경음만)
+	DayNight.set_phase("day")
+	for i in 5: await get_tree().process_frame
+	check(Audio.slots[Audio.cur_slot].track == "bgm_village_day", "배경음: 마을 낮 곡 (%s)" % Audio.slots[Audio.cur_slot].track)
+	DayNight.set_phase("night")
+	for i in 5: await get_tree().process_frame
+	check(Audio.slots[Audio.cur_slot].track == "bgm_village_night", "배경음: 밤이 되면 밤 곡으로 교차 페이드")
+	Audio.music_state = "resting"; Audio._music_t = 999.0
+	for i in 30: await get_tree().process_frame
+	var g0: float = Audio._music_gain
+	check(g0 < 1.0, "배경음: 곡 사이 쉼 (줄어드는 중 %.2f)" % g0)
+	Audio.music_state = "play"; Audio._music_t = 200.0
+	DayNight.set_phase("day")
+	# 카메라: 구역 진입 줌인, 시네마틱 레터박스
+	var cam: GameCamera = get_viewport().get_camera_2d()
+	cam.enter_zoom()
+	await frames(2)
+	check(cam.zoom.x < 0.99, "카메라: 구역 진입 줌 (넓게 시작)")
+	cam.cinematic(Game.player.global_position + Vector2(50, 0), 0.2)
+	await frames(30)
+	check(Game.ui.bars[0].visible and Game.ui.bars[0].offset_bottom > 5, "카메라: 보스 시네마틱 레터박스")
+	for i in 260: await get_tree().process_frame
+	check(cam.cine_focus == null and absf(cam.zoom.x - 1.0) < 0.02, "카메라: 시네마틱 뒤 원래대로")
+	check(not Game.weather.rain.emitting and main.lighting.weather_sun > 0.95, "날씨: 맑음으로")
 	DayNight.set_phase("day")
 	Game.zones.start("test")
 	await frames(10)
