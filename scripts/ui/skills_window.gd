@@ -34,7 +34,7 @@ func _ready() -> void:
 	list.add_theme_constant_override("separation", 2)
 	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sc.add_child(list)
-	# 버튼 칸 8개: 스킬(무기 스킬·크로노 스킬 아무거나)을 끌어다 놓으면 그 슬롯(PC 키 Q W E R A S D F, 모바일 스킬 버튼)에 배치
+	# 버튼 칸 8개: 스킬(무기 스킬·크로노 스킬 아무거나)을 끌어다 놓으면 그 슬롯(PC 키 Q W E T A S D F, 모바일 스킬 버튼)에 배치
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 3)
 	row.add_child(UITheme.label("버튼 칸", 10, UITheme.GOLD.lightened(0.3)))

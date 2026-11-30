@@ -39,7 +39,7 @@ func _ready() -> void:
 		b.on_click = func(btn, _dbl): if btn == MOUSE_BUTTON_RIGHT: Game.data.set_slot_skill(slot, "")
 		bottom.add_child(b)
 		slot_boxes[s] = b
-		x += 22 if s != "slot_4" else 26           # Q W E R | A S D F
+		x += 22 if s != "slot_4" else 26           # Q W E T | A S D F
 	potion_box = SlotBox.new(Vector2(20, 20))
 	potion_box.ui = ui
 	potion_box.icon = SpriteFactory.item_icon("potion")

@@ -1,6 +1,6 @@
 extends Node
 ## 입력 시스템: 키 배치(메이플식 키→기능), 재설정, 선입력 버퍼, 설정 저장. GDD 5-1, 12-4.
-## PC 는 키보드 조작(방향키 이동, X 공격, Space 대시(10단계), C 패링, Q W E R A S D F 스킬 8칸, G 상호작용(10단계)).
+## PC 는 키보드 조작(방향키 이동, R 공격(11단계), Space 대시, C 패링, Q W E T A S D F 스킬 8칸(11단계), G 상호작용).
 ## 마우스는 UI 에만 쓴다. 모바일 터치 버튼은 virtual_press/virtual_release 로 같은 기능 이름을 눌러
 ## 선입력 버퍼와 '누르고 있기'를 그대로 쓴다. docs/CONTROLS.md
 
@@ -16,15 +16,15 @@ const BINDABLE := {
 	"window": ["win_inventory", "win_equipment", "win_stats", "win_skills", "win_keyconfig", "win_worldmap", "win_codex", "minimap", "menu"],
 }
 ## 키 배치 판(버전). 저장된 배치의 버전이 낮으면 새 기본 배치로 바꾼다. (7단계 = 4)
-const KEYMAP_VERSION := 5   # 10단계: 대시 Space·상호작용 G 로 바뀌어 저장된 배치는 새 기본값으로 초기화
-## 10단계 기본 배치: 이동 방향키, 공격 X, 대시 Space, 패링 C, 스킬 8칸 Q W E R A S D F, 상호작용 G, 소모품 1 2 3,
-## 창은 스킬 키와 겹치지 않게 I U T K O M J, 미니맵 Tab, 메뉴 Esc.
+const KEYMAP_VERSION := 6   # 11단계: 공격 R·스킬 4번 T 로 바뀌어 저장된 배치는 새 기본값으로 초기화 (5: 10단계 대시 Space·상호작용 G)
+## 11단계 기본 배치: 이동 방향키, 공격 R, 대시 Space, 패링 C, 스킬 8칸 Q W E T A S D F, 상호작용 G, 소모품 1 2 3,
+## 창은 스킬 키와 겹치지 않게 I U P K O M J (스탯 창은 T → P), 미니맵 Tab, 메뉴 Esc.
 const DEFAULT_KEYS := {
-	KEY_X: "attack", KEY_SPACE: "dash", KEY_C: "parry", KEY_G: "interact",
-	KEY_Q: "slot_1", KEY_W: "slot_2", KEY_E: "slot_3", KEY_R: "slot_4",
+	KEY_R: "attack", KEY_SPACE: "dash", KEY_C: "parry", KEY_G: "interact",
+	KEY_Q: "slot_1", KEY_W: "slot_2", KEY_E: "slot_3", KEY_T: "slot_4",
 	KEY_A: "slot_5", KEY_S: "slot_6", KEY_D: "slot_7", KEY_F: "slot_8",
 	KEY_1: "item_potion", KEY_2: "item_herb", KEY_3: "item_candy",
-	KEY_I: "win_inventory", KEY_U: "win_equipment", KEY_T: "win_stats", KEY_K: "win_skills",
+	KEY_I: "win_inventory", KEY_U: "win_equipment", KEY_P: "win_stats", KEY_K: "win_skills",
 	KEY_O: "win_keyconfig", KEY_M: "win_worldmap", KEY_J: "win_codex", KEY_TAB: "minimap", KEY_ESCAPE: "menu",
 }
 ## WASD 이동을 고르고 '스킬 키 옮기기'에 동의하면: 스킬 8칸을 이 키로, 그 자리에 있던 창 키는 WASD_FALLBACK 의 빈 키로

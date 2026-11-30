@@ -56,15 +56,16 @@ func _run() -> void:
 	check(offers2.any(func(o): return Data.skills[o.id].tier == "trainee"), "최고 등급 최소 1장")
 	print("== 키 배치")
 	var dk := InputManager.DEFAULT_KEYS
-	check(dk.get(KEY_X) == "attack" and dk.get(KEY_SPACE) == "dash" and dk.get(KEY_C) == "parry" and dk.get(KEY_G) == "interact" and not dk.has(KEY_Z), "10단계 기본 배치: X 공격, Space 대시, C 패링, G 상호작용")
+	check(dk.get(KEY_R) == "attack" and dk.get(KEY_SPACE) == "dash" and dk.get(KEY_C) == "parry" and dk.get(KEY_G) == "interact" and not dk.has(KEY_Z) and not dk.has(KEY_X), "11단계 기본 배치: R 공격, Space 대시, C 패링, G 상호작용")
+	check(dk.get(KEY_P) == "win_stats" and InputManager.KEYMAP_VERSION >= 6, "스탯 창은 P, 배치 판 6 (옛 저장 배치 초기화)")
 	var dup := {}
 	for k in dk: dup[dk[k]] = dup.get(dk[k], 0) + 1
 	check(dup.values().max() == 1, "기본 배치: 한 기능이 두 키에 겹치지 않음")
 	var dkw := InputManager.DEFAULT_KEYS.duplicate()
 	InputManager._strip_move_keys(dkw)
 	check(dkw.get(KEY_G) == "interact" and dkw.get(KEY_SPACE) == "dash", "WASD 모드에서도 Space 대시·G 상호작용 유지")
-	var skeys := [KEY_Q, KEY_W, KEY_E, KEY_R, KEY_A, KEY_S, KEY_D, KEY_F]
-	check(range(8).all(func(i): return dk.get(skeys[i]) == "slot_%d" % (i + 1)), "스킬 8칸 = Q W E R A S D F")
+	var skeys := [KEY_Q, KEY_W, KEY_E, KEY_T, KEY_A, KEY_S, KEY_D, KEY_F]
+	check(range(8).all(func(i): return dk.get(skeys[i]) == "slot_%d" % (i + 1)), "스킬 8칸 = Q W E T A S D F")
 	var acts := dk.values()
 	check(acts.size() == dk.size() and acts.all(func(a): return acts.count(a) == 1 or a == "attack"), "기본 배치에 한 기능이 두 키에 겹치지 않음")
 	var wm := dk.duplicate()
