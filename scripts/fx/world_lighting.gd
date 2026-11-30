@@ -331,4 +331,5 @@ func _air(origin: Vector2, vs: Vector2, s: Array) -> void:
 	post_mat.set_shader_parameter("chroma", Fx.impact_chroma)
 	post_mat.set_shader_parameter("radial", Fx.impact_radial)
 	post_mat.set_shader_parameter("focus", Fx.impact_focus)
+	post_mat.set_shader_parameter("zoom", Fx.post_zoom)
 	_lut(pb, get_process_delta_time())

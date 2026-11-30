@@ -8,6 +8,8 @@ var shake_strength := 0.0
 var impact_chroma := 0.0
 var impact_radial := 0.0
 var impact_focus := Vector2(0.5, 0.5)
+## 후처리 줌 (카메라 대신, 구역 진입·보스 시네마틱). 1 = 원래 크기
+var post_zoom := 1.0
 
 func _physics_process(delta: float) -> void:
 	shake_strength = move_toward(shake_strength, 0.0, float(Data.bal("shake.decay", 12.0)) * delta)

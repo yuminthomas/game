@@ -42,6 +42,7 @@ uniform float haze = 0.0;
 uniform float chroma = 0.0;
 uniform float radial = 0.0;
 uniform vec2 focus = vec2(0.5);
+uniform float zoom = 1.0;      // 후처리 줌 (도트는 정수배로 그린 뒤 화면을 확대)
 // LUT (32×32×32 를 가로로 펼친 1024×32). a·b = 이전 날씨의 시간대 A·B, c·d = 지금 날씨의 시간대 A·B
 uniform sampler2D lut_a : filter_linear, repeat_disable;
 uniform sampler2D lut_b : filter_linear, repeat_disable;
@@ -72,6 +73,7 @@ vec3 lut(sampler2D t, vec3 c) {
 
 void fragment() {
 	vec2 uv = SCREEN_UV;
+	if (abs(zoom - 1.0) > 0.001) uv = (uv - 0.5) / zoom + 0.5;
 	vec2 w = cam_origin + uv * view_size;
 	float aspect = view_size.x / view_size.y;
 	if (haze > 0.0) {

@@ -180,7 +180,8 @@ func _process(delta: float) -> void:
 		var near := d < float(Prop._cfg.get("rustle_radius", 12.0)) + sprite.texture.get_width() * 0.3
 		if near and Game.player.velocity.length() > 10.0: _rustle = 1.0
 		_rustle = maxf(0.0, _rustle - delta * float(Prop._cfg.get("rustle_decay", 2.5)))
-		sprite.skew = sin(_t * 26.0) * float(Prop._cfg.get("rustle_skew", 0.12)) * _rustle
+		# 기울이지 않고 1px 씩 좌우로 (원칙 0)
+		sprite.position.x = roundf(sin(_t * 26.0) * _rustle * 1.4)
 	for ps in parts:
 		match ps.get_meta("anim"):
 			"swing": ps.rotation = sin(_t * 1.7 + _phase) * 0.32       # 아무도 없는데 혼자 흔들리는 그네

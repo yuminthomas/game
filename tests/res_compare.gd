@@ -26,7 +26,7 @@ func _run() -> void:
 	for sz in [Vector2i(640, 360), Vector2i(480, 270)]:
 		get_tree().root.content_scale_size = sz
 		await frames(20)
-		get_viewport().get_camera_2d().reset_smoothing()
+		get_viewport().get_camera_2d().reset_smoothing_snap()
 		await frames(20)
 		await RenderingServer.frame_post_draw
 		var img := get_viewport().get_texture().get_image()

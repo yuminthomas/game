@@ -37,7 +37,7 @@ func _run(only: Array) -> void:
 			var s: Array = spots[z][i]
 			if s[1] != Vector2.ZERO: Game.player.global_position = s[1] * 16
 			var cam: Camera2D = get_viewport().get_camera_2d()
-			if cam: cam.reset_smoothing()
+			if cam and cam.has_method("reset_smoothing_snap"): cam.reset_smoothing_snap()
 			for ph in ["day", "sunset", "night"]:
 				if i == 1 and ph != "day": continue
 				DayNight.set_phase(ph)
