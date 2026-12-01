@@ -32,7 +32,7 @@ func put(pos: Vector2, dir8: int, anim: String, f: int, weapon: String) -> Layer
 	var lc := LayeredCharacter.new()
 	lc.position = pos
 	add_child(lc)
-	lc.apply_look({"weapon_id": weapon})
+	lc.apply_look({"weapon_id": "" if OS.get_environment("NOWEAPON") != "" else weapon})
 	lc.play(anim)
 	lc.dir8 = dir8
 	lc.manual_frame = f
@@ -47,7 +47,7 @@ func shot(name: String) -> void:
 
 func _run() -> void:
 	# 1) 5방향 × 대기 4 + 달리기 6 (칼 든 기본 장비), 4배
-	cam.zoom = Vector2(4, 4)
+	cam.zoom = Vector2(2, 2)       # 화면 늘이기(×2)와 합쳐 4배
 	for r in DIRS.size():
 		for f in 4: put(Vector2(14 + f * 28, 30 + r * 34), DIRS[r], "idle", f, "sword_old_meridian")
 		for f in 6: put(Vector2(14 + (f + 4) * 28 + 10, 30 + r * 34), DIRS[r], "run", f, "sword_old_meridian")
@@ -62,7 +62,7 @@ func _run() -> void:
 	await shot("char_weapons_idle")
 	await clear()
 	# 3) 크게 하나 (8배): 아래·오른쪽, 칼
-	cam.zoom = Vector2(8, 8)
+	cam.zoom = Vector2(4, 4)       # 8배
 	put(Vector2(30, 40), 2, "idle", 0, "sword_old_meridian")
 	put(Vector2(60, 40), 0, "idle", 0, "sword_old_meridian")
 	put(Vector2(90, 40), 6, "idle", 0, "sword_old_meridian")
