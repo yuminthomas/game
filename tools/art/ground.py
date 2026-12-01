@@ -9,8 +9,8 @@ wang_<층>.png (256×64)  : 코너 오토타일. 가로 = 마스크 0~15 (왼위
   face   : 절벽 옆면 (짙은 남색 + 수평 돌 줄무늬 + 수직으로 늘어진 덩굴)
   rim    : 높은 땅 윗면 (한 단계 밝게, 남·동·서 가장자리 밝은 입술)
   void   : 낭떠러지 (깊은 남색, 가장자리 단)
-경계 만들기: 칸을 네 사분면으로 나눠 꼭짓점 값대로 채운다. 11단계 [2]: 사분면 경계선(x=8, y=8)을 밀지 않아
-경계는 완전한 수평·수직 직선, 꺾이는 곳만 직각 (픽셀 톱니 없음). 큰 꺾임은 구역 설계(ZoneBuilder)가 칸 단위로 만든다.
+경계 만들기: 칸을 네 사분면으로 나눠 꼭짓점 값대로 채운다. 경계는 수평·수직 직선, 꺾이는 곳만 직각. 큰 꺾임은 구역 설계(ZoneBuilder)가
+칸 단위로 만들고, 14단계 [2]부터 긴 직선 중간중간 1~2px 짧은 턱(3~8px)을 드문드문 (notch, 물·흙·돌·숲 바닥만).
 """
 import numpy as np
 
@@ -20,8 +20,24 @@ T = 16
 ROWS = 4
 
 
+def notch(rng, amp):
+    """14단계 [2]: 경계 한 토막(16px)에 드문드문 짧은 턱 하나 — 절반 정도의 토막에만, 길이 3~8px·깊이 1~2px(들어가거나 나옴),
+    위치는 제각각. 칸 가장자리 2px 안쪽에서만이라 이웃 타일과 이음매가 맞는다. 일정한 톱니·촘촘한 지그재그 없음."""
+    out = np.zeros(T, int)
+    if amp <= 0 or rng.random() < NOTCH_SKIP:
+        return out
+    L = int(rng.integers(3, 9))
+    a = int(rng.integers(2, T - 2 - L + 1))
+    depth = int(rng.choice([-2, -1, -1, 1, 1, 2]))
+    out[a:a + L] = depth
+    return out
+
+
+NOTCH_SKIP = 0.5            # (decided) 경계 토막 중 턱이 없는 비율
+
+
 def offsets(rng, amp):
-    """길이 16 의 계단 오프셋 (구간마다 정수, 칸 가장자리 근처는 0)."""
+    """길이 16 의 계단 오프셋 (구간마다 정수, 칸 가장자리 근처는 0). 11단계부터 쓰지 않음 (완전한 직선 → 14단계 notch)."""
     out = np.zeros(T, int)
     x = 0
     for L in runs(rng, T, 2, 6):
@@ -36,8 +52,8 @@ def offsets(rng, amp):
 
 def inside_mask(mbits, rng, amp=3):
     tl, tr, br, bl = [(mbits >> i) & 1 for i in (0, 1, 2, 3)]
-    dx = offsets(rng, amp)      # 세로 경계(x=8)를 행 y 마다 미는 양
-    dy = offsets(rng, amp)      # 가로 경계(y=8)를 열 x 마다 미는 양
+    dx = notch(rng, amp)        # 세로 경계(x=8)를 행 y 마다 미는 양
+    dy = notch(rng, amp)        # 가로 경계(y=8)를 열 x 마다 미는 양
     yy, xx = np.mgrid[0:T, 0:T]
     left = xx < 8 + dx[yy]
     upper = yy < 8 + dy[xx]
@@ -202,7 +218,8 @@ def p_void(cv, ox, oy, inside, d, rng, row, mb):
 
 
 # 11단계 [2]: 모든 층 경계 흔들기 0 (완전한 직선)
-PAINTERS = {"meadow": (p_meadow, 0), "dirt": (p_dirt, 0), "stone": (p_stone, 0), "water": (p_water, 0),
+# 14단계 [2]: 물·흙·돌·숲 바닥 경계에만 드문드문 짧은 턱 (1 = 켬). 절벽(옆면·윗면·낭떠러지)은 곧게
+PAINTERS = {"meadow": (p_meadow, 1), "dirt": (p_dirt, 1), "stone": (p_stone, 1), "water": (p_water, 1),
             "face": (p_face, 0), "rim": (p_rim, 0), "void": (p_void, 0)}
 
 
