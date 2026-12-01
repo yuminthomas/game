@@ -211,9 +211,13 @@ func update_attack(dt: float) -> void:
 	if lunge != 0.0 and f <= a1:
 		var span := a1
 		p.velocity = p.aim_dir * (lunge / (dur * span))
-	elif cls() == "bow" and desc.kind in ["basic"] and p.move_input != Vector2.ZERO:
-		var slow = float(cd().traits.get("move_while_attacking", 0.7)) + p.data.gear_mods().get("move_attack", 0.0)
-		p.velocity = p.move_input * p.current_move_speed() * slow
+	elif desc.kind != "dash" and p.move_input != Vector2.ZERO and not p.statuses.no_move():
+		# 14단계 [3]: 기본 공격·콤보 중에도 이동 (느리게). 이번 타의 방향(aim_dir)은 그대로 — 다음 타가 _aim() 에서 이동 방향을 따른다
+		var slow := attack_move_mult("attack")
+		if cls() == "bow" and desc.kind == "basic": slow = float(cd().traits.get("move_while_attacking", 0.7))
+		slow += p.data.gear_mods().get("move_attack", 0.0)
+		var target := p.move_input * p.current_move_speed() * slow
+		p.velocity = p.velocity.move_toward(target, float(Data.bal("control.move_accel")) * dt)
 	else:
 		p.velocity = p.velocity.move_toward(Vector2.ZERO, 1200 * dt)
 	_animate_weapon(f)
@@ -375,6 +379,12 @@ func _spawn_projectiles() -> void:
 	if cls() == "bow": Fx.burst(p.global_position + Vector2(0, -8) + p.aim_dir * 8, Color(0.95, 0.9, 0.7), 3, 30, 0.2)
 
 # ---------- 차지 ----------
+## 14단계 [3] 공격 중 이동 배율: kind = "attack"(기본 공격·콤보) / "charge"(모으는 중). 대검은 따로 (data/balance.json control.attack_move)
+func attack_move_mult(kind: String) -> float:
+	var c: Dictionary = Data.bal("control.attack_move")
+	if c.has(cls()) and c[cls()] is Dictionary: return float(c[cls()].get(kind, c.get(kind, 0.6)))
+	return float(c.get(kind, 0.6))
+
 func _start_charge() -> void:
 	p.set_state(Player.S.CHARGE)
 	charge_t = Clock.game_time - press_time
@@ -387,7 +397,7 @@ func end_charge() -> void:
 func update_charge(dt: float) -> void:
 	charge_t += dt
 	var need := float(Data.bal("control.charge_time"))
-	var mv := p.move_input * p.current_move_speed() * 0.35
+	var mv := p.move_input * p.current_move_speed() * attack_move_mult("charge")      # 14단계 [3]: 차지 중 이동 배율 (데이터)
 	p.velocity = p.velocity.move_toward(mv, 900 * dt)
 	if Controls.mode == "pc":
 		p.aim_dir = p.intended_aim(); p.facing = Player._snap8(p.aim_dir)

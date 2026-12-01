@@ -50,7 +50,8 @@
    },
    "lv5": {
     "shockwave_extra": 2
-   }
+   },
+   "move": 0.0
   },
   {
    "id": "sw_dash_slash",
@@ -74,7 +75,8 @@
    },
    "lv5": {
     "charges": 2
-   }
+   },
+   "move": 0.0
   },
   {
    "id": "sw_whirl",
@@ -99,7 +101,8 @@
    },
    "lv5": {
     "move": 0.4
-   }
+   },
+   "move": 0.0
   },
   {
    "id": "sw_rising",
@@ -128,7 +131,8 @@
    },
    "lv5": {
     "followup_mult": 1.0
-   }
+   },
+   "move": 0.0
   },
   {
    "id": "sw_counter",
@@ -151,7 +155,8 @@
    },
    "lv5": {
     "refund": true
-   }
+   },
+   "move": 0.0
   },
   {
    "id": "sw_flash_cuts",
@@ -175,7 +180,8 @@
    },
    "lv5": {
     "hits": 8
-   }
+   },
+   "move": 0.0
   },
   {
    "id": "sw_time_sever",
@@ -204,7 +210,8 @@
    },
    "lv5": {
     "effect_duration": 2.5
-   }
+   },
+   "move": 0.0
   },
   {
    "id": "sw_thousand_blades",
@@ -229,7 +236,8 @@
    },
    "lv5": {
     "end_mult": 5.0
-   }
+   },
+   "move": 0.6
   },
   {
    "id": "gs_slam",
@@ -258,7 +266,8 @@
       "duration": 1.0
      }
     ]
-   }
+   },
+   "move": 0.0
   },
   {
    "id": "gs_shoulder",
@@ -283,7 +292,8 @@
    },
    "lv5": {
     "wall_mult": 2.0
-   }
+   },
+   "move": 0.0
   },
   {
    "id": "gs_great_spin",
@@ -309,7 +319,8 @@
    "lv5": {
     "hits": 6,
     "duration": 1.4
-   }
+   },
+   "move": 0.0
   },
   {
    "id": "gs_earth_split",
@@ -333,7 +344,8 @@
    },
    "lv5": {
     "burn_zone": 2.0
-   }
+   },
+   "move": 0.0
   },
   {
    "id": "gs_rage",
@@ -359,7 +371,8 @@
    },
    "lv5": {
     "duration": 12
-   }
+   },
+   "move": 0.6
   },
   {
    "id": "gs_meteor_drop",
@@ -388,7 +401,8 @@
       "duration": 1.0
      }
     ]
-   }
+   },
+   "move": 0.0
   },
   {
    "id": "gs_mountain_splitter",
@@ -412,7 +426,8 @@
    },
    "lv5": {
     "charge_reduction": 0.7
-   }
+   },
+   "move": 0.0
   },
   {
    "id": "gs_giant_dance",
@@ -437,7 +452,8 @@
    },
    "lv5": {
     "last_radius_mult": 2.0
-   }
+   },
+   "move": 0.0
   },
   {
    "id": "dg_rapid_stab",
@@ -462,7 +478,8 @@
    },
    "lv5": {
     "hits": 9
-   }
+   },
+   "move": 0.0
   },
   {
    "id": "dg_shadow_step",
@@ -484,7 +501,8 @@
    },
    "lv5": {
     "reset_chance": 0.3
-   }
+   },
+   "move": 0.0
   },
   {
    "id": "dg_poison_coat",
@@ -505,7 +523,8 @@
    },
    "lv5": {
     "poison_mult": 2.0
-   }
+   },
+   "move": 0.6
   },
   {
    "id": "dg_fan_throw",
@@ -530,7 +549,8 @@
    },
    "lv5": {
     "count": 8
-   }
+   },
+   "move": 0.5
   },
   {
    "id": "dg_cyclone",
@@ -555,7 +575,8 @@
    },
    "lv5": {
     "trail_bleed": true
-   }
+   },
+   "move": 0.0
   },
   {
    "id": "dg_assassinate",
@@ -577,7 +598,8 @@
    },
    "lv5": {
     "kill_reset": true
-   }
+   },
+   "move": 0.0
   },
   {
    "id": "dg_shadow_clones",
@@ -599,7 +621,8 @@
    },
    "lv5": {
     "count": 3
-   }
+   },
+   "move": 0.0
   },
   {
    "id": "dg_thousand_instants",
@@ -623,7 +646,8 @@
    },
    "lv5": {
     "hits": 20
-   }
+   },
+   "move": 0.0
   },
   {
    "id": "sp_pierce",
@@ -646,7 +670,8 @@
    },
    "lv5": {
     "range": 5
-   }
+   },
+   "move": 0.0
   },
   {
    "id": "sp_charge",
@@ -671,7 +696,8 @@
    },
    "lv5": {
     "end_mult": 2.0
-   }
+   },
+   "move": 0.0
   },
   {
    "id": "sp_sweep",
@@ -700,7 +726,8 @@
       "duration": 2.5
      }
     ]
-   }
+   },
+   "move": 0.0
   },
   {
    "id": "sp_throw",
@@ -724,7 +751,8 @@
    },
    "lv5": {
     "pull": true
-   }
+   },
+   "move": 0.5
   },
   {
    "id": "sp_pole_vault",
@@ -748,7 +776,8 @@
    },
    "lv5": {
     "radius_mult": 2.0
-   }
+   },
+   "move": 0.0
   },
   {
    "id": "sp_hundred_thrusts",
@@ -773,7 +802,8 @@
    },
    "lv5": {
     "final_beam_mult": 4.0
-   }
+   },
+   "move": 0.0
   },
   {
    "id": "sp_horizon_pierce",
@@ -801,7 +831,8 @@
       "duration": 2.0
      }
     ]
-   }
+   },
+   "move": 0.0
   },
   {
    "id": "sp_dragon_ascent",
@@ -827,7 +858,8 @@
    },
    "lv5": {
     "count": 5
-   }
+   },
+   "move": 0.6
   },
   {
    "id": "bw_rapid_fire",
@@ -853,7 +885,8 @@
    },
    "lv5": {
     "count": 8
-   }
+   },
+   "move": 0.5
   },
   {
    "id": "bw_backstep_shot",
@@ -878,7 +911,8 @@
    },
    "lv5": {
     "count": 3
-   }
+   },
+   "move": 0.0
   },
   {
    "id": "bw_spread_shot",
@@ -904,7 +938,8 @@
    "lv5": {
     "count": 7,
     "knockback": 1.5
-   }
+   },
+   "move": 0.5
   },
   {
    "id": "bw_trap",
@@ -933,7 +968,8 @@
    },
    "lv5": {
     "count": 2
-   }
+   },
+   "move": 0.5
   },
   {
    "id": "bw_snipe",
@@ -957,7 +993,8 @@
    },
    "lv5": {
     "aim": 0.5
-   }
+   },
+   "move": 0.0
   },
   {
    "id": "bw_arrow_rain",
@@ -987,7 +1024,8 @@
       "duration": 1.0
      }
     ]
-   }
+   },
+   "move": 0.5
   },
   {
    "id": "bw_starfall",
@@ -1012,7 +1050,8 @@
    },
    "lv5": {
     "after_zone": 3.0
-   }
+   },
+   "move": 0.5
   },
   {
    "id": "bw_frozen_arrows",
@@ -1033,7 +1072,8 @@
    },
    "lv5": {
     "duration": 5.0
-   }
+   },
+   "move": 0.4
   },
   {
    "id": "st_fireball",
@@ -1064,7 +1104,8 @@
    },
    "lv5": {
     "explode_mult": 1.5
-   }
+   },
+   "move": 0.5
   },
   {
    "id": "st_frost_arrows",
@@ -1096,7 +1137,8 @@
    },
    "lv5": {
     "freeze_on_3": true
-   }
+   },
+   "move": 0.5
   },
   {
    "id": "st_chain_lightning",
@@ -1119,7 +1161,8 @@
    },
    "lv5": {
     "targets": 7
-   }
+   },
+   "move": 0.4
   },
   {
    "id": "st_mana_shield",
@@ -1140,7 +1183,8 @@
    },
    "lv5": {
     "break_mult": 3.0
-   }
+   },
+   "move": 0.6
   },
   {
    "id": "st_blink",
@@ -1160,7 +1204,8 @@
    },
    "lv5": {
     "charges": 2
-   }
+   },
+   "move": 0.0
   },
   {
    "id": "st_meteor",
@@ -1185,7 +1230,8 @@
    },
    "lv5": {
     "extra_meteors": 3
-   }
+   },
+   "move": 0.5
   },
   {
    "id": "st_black_hole",
@@ -1212,7 +1258,8 @@
    },
    "lv5": {
     "radius_mult": 2.0
-   }
+   },
+   "move": 0.5
   },
   {
    "id": "st_sun_descent",
@@ -1239,7 +1286,8 @@
    "lv5": {
     "duration": 9.0,
     "hits": 9
-   }
+   },
+   "move": 0.6
   },
   {
    "id": "ch_slow_field",
@@ -1261,7 +1309,8 @@
     "boss_slow": 0.25
    },
    "lv5": {},
-   "req_level": 10
+   "req_level": 10,
+   "move": 0.5
   },
   {
    "id": "ch_haste",
@@ -1284,7 +1333,8 @@
     }
    },
    "lv5": {},
-   "req_level": 20
+   "req_level": 20,
+   "move": 0.6
   },
   {
    "id": "ch_rewind",
@@ -1303,7 +1353,8 @@
     "seconds": 3
    },
    "lv5": {},
-   "req_level": 30
+   "req_level": 30,
+   "move": 0.0
   },
   {
    "id": "ch_afterimage",
@@ -1324,7 +1375,8 @@
     "mult": 0.5
    },
    "lv5": {},
-   "req_level": 40
+   "req_level": 40,
+   "move": 0.5
   },
   {
    "id": "ch_time_stop",
@@ -1344,7 +1396,8 @@
     "boss_duration": 1
    },
    "lv5": {},
-   "req_level": 50
+   "req_level": 50,
+   "move": 0.6
   },
   {
    "id": "ch_chrono_burst",
@@ -1364,7 +1417,9 @@
     "per_stamina": 0.2
    },
    "lv5": {},
-   "req_level": 60
+   "req_level": 60,
+   "move": 0.0
   }
- ]
+ ],
+ "_move": "(decided) 14단계 [3]: move = 스킬 시전 중 이동 속도 배율 (0 = 이동 불가). 버프·오라·방패·장판·덫·투사체·빙글 베기 등은 천천히 움직일 수 있고, 내려치기·돌진·도약·순간이동·반격·조준 사격·광선 등은 멈춘다 (돌진·도약류는 스킬이 직접 움직임). 빙글 베기(spin)는 자기 동작(behavior.move)으로 움직여 0"
 }

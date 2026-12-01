@@ -44,7 +44,16 @@
   "mobile_target_range": 140,
   "auto_quality_fps": 40,
   "(decided) mobile": "모바일 조준 보정 ±60°(PC ±30°), 자동으로 바라보는 범위 140px(약 9칸), fps 40 미만이 5초 이어지면 품질 한 단계 낮춤",
-  "_move_accel": "(decided) 7단계 키보드 조작: 방향키를 놓으면 미끄러짐 없이 바로 멈추게 가감속을 아주 짧게 (0.04초 / 0.017초)"
+  "_move_accel": "(decided) 7단계 키보드 조작: 방향키를 놓으면 미끄러짐 없이 바로 멈추게 가감속을 아주 짧게 (0.04초 / 0.017초)",
+  "attack_move": {
+   "attack": 0.6,
+   "charge": 0.4,
+   "greatsword": {
+    "attack": 0.4,
+    "charge": 0.25
+   },
+   "_comment": "(decided) 14단계 [3]: 기본 공격·콤보 중 이동 속도 배율, 차지(모으는 중) 배율. 대검은 따로. 활은 무기군 특성 move_while_attacking 을 쓴다. 돌진(lunge) 구간·대시 공격은 예전처럼 정해진 움직임"
+  }
  },
  "hitstop_frames": {
   "normal": 3,

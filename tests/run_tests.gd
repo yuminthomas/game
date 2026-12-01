@@ -223,6 +223,51 @@ func _run() -> void:
 		if e.kind == "dummy": dummy = e; break
 	for e in Game.enemies():
 		if e.kind == "test_brute": e.process_mode = Node.PROCESS_MODE_DISABLED
+	# 14단계 [3] 공격 중 이동: 콤보 중 약 60% 속도로 움직이고, 한 타 안에서는 방향 고정, 다음 타는 이동 방향, 대시 캔슬·콤보 잇기 유지
+	print("== 공격 중 이동")
+	pd.equipment.weapon = Items.make_weapon("sword_old_meridian"); pd.changed.emit("equipment")
+	pl.global_position = dummy.global_position + Vector2(-140, 60)
+	pl.facing = Vector2.RIGHT; pl.aim_dir = Vector2.RIGHT
+	pl.set_state(Player.S.IDLE)
+	Input.action_press("move_right")
+	await frames(6)
+	InputManager.virtual_tap("attack")
+	await frames(2)
+	var x0 := pl.global_position.x
+	var aim0 := pl.aim_dir
+	var att := pl.state == Player.S.ATTACK
+	Input.action_release("move_right"); Input.action_press("move_down")
+	await frames(6)
+	check(att and pl.state == Player.S.ATTACK and pl.global_position.x > x0 + 1.0, "공격 중에도 이동 (%.1fpx)" % (pl.global_position.x - x0))
+	check(pl.aim_dir.dot(aim0) > 0.99, "한 타가 나가는 중에는 방향 고정")
+	var vmax := 0.0
+	for i in 4:
+		vmax = maxf(vmax, pl.velocity.length()); await frames(1)
+	check(vmax > 1.0 and vmax <= pl.current_move_speed() * 0.62, "공격 중 이동 속도 약 60%% (%.0f / %.0f)" % [vmax, pl.current_move_speed()])
+	InputManager.virtual_tap("attack")
+	var next_dir := Vector2.ZERO
+	var prev_t: float = pl.attacks.t
+	for i in 40:
+		await frames(1)
+		if pl.state == Player.S.ATTACK and pl.attacks.t < prev_t: next_dir = pl.aim_dir; break     # 다음 타 시작 (타이머가 다시 0 부터)
+		prev_t = pl.attacks.t
+	check(next_dir.y > 0.7, "다음 타는 이동 방향(아래)으로 %s" % str(next_dir))
+	for i in 30:
+		await frames(1)
+		if pl.attacks.hit_done: break
+	pl.dash_charges = 3
+	Input.action_press("dash"); await frames(2); Input.action_release("dash")
+	await frames(2)
+	check(pl.state == Player.S.DASH, "공격 중 대시 캔슬 유지")
+	Input.action_release("move_down")
+	await frames(30)
+	check(is_equal_approx(pl.attacks.attack_move_mult("charge"), 0.4), "차지 중 이동 배율 0.4")
+	pd.equipment.weapon = Items.make_weapon("gs_iron_slab"); pd.changed.emit("equipment")
+	await frames(2)
+	check(is_equal_approx(pl.attacks.attack_move_mult("attack"), 0.4) and is_equal_approx(pl.attacks.attack_move_mult("charge"), 0.25), "대검: 공격 40%·차지 25%")
+	var mv_ok: bool = Data.skills.values().all(func(sk): return sk.has("move"))
+	check(mv_ok and float(Data.skills.sw_power_strike.move) == 0.0, "스킬마다 이동 가능 배율 데이터 (강타는 멈춤)")
+	pl.set_state(Player.S.IDLE)
 	var commons := {"sword": "sword_old_meridian", "greatsword": "gs_iron_slab", "dagger": "dg_hunting", "spear": "sp_farmer_fork", "bow": "bw_hunter_short", "staff": "st_apprentice"}
 	for cls in commons:
 		print("== 무기군: " + cls)
