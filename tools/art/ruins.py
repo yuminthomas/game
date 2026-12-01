@@ -6,8 +6,10 @@ props/ 아래에 만든다. 이름과 쓰임은 build() 목록.
 import numpy as np
 
 from lib import Canvas, col, ortho_blob, rng_for, runs, save
+import stone
 
-S_TOP, S_TOP_HI, S_FRONT, S_JOINT, S_SHADE, S_DARK = "S3", "S4", "S2", "S1", "S1", "S0"
+# 12단계 [4]: 유적 돌은 stone.py 의 밝은 돌 (윗면 S6 · 앞면 S5 · 옆면 S3 · 벽돌 줄 S4)
+S_TOP, S_TOP_HI, S_FRONT, S_JOINT, S_SHADE, S_DARK = stone.TOP, stone.TOP, stone.FRONT, stone.BRICK, stone.SIDE, "S2"
 
 
 def R(cv, x, y, w, h, c, hgt=1.0):
@@ -20,12 +22,11 @@ def R(cv, x, y, w, h, c, hgt=1.0):
 
 
 def block(cv, rng, x, y, w, top, front, broken=0, moss=0.3, vines=0.3, flowers=0.2, light=False):
-    """돌 블록 = 상자 (x, y = 윗면 왼쪽 위). 7단계: 윗면 한 색 + 앞면 한 색 + 오른쪽 옆면 1px, 무늬 없음.
-    broken: 위 모서리를 불규칙한 큰 계단으로 깎는 정도. moss·vines·flowers 는 예전 호출과 맞추려 받기만 한다
-    (moss 가 크면 윗면 하나를 이끼색으로 — 면당 한 색 규칙 안에서)."""
-    from lib import box
-    top_col = ("T3" if moss >= 0.6 and rng.random() < 0.5 else (S_TOP_HI if light else S_TOP))
-    box(cv, x, y, w - 1, top, front, top_col, S_FRONT, S_SHADE, 1, 1.0)
+    """돌 블록 = 상자 (x, y = 윗면 왼쪽 위). 12단계 [4]: 밝은 돌 + 큰 앞면 일부에 벽돌 줄 + 이끼 아주 조금.
+    broken: 위 모서리를 불규칙한 큰 계단으로 깎는 정도. vines·flowers·light 는 예전 호출과 맞추려 받기만 한다."""
+    from lib import box, face, N_TOP
+    box(cv, x, y, w - 1, top, front, S_TOP, S_FRONT, S_SHADE, 1, 1.0)
+    stone.brick_lines(cv, rng, x, y + top, w - 1, front)
     if broken > 0:
         sx = x
         for L in runs(rng, w, 4, 9):
@@ -33,9 +34,9 @@ def block(cv, rng, x, y, w, top, front, broken=0, moss=0.3, vines=0.3, flowers=0
             if d > 0:
                 cv.alpha[y:y + d, sx:min(sx + L, x + w)] = False
                 if d < top + front - 1:
-                    from lib import face, N_TOP
-                    face(cv, sx, y + d, min(L, x + w - sx), min(2, top), top_col, N_TOP, 2.0)
+                    face(cv, sx, y + d, min(L, x + w - sx), min(2, top), S_TOP, N_TOP, 2.0)
             sx += L
+    stone.moss(cv, rng, x, y, w - 1, y + top, chance=moss * 0.4)
 
 
 def ground_moss(cv, rng, x0, x1, y):
@@ -219,7 +220,7 @@ def statue_head(v):
 
 
 def relic_block(v):
-    """반쯤 묻힌 고대 구조물: 판석 + 새겨진 직선 무늬 (청백 빛이 새어 나옴)."""
+    """반쯤 묻힌 고대 구조물: 판석 + 새겨진 직선 무늬 (12단계: 빛 없음)."""
     rng = rng_for("relic7", v)
     W = 40 + v * 8
     cv = Canvas(W, 28)
@@ -227,8 +228,7 @@ def relic_block(v):
     # 새긴 무늬: ㄷ·ㄹ 같은 직선 홈
     x = 6
     while x < W - 10:
-        R(cv, x, 13, 6, 1, "S1", 0.8); R(cv, x, 13, 1, 4, "S1", 0.8); R(cv, x + 5, 13, 1, 4, "S1", 0.8)
-        if rng.random() < 0.4: R(cv, x + 2, 15, 2, 1, "B4", 0.8)
+        R(cv, x, 13, 6, 1, S_JOINT, 0.8); R(cv, x, 13, 1, 4, S_JOINT, 0.8); R(cv, x + 5, 13, 1, 4, S_JOINT, 0.8)
         x += int(rng.integers(9, 13))
     ground_moss(cv, rng, 0, W, 27)
     return cv
@@ -329,10 +329,10 @@ def stairs(v):
     cv = Canvas(W, 30)
     for i in range(4):
         y = 2 + i * 7
-        R(cv, 1, y, W - 2, 4, "S3", 2.0 - i * 0.3); R(cv, 1, y, W - 2, 1, "S4", 2.1 - i * 0.3)
-        R(cv, 1, y + 4, W - 2, 3, "S1", 1.6 - i * 0.3)
+        R(cv, 1, y, W - 2, 4, S_TOP, 2.0 - i * 0.3)
+        R(cv, 1, y + 4, W - 2, 3, S_FRONT, 1.6 - i * 0.3)
         pass  # 7단계: 질감 제거
-    R(cv, 0, 0, 1, 30, "S1", 1.0); R(cv, W - 1, 0, 1, 30, "S0", 1.0)
+    R(cv, 0, 0, 1, 30, S_SHADE, 1.0); R(cv, W - 1, 0, 1, 30, S_SHADE, 1.0)
     return cv
 
 
@@ -353,13 +353,13 @@ def crystal(v):
 
 
 def device(v):
-    """고대 장치: 돌 받침 + 청백으로 빛나는 사각 핵 + 직선 홈."""
-    rng = rng_for("device7", v)
+    """고대 장치: 돌 받침 + 가운데 사각 홈과 직선 홈 (12단계 [4]: 파란 빛 핵 없앰 — 유적에 고대 빛을 두지 않음)."""
+    rng = rng_for("device12", v)
     cv = Canvas(28, 34)
     block(cv, rng, 2, 10, 24, 5, 18, moss=0.4, vines=0.4)
-    R(cv, 9, 17, 10, 8, "D1", 1.0)
-    R(cv, 11, 19, 6, 4, "B4", 1.2); R(cv, 12, 20, 3, 1, "B5", 1.2)
-    R(cv, 4, 27, 20, 1, "B3", 0.9) if v == 0 else R(cv, 13, 25, 2, 3, "B3", 0.9)
+    R(cv, 9, 17, 10, 8, S_SHADE, 1.0)
+    R(cv, 11, 19, 6, 4, S_DARK, 1.0)
+    R(cv, 4, 27, 20, 1, S_JOINT, 0.9) if v == 0 else R(cv, 13, 25, 2, 3, S_JOINT, 0.9)
     return cv
 
 
@@ -416,7 +416,7 @@ def storage():
     rng = rng_for("storage7")
     cv = Canvas(26, 24)
     block(cv, rng, 2, 4, 22, 6, 13, moss=0.3, vines=0.2)
-    R(cv, 2, 10, 22, 1, "S0", 1.0); R(cv, 11, 11, 4, 3, "B3", 1.1)
+    R(cv, 2, 10, 22, 1, S_SHADE, 1.0); R(cv, 11, 11, 4, 3, "E2", 1.1)        # 뚜껑 이음매 + 손잡이 (12단계: 파란 표시 없앰)
     return cv
 
 
