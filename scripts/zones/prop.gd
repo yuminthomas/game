@@ -134,7 +134,16 @@ func _build() -> void:
 		pl.emissive = float(L[5]) if L.size() > 5 else 0.0
 		var la: Array = rule.get("light_at", [0, -h * 0.5])
 		pl.position = Vector2(la[0], la[1])
+		if rule.get("flicker", false): pl.flicker = float(Data.raw.graphics.fire.flicker)     # 14단계 [4]: 불빛은 불규칙하게 일렁임
 		add_child(pl)
+	# 14단계 [4] 움직이는 불꽃 (횃불·화로): 불꽃 시트·불씨·아지랑이
+	if rule.has("fire") and not Engine.is_editor_hint():
+		var fx := FireFx.new()
+		fx.set_meta("prop_part", true)
+		var tl: Array = rule.fire.top_left
+		var ftex := load("res://assets/sprites/%s.png" % rule.fire.sheet) as Texture2D
+		add_child(fx)
+		fx.setup(ftex, Vector2(-tl[0] - ftex.get_width() / int(Data.raw.graphics.fire.frames) if flip else tl[0], tl[1]), hash(position))
 	if rule.has("sound") and not Engine.is_editor_hint():
 		var snd: Node = Audio.make_source(self, rule.sound, Vector2(0, -h * 0.4))
 		if snd: snd.set_meta("prop_part", true)

@@ -111,8 +111,8 @@ func _on_data_changed(what: String) -> void:
 func _on_level_up(lv: int) -> void:
 	max_hp = data.max_hp(); hp = max_hp
 	Fx.text(global_position + Vector2(0, -30), "LEVEL UP!", Color(1, 0.9, 0.4))
-	Fx.ring(global_position, 30, Color(1, 0.9, 0.4), 0.6, 3)
-	Fx.burst(global_position + Vector2(0, -10), Color(1, 0.95, 0.6), 24, 90, 0.8)
+	# 14단계 [5]: 발밑 레벨업 연출은 화면 해상도의 매끈한 도형 (UiFx)
+	if get_parent(): UiFx.spawn(get_parent(), global_position, "levelup", Color(1, 0.88, 0.45))
 
 func refresh_look() -> void:
 	var eq := data.equipment
@@ -620,6 +620,12 @@ func set_pose(anim: String, speed := 1.0) -> void:
 func _update_skill(dt: float) -> void:
 	if skill_run == null:
 		set_state(S.IDLE); return
+	# 14단계 [3]: 스킬마다 시전 중 이동 배율(data/skills.json move, 0 = 멈춤). 돌진·도약류는 스킬이 아래 update 에서 직접 움직인다
+	var mv := float(skill_run.skill.get("move", 0.0))
+	if mv > 0.0 and move_input != Vector2.ZERO and not statuses.no_move():
+		velocity = velocity.move_toward(move_input * current_move_speed() * mv, float(ctl("move_accel")) * dt)
+	else:
+		velocity = velocity.move_toward(Vector2.ZERO, float(ctl("move_decel")) * dt)
 	skill_run.update(dt)
 	if skill_run != null and skill_run.done:
 		skill_run = null

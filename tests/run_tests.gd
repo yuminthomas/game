@@ -223,6 +223,51 @@ func _run() -> void:
 		if e.kind == "dummy": dummy = e; break
 	for e in Game.enemies():
 		if e.kind == "test_brute": e.process_mode = Node.PROCESS_MODE_DISABLED
+	# 14단계 [3] 공격 중 이동: 콤보 중 약 60% 속도로 움직이고, 한 타 안에서는 방향 고정, 다음 타는 이동 방향, 대시 캔슬·콤보 잇기 유지
+	print("== 공격 중 이동")
+	pd.equipment.weapon = Items.make_weapon("sword_old_meridian"); pd.changed.emit("equipment")
+	pl.global_position = dummy.global_position + Vector2(-140, 60)
+	pl.facing = Vector2.RIGHT; pl.aim_dir = Vector2.RIGHT
+	pl.set_state(Player.S.IDLE)
+	Input.action_press("move_right")
+	await frames(6)
+	InputManager.virtual_tap("attack")
+	await frames(2)
+	var x0 := pl.global_position.x
+	var aim0 := pl.aim_dir
+	var att := pl.state == Player.S.ATTACK
+	Input.action_release("move_right"); Input.action_press("move_down")
+	await frames(6)
+	check(att and pl.state == Player.S.ATTACK and pl.global_position.x > x0 + 1.0, "공격 중에도 이동 (%.1fpx)" % (pl.global_position.x - x0))
+	check(pl.aim_dir.dot(aim0) > 0.99, "한 타가 나가는 중에는 방향 고정")
+	var vmax := 0.0
+	for i in 4:
+		vmax = maxf(vmax, pl.velocity.length()); await frames(1)
+	check(vmax > 1.0 and vmax <= pl.current_move_speed() * 0.62, "공격 중 이동 속도 약 60%% (%.0f / %.0f)" % [vmax, pl.current_move_speed()])
+	InputManager.virtual_tap("attack")
+	var next_dir := Vector2.ZERO
+	var prev_t: float = pl.attacks.t
+	for i in 40:
+		await frames(1)
+		if pl.state == Player.S.ATTACK and pl.attacks.t < prev_t: next_dir = pl.aim_dir; break     # 다음 타 시작 (타이머가 다시 0 부터)
+		prev_t = pl.attacks.t
+	check(next_dir.y > 0.7, "다음 타는 이동 방향(아래)으로 %s" % str(next_dir))
+	for i in 30:
+		await frames(1)
+		if pl.attacks.hit_done: break
+	pl.dash_charges = 3
+	Input.action_press("dash"); await frames(2); Input.action_release("dash")
+	await frames(2)
+	check(pl.state == Player.S.DASH, "공격 중 대시 캔슬 유지")
+	Input.action_release("move_down")
+	await frames(30)
+	check(is_equal_approx(pl.attacks.attack_move_mult("charge"), 0.4), "차지 중 이동 배율 0.4")
+	pd.equipment.weapon = Items.make_weapon("gs_iron_slab"); pd.changed.emit("equipment")
+	await frames(2)
+	check(is_equal_approx(pl.attacks.attack_move_mult("attack"), 0.4) and is_equal_approx(pl.attacks.attack_move_mult("charge"), 0.25), "대검: 공격 40%·차지 25%")
+	var mv_ok: bool = Data.skills.values().all(func(sk): return sk.has("move"))
+	check(mv_ok and float(Data.skills.sw_power_strike.move) == 0.0, "스킬마다 이동 가능 배율 데이터 (강타는 멈춤)")
+	pl.set_state(Player.S.IDLE)
 	var commons := {"sword": "sword_old_meridian", "greatsword": "gs_iron_slab", "dagger": "dg_hunting", "spear": "sp_farmer_fork", "bow": "bw_hunter_short", "staff": "st_apprentice"}
 	for cls in commons:
 		print("== 무기군: " + cls)
@@ -454,3 +499,38 @@ func _village_paths() -> void:
 		var passed: bool = (pos.y < t[3] if t[1].y < 0 else pos.y > t[3]) if t[2] == "y" else (pos.x < t[3] if t[2] == "x_lt" else pos.x > t[3])
 		check(passed, "모바일 조이스틱: 길 %s 에서 막힘 없이 통과 (지금 %s)" % [str(t[0]), str(pos.round())])
 	Controls._set_mode(mode0, false)
+	# 14단계 [6] 단차 충돌 = 보이는 절벽: 윗면에서 아래로 걸으면 윗면 가장자리(그림)에서, 아래에서 위로 걸으면 옆벽 아래 변에서 멈춘다
+	# (예전엔 칸 단위로 막아 양쪽에 8px 보이지 않는 벽). 캐릭터 충돌 원 반지름 5·중심 -3 → 발 위치 = 경계 -2 / +8
+	var zt: GameZone = Game.zones.current
+	var sx := 72
+	var ry := -1
+	for yy in range(2, 30):
+		if zt.cell(Vector2i(sx, yy)) == 6 and zt.cell(Vector2i(sx, yy + 1)) == 5: ry = yy + 1; break
+	check(ry > 0, "아르데아 사당 높은 땅의 옆벽 칸 찾음 (열 %d)" % sx)
+	if ry > 0:
+		var edge := ry * 16 + 8.0          # 윗면 그림 아래 변 (= 옆벽 위 변)
+		var foot := edge + 32.0            # 옆벽 아래 변 (높이 2칸 = 32px)
+		Game.player.global_position = Vector2(sx * 16 + 8, edge - 24)
+		await frames(2)
+		Controls.joystick = Vector2.DOWN
+		for i in 90: await get_tree().physics_frame
+		Controls.joystick = Vector2.ZERO
+		var y_top: float = Game.player.global_position.y
+		check(absf(y_top - (edge - 2)) <= 1.5, "윗면 가장자리까지 걸어감: 발 %.1f (그림 가장자리 %.0f)" % [y_top, edge])
+		Game.player.global_position = Vector2(sx * 16 + 8, foot + 30)
+		await frames(2)
+		Controls.joystick = Vector2.UP
+		for i in 90: await get_tree().physics_frame
+		Controls.joystick = Vector2.ZERO
+		var y_bot: float = Game.player.global_position.y
+		check(absf(y_bot - (foot + 8)) <= 1.5, "옆벽 아래까지 걸어감: 발 %.1f (옆벽 아래 변 %.0f)" % [y_bot, foot])
+		# 계단으로 실제로 오르내림 (사당 계단 64~66열)
+		Game.player.global_position = Vector2(65.5 * 16, foot + 30)
+		await frames(2)
+		Controls.joystick = Vector2.UP
+		for i in 120: await get_tree().physics_frame
+		check(Game.player.global_position.y < edge - 16, "계단으로 윗면에 오름 (발 %.0f)" % Game.player.global_position.y)
+		Controls.joystick = Vector2.DOWN
+		for i in 120: await get_tree().physics_frame
+		Controls.joystick = Vector2.ZERO
+		check(Game.player.global_position.y > foot + 16, "계단으로 내려옴 (발 %.0f)" % Game.player.global_position.y)

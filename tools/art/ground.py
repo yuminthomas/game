@@ -9,8 +9,8 @@ wang_<층>.png (256×64)  : 코너 오토타일. 가로 = 마스크 0~15 (왼위
   face   : 절벽 옆면 (짙은 남색 + 수평 돌 줄무늬 + 수직으로 늘어진 덩굴)
   rim    : 높은 땅 윗면 (한 단계 밝게, 남·동·서 가장자리 밝은 입술)
   void   : 낭떠러지 (깊은 남색, 가장자리 단)
-경계 만들기: 칸을 네 사분면으로 나눠 꼭짓점 값대로 채운다. 11단계 [2]: 사분면 경계선(x=8, y=8)을 밀지 않아
-경계는 완전한 수평·수직 직선, 꺾이는 곳만 직각 (픽셀 톱니 없음). 큰 꺾임은 구역 설계(ZoneBuilder)가 칸 단위로 만든다.
+경계 만들기: 칸을 네 사분면으로 나눠 꼭짓점 값대로 채운다. 경계는 수평·수직 직선, 꺾이는 곳만 직각. 큰 꺾임은 구역 설계(ZoneBuilder)가
+칸 단위로 만들고, 14단계 [2]부터 긴 직선 중간중간 1~2px 짧은 턱(3~8px)을 드문드문 (notch, 물·흙·돌·숲 바닥만).
 """
 import numpy as np
 
@@ -20,8 +20,24 @@ T = 16
 ROWS = 4
 
 
+def notch(rng, amp):
+    """14단계 [2]: 경계 한 토막(16px)에 드문드문 짧은 턱 하나 — 절반 정도의 토막에만, 길이 3~8px·깊이 1~2px(들어가거나 나옴),
+    위치는 제각각. 칸 가장자리 2px 안쪽에서만이라 이웃 타일과 이음매가 맞는다. 일정한 톱니·촘촘한 지그재그 없음."""
+    out = np.zeros(T, int)
+    if amp <= 0 or rng.random() < NOTCH_SKIP:
+        return out
+    L = int(rng.integers(3, 9))
+    a = int(rng.integers(2, T - 2 - L + 1))
+    depth = int(rng.choice([-2, -1, -1, 1, 1, 2]))
+    out[a:a + L] = depth
+    return out
+
+
+NOTCH_SKIP = 0.5            # (decided) 경계 토막 중 턱이 없는 비율
+
+
 def offsets(rng, amp):
-    """길이 16 의 계단 오프셋 (구간마다 정수, 칸 가장자리 근처는 0)."""
+    """길이 16 의 계단 오프셋 (구간마다 정수, 칸 가장자리 근처는 0). 11단계부터 쓰지 않음 (완전한 직선 → 14단계 notch)."""
     out = np.zeros(T, int)
     x = 0
     for L in runs(rng, T, 2, 6):
@@ -36,8 +52,8 @@ def offsets(rng, amp):
 
 def inside_mask(mbits, rng, amp=3):
     tl, tr, br, bl = [(mbits >> i) & 1 for i in (0, 1, 2, 3)]
-    dx = offsets(rng, amp)      # 세로 경계(x=8)를 행 y 마다 미는 양
-    dy = offsets(rng, amp)      # 가로 경계(y=8)를 열 x 마다 미는 양
+    dx = notch(rng, amp)        # 세로 경계(x=8)를 행 y 마다 미는 양
+    dy = notch(rng, amp)        # 가로 경계(y=8)를 열 x 마다 미는 양
     yy, xx = np.mgrid[0:T, 0:T]
     left = xx < 8 + dx[yy]
     upper = yy < 8 + dy[xx]
@@ -69,9 +85,9 @@ def edges(inside):
     return up, down, left, right
 
 
-def wang(kind, painter, amp=3):
-    cv = Canvas(T * 16, T * ROWS)
-    for row in range(ROWS):
+def wang(kind, painter, amp=3, rows=ROWS):
+    cv = Canvas(T * 16, T * rows)
+    for row in range(rows):
         for mbits in range(1, 16):
             rng = rng_for("wang6", kind, mbits, row)
             inside = inside_mask(mbits, rng, amp)
@@ -131,18 +147,18 @@ def _one(x, y, w, h):
 # 13단계 [1] 돌바닥: 크기가 제각각인 돌판 (행 = 변형 4개, 구역 생성기가 칸마다 섞는다). 돌판마다 위·왼쪽 변에 이음매를 그려
 # 이웃 타일의 오른쪽·아래 변과 이어진다. 이음매는 바닥(S2)보다 한 단계 어두운 1px 직선(S1), 군데군데 금 간 선·깨진 모서리·틈의 청록 이끼 점.
 # 일부 변형은 위 이음매를 반만 그려 위 타일의 돌판과 이어져 길쭉한 돌판이 생긴다 (16px 격자가 덜 드러나게).
-STONE_SLABS = [
-    [(0, 0, 10, 6), (10, 0, 6, 6), (0, 6, 6, 10), (6, 6, 10, 10)],
-    [(0, 0, 6, 8), (6, 0, 10, 8), (0, 8, 12, 8), (12, 8, 4, 8)],
-    [(0, 0, 8, 10), (8, 0, 8, 6), (8, 6, 8, 10), (0, 10, 8, 6)],
-    [(0, 0, 12, 6), (12, 0, 4, 6), (0, 6, 4, 10), (4, 6, 12, 10)],
+STONE_SLABS = [                                     # 14단계 [1]: 돌판 셋 (이음매 선을 약 2/3 로)
+    [(0, 0, 10, 16), (10, 0, 6, 7), (10, 7, 6, 9)],
+    [(0, 0, 16, 8), (0, 8, 12, 8), (12, 8, 4, 8)],
+    [(0, 0, 8, 10), (8, 0, 8, 16), (0, 10, 8, 6)],
+    [(0, 0, 12, 7), (12, 0, 4, 16), (0, 7, 12, 9)],
 ]
-STONE_TOP_SKIP = {2: (8, 16), 3: (0, 6)}            # 변형별로 위 이음매를 그리지 않는 x 구간
-STONE_MARKS = {                                     # (종류, x, y): 금 간 선·깨진 모서리·이끼 점
-    0: [("moss", 6, 6), ("crack", 11, 10)],
-    1: [("crack", 3, 12), ("chip", 6, 1)],
-    2: [("chip", 9, 7), ("moss", 8, 10)],
-    3: [("crack", 8, 10), ("moss", 4, 6)],
+STONE_TOP_SKIP = {0: (0, 10), 2: (8, 16), 3: (0, 6)}   # 변형별로 위 이음매를 그리지 않는 x 구간
+STONE_MARKS = {                                     # (종류, x, y): 금 간 선·깨진 모서리·이끼 점 — 14단계: 더 드물게 (변형 둘에 하나씩)
+    0: [],
+    1: [("crack", 4, 12)],
+    2: [],
+    3: [("moss", 12, 7)],
 }
 
 
@@ -186,14 +202,50 @@ def p_water(cv, ox, oy, inside, d, rng, row, mb):
     cv.nrm[oy:oy + T, ox:ox + T][m] = (0.0, 0.0, 1.0)
 
 
+# 14단계 [6] 단차 (HLD 식): 윗면 가장자리 밝은 1px 테두리, 옆벽은 윗면보다 확실히 어두운 한 색 + 가로 돌 줄 둘(군데군데 세로 이음매),
+# 옆벽 아래 바닥에 짧은 어두운 그늘 3px (행 = 아래 땅 종류: 풀·숲 바닥·흙·돌의 젖은 색과 같은 한 단계 진한 색).
+# 옆벽 높이는 face_h 2칸 = 32px 로 모든 곳이 같고, 돌 줄은 옆벽 맨 위에서 11·20px (꽉 찬 세로 열에만 그려 높이가 같다).
+FACE, FACE_LINE, RIM_TOP, RIM_EDGE = "T1", "T0", "T2", "T4"
+FACE_SHADE_ROW = 4            # 그늘은 따로 5번째 행(흰 가림막) → 구역의 FaceShade 층이 반투명 어두운 색으로 곱해 어떤 땅 위에서도 맞는 색
+FACE_LINES = (3, 12)          # 꽉 찬 옆벽 칸(위아래 모두 옆벽) 안의 줄 위치 = 옆벽 맨 위에서 11·20px
+FACE_SHADE_H = 3
+
+
+def _flat(cv, ox, oy, m):
+    """평평한 노멀 (타일 경계마다 노멀이 꺾여 윗면 가장자리에 16px 간격 눈금이 보이던 문제)."""
+    cv.nrm[oy:oy + T, ox:ox + T][m] = (0.0, 0.0, 1.0)
+
+
 def p_face(cv, ox, oy, inside, d, rng, row, mb):
-    """절벽 옆면 = 큰 상자의 앞면: 어두운 남색 한 색."""
-    put(cv, ox, oy, inside, "D2", 0.6)
+    """절벽 옆면 = 큰 상자의 앞면: 윗면(T2)보다 한 단계 어두운 청록 + 가로 돌 줄 둘. 행 4 = 아래 바닥 그늘 가림막."""
+    if row == FACE_SHADE_ROW:
+        shade = np.zeros((T, T), bool)
+        for k in range(1, FACE_SHADE_H + 1):
+            shade[k:, :] |= inside[:-k, :]
+        put(cv, ox, oy, shade & ~inside, "S6", 0.0)
+        _flat(cv, ox, oy, shade & ~inside)
+        return
+    put(cv, ox, oy, inside, FACE, 0.6)
+    full = inside[0, :] & inside[T - 1, :]                 # 위아래가 모두 옆벽인 열 (옆벽 가운데 줄 칸)
+    line = np.zeros((T, T), bool)
+    for y in FACE_LINES:
+        line[y, :] = full
+    # 줄 사이 세로 이음매: 칸마다 0~2개, 위치 제각각 (벽돌처럼 엇갈림)
+    for _ in range(int(rng.integers(0, 3))):
+        x = int(rng.integers(1, T - 1))
+        if full[x]:
+            if rng.random() < 0.5: line[FACE_LINES[0] + 1:FACE_LINES[1], x] = True
+            else: line[FACE_LINES[1] + 1:T, x] = True
+    put(cv, ox, oy, inside & line, FACE_LINE, 0.5)
+    _flat(cv, ox, oy, inside)
 
 
 def p_rim(cv, ox, oy, inside, d, rng, row, mb):
-    """높은 땅 윗면 = 바닥색 그대로 (상자 윗면)."""
-    put(cv, ox, oy, inside, "T2", 1.0)
+    """높은 땅 윗면 = 바닥색 그대로 (상자 윗면) + 가장자리 밝은 1px 테두리."""
+    put(cv, ox, oy, inside, RIM_TOP, 1.0)
+    up, down, left, right = edges(inside)
+    put(cv, ox, oy, up | down | left | right, RIM_EDGE, 1.0)
+    _flat(cv, ox, oy, inside)
 
 
 def p_void(cv, ox, oy, inside, d, rng, row, mb):
@@ -202,14 +254,15 @@ def p_void(cv, ox, oy, inside, d, rng, row, mb):
 
 
 # 11단계 [2]: 모든 층 경계 흔들기 0 (완전한 직선)
-PAINTERS = {"meadow": (p_meadow, 0), "dirt": (p_dirt, 0), "stone": (p_stone, 0), "water": (p_water, 0),
+# 14단계 [2]: 물·흙·돌·숲 바닥 경계에만 드문드문 짧은 턱 (1 = 켬). 절벽(옆면·윗면·낭떠러지)은 곧게
+PAINTERS = {"meadow": (p_meadow, 1), "dirt": (p_dirt, 1), "stone": (p_stone, 1), "water": (p_water, 1),
             "face": (p_face, 0), "rim": (p_rim, 0), "void": (p_void, 0)}
 
 
 def build():
     save(grass(), "tiles/grass")
     for k, (fn, amp) in PAINTERS.items():
-        save(wang(k, fn, amp), f"tiles/wang_{k}")
+        save(wang(k, fn, amp, ROWS + 1 if k == "face" else ROWS), f"tiles/wang_{k}")
     return 1 + len(PAINTERS)
 
 

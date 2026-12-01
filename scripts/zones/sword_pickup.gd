@@ -31,6 +31,6 @@ func _process(delta: float) -> void:
 
 func _draw() -> void:
 	var a := 0.25 + 0.2 * sin(_t * 3.0)
-	Ortho.disc(self, Vector2(0, -10), 9, Color(0.85, 0.95, 1.0, a * 0.4))
+	Smooth.soft_disc(self, Vector2(0, -10), 8, Color(0.85, 0.95, 1.0, a * 0.45))     # 14단계 [5]: 상호작용 표시 빛은 매끈하게
 	if fmod(_t, 2.0) < 0.15: draw_rect(Rect2(-1, -22, 2, 2), Color(1, 1, 1, 0.9))
 	_draw_prompt(-30)

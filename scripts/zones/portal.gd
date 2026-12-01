@@ -107,6 +107,7 @@ func target_name() -> String:
 func _process(delta: float) -> void:
 	_t += delta
 	var near := 1.0 if player_near() else 0.0
+	if near > 0.0 and _glow <= 0.0: UiFx.spawn(get_parent(), global_position, "activate", Color(0.75, 0.95, 1.0))     # 14단계 [5]: 포탈 활성화 (매끈한 고리)
 	_glow = move_toward(_glow, near, delta * 2.5)
 	var cfg: Dictionary = Data.raw.graphics.portal
 	light_node.energy = lerpf(float(cfg.light_energy[0]), float(cfg.light_energy[1]), _glow)

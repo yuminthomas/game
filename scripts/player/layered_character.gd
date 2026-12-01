@@ -31,6 +31,8 @@ var dir8 := 2                  # 0 오른쪽, 2 아래, 4 왼쪽, 6 위
 var weapon_angle_override = null
 var weapon_extend := 0.0
 var weapon_class := "sword"
+var _weapon_tex: Texture2D       # 곧은 무기 (공격 동작)
+var _rest_tex: Texture2D         # 14단계 [7] 비스듬히 든 무기 (쉬는 자세)
 var weapon_id := ""
 ## 7단계 [6]: 공격은 타이머가 아니라 공격 단계(준비·휘두름·잔심·복귀)가 프레임을 정한다 (-1 = 자동 재생)
 var manual_frame := -1
@@ -121,7 +123,9 @@ func apply_look(look: Dictionary) -> void:
 	tints.eye = Color(eg, eg, eg)
 	weapon_id = look.get("weapon_id", "")
 	weapon_class = Data.weapons.get(weapon_id, {}).get("class", "sword")
-	weapon_sprite.texture = SpriteFactory.weapon_texture(weapon_id) if weapon_id != "" else null
+	_weapon_tex = SpriteFactory.weapon_texture(weapon_id) if weapon_id != "" else null
+	_rest_tex = SpriteFactory.weapon_rest_texture(weapon_id) if weapon_id != "" else null
+	weapon_sprite.texture = _weapon_tex
 	_refresh_all()
 
 func _sheet_name(name: String) -> String:
@@ -217,14 +221,31 @@ func _apply_frame() -> void:
 
 func _update_weapon() -> void:
 	if weapon_sprite == null: return
-	var face := Vector2.from_angle(dir8 * PI / 4)
+	var resting := weapon_angle_override == null
+	var up := dir8 in [5, 6, 7]
+	# 14단계 [7] 쉬는 자세(대기·이동): 앞손에 쥐고 칼끝이 위쪽 바깥(손이 있는 쪽)으로 45도 — 미리 그린 1:1 대각선 그림(직각 규칙의 예외).
+	# 돌리지 않고 좌우만 뒤집는다. 공격이 시작되면 곧은 그림 + 90도 단위 각도(휘두름 표)로 바뀐다 — 첫 프레임이 위로 든 준비 자세라
+	# 비스듬한 자세에서 45도만 더 들어 올리는 것처럼 이어진다. 활은 활대를 세로로 옆에 든다.
+	if resting and _rest_tex != null and weapon_class != "bow":
+		var hp := hand_pos()
+		var out_left: bool = hp.x < 0.0 or (hp.x == 0.0 and DIR_FLIP[dir8])
+		weapon_sprite.texture = _rest_tex
+		weapon_sprite.rotation = 0.0
+		weapon_sprite.flip_v = false
+		weapon_sprite.flip_h = out_left
+		var pv := SpriteFactory.WEAPON_REST_PIVOT
+		weapon_sprite.offset = -Vector2(SpriteFactory.WEAPON_REST_SIZE - pv.x if out_left else pv.x, pv.y)
+		weapon_sprite.position = hp.round()
+		weapon_sprite.z_index = -1 if up else 0
+		if hand_cap: hand_cap.visible = not up
+		return
+	if weapon_sprite.texture != _weapon_tex: weapon_sprite.texture = _weapon_tex
+	weapon_sprite.flip_h = false
+	weapon_sprite.offset = -SpriteFactory.WEAPON_PIVOT
 	weapon_sprite.position = (hand_pos() + Vector2.from_angle(weapon_sprite.rotation) * weapon_extend).round()
 	var ang: float
-	var resting := weapon_angle_override == null
 	if not resting: ang = weapon_angle_override
-	# 13단계 [3] 쉬는 자세: 앞손에 쥐고 위로 세워 든다 (손잡이 한가운데가 손, 칼끝은 위). 활은 활대를 세로로 옆에 든다.
-	# (7단계의 '아래로 늘어뜨림'은 2등신 기사에서 칼이 발밑 아래까지 내려가 끌렸고, 비스듬히 어깨에 기대는 자세는
-	#  1px 대각 계단이 생겨 원칙 0 에 어긋나서 위로 세움)
+	# 13단계 [3]: 활은 활대를 세로로 옆에 든다. 그 밖(비스듬한 그림이 없을 때)은 위로 세워 든다
 	elif weapon_class == "bow": ang = 0.0 if not DIR_FLIP[dir8] else PI
 	else: ang = -PI / 2
 	# 원칙 0: 월드 스프라이트는 비스듬히 돌리지 않는다 → 90도 단위로만 (도트 직각 유지)
@@ -232,7 +253,6 @@ func _update_weapon() -> void:
 	weapon_sprite.rotation = ang
 	weapon_sprite.flip_v = cos(ang) < -0.1 and weapon_class != "bow"
 	# 레이어: 위(뒷모습)를 볼 때는 무기가 몸 뒤로 — 쉬는 자세면 늘, 공격 중이면 무기가 아래를 가리킬 때만 앞으로
-	var up := dir8 in [5, 6, 7]
 	var behind := up if resting else (up and sin(ang) < 0.5)
 	weapon_sprite.z_index = -1 if behind else 0
 	# 손(주먹)을 무기 위에 한 번 더 그려 손잡이를 감싼다 (무기가 몸 뒤일 땐 필요 없음)

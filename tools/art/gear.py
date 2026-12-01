@@ -29,7 +29,7 @@ def load(name):
 
 
 # ---------------------------------------------------------------- 무기
-def weapon(w):
+def weapon(w, outlined=True):
     """13단계 [3]: 2등신 기사(키 약 20px)에 맞춘 크기. 손잡이 쥐는 점 (4, 8) 이 손잡이 한가운데라 주먹이 손잡이를 감싼다.
     x: 0 끝 장식(폼멜) · 1~5 손잡이 · 6 가드(어두운 금속, 날에 수직) · 7~ 날 / 자루. 쉬는 자세는 게임에서 위로 세워 든다.
     크기(전체 길이): 검 16~18px(키의 80~90%) · 대검 20~22 · 단검 11~12 · 창 26(자루 아래쪽을 쥠) · 지팡이 22 · 활 14(세로).
@@ -69,6 +69,31 @@ def weapon(w):
         R(cv, 0, 7, 17, 2, hilt, 1.0); R(cv, 0, 7, 17, 1, "E3", 1.1)                   # 자루
         R(cv, 17, 5, 1, 6, guard, 1.2); R(cv, 18, 5, 4, 6, dark, 1.6); R(cv, 19, 6, 2, 4, light, 1.8)   # 머리 결정
         R(cv, 22, 7, 1, 2, dark, 1.6)
+    if outlined: outline(cv)
+    return cv
+
+
+# 14단계 [7] 쉬는 자세용 비스듬한 무기: 앞손에 쥐고 칼끝이 위쪽 바깥으로 45도. 직각 규칙의 예외로 계단 없는 1:1 대각선.
+# 곧은 무기 그림(외곽선 전)의 한 행 = 대각선 한 줄, 손잡이 쪽(가드까지)은 1칸 = 대각 1걸음, 날은 √2 로 줄여 보이는 길이를 곧은 그림과 같게.
+# 그 뒤 8방향 외곽선. weapons_rest/<id>.png (32×32, 쥐는 점 REST_PIVOT, 오른쪽 위를 향함 — 게임에서 왼쪽은 좌우 뒤집음)
+REST_W = 32
+REST_PIVOT = (8, 23)
+REST_GUARD = 2            # 곧은 그림에서 쥐는 점(x 4) → 가드(x 6) 거리
+
+
+def rest_weapon(w):
+    src = weapon(w, outlined=False)
+    cv = Canvas(REST_W, REST_W)
+    px, py = REST_PIVOT
+    for Y in range(REST_W):
+        for X in range(REST_W):
+            a, b = X - px, Y - py
+            along, c = a - b, a + b                 # 대각 걸음(×2) · 대각선 번호(= 곧은 그림의 행 차이)
+            k = along / 2.0
+            u = int(np.floor(k + 0.5)) if k <= REST_GUARD else REST_GUARD + int(np.floor((k - REST_GUARD) * 1.4142 + 0.5))
+            sx, sy = 4 + u, 8 + c
+            if 0 <= sx < src.w and 0 <= sy < src.h and src.alpha[sy, sx]:
+                cv.rgb[Y, X] = src.rgb[sy, sx]; cv.alpha[Y, X] = True; cv.height[Y, X] = src.height[sy, sx]
     outline(cv)
     return cv
 
@@ -266,6 +291,7 @@ def build():
     for w in load("weapons")["weapons"]:
         cv = weapon(w)
         save(cv, f"weapons/{w['id']}")
+        if w["class"] != "bow": save(rest_weapon(w), f"weapons_rest/{w['id']}")      # 14단계 [7] (활은 세로 그대로)
         save(weapon_icon(cv, w["class"]), f"icons/{w['id']}", with_normal=False); n += 1
     items = load("items")
     for key, kind in (("armor", "armor"), ("consumables", "consumable"), ("materials", "material")):

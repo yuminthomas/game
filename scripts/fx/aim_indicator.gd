@@ -31,15 +31,15 @@ func _draw() -> void:
 	var col := Color(1, 0.35, 0.35, 0.8) if cancel else Color(0.75, 0.95, 1.0, 0.8)
 	var fill := Color(col.r, col.g, col.b, 0.22)
 	var o := origin + Vector2(0, -6)
+	# 14단계 [5]: 조준 표시는 UI — 화면 해상도의 매끈한 선·반투명 채움 (Smooth)
 	if point != null:
-		Ortho.line(self, o, point, Color(col.r, col.g, col.b, 0.35), 1)
-		Ortho.disc(self, point, radius, fill)
-		Ortho.ring(self, point, radius, col, 1)
-		Ortho.disc(self, point, 1.5, col)
+		draw_line(o, point, Color(col.r, col.g, col.b, 0.35), 1.0, true)
+		Smooth.disc(self, point, radius, fill)
+		Smooth.ring(self, point, radius, col, 1.2)
+		Smooth.fill(self, Smooth.diamond_pts(point, 2.0, 2.0), col)
 	else:
 		var end := o + dir * length
-		var side := dir.orthogonal() * 7
-		Ortho.line(self, o, end, fill, 7)
-		Ortho.line(self, o, end, col, 2)
-		Ortho.line(self, end, end - dir * 8 + side, col, 2)
-		Ortho.line(self, end, end - dir * 8 - side, col, 2)
+		var side := dir.orthogonal()
+		Smooth.fill(self, PackedVector2Array([o + side * 3.5, end + side * 3.5, end - side * 3.5, o - side * 3.5]), fill)
+		draw_line(o, end, col, 1.5, true)
+		draw_polyline(PackedVector2Array([end - dir * 8 + side * 7, end, end - dir * 8 - side * 7]), col, 1.5, true)

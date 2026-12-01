@@ -10,6 +10,7 @@
    "shadows": false,
    "shadow_soft": 0.0,
    "shadow_taps": 1,
+   "fire_haze": false,
    "sway": false,
    "water": 0,
    "particles": 0.3,
@@ -39,6 +40,7 @@
    "shadows": true,
    "shadow_soft": 1.2,
    "shadow_taps": 5,
+   "fire_haze": false,
    "sway": true,
    "water": 1,
    "particles": 0.7,
@@ -68,6 +70,7 @@
    "shadows": true,
    "shadow_soft": 2.5,
    "shadow_taps": 9,
+   "fire_haze": true,
    "sway": true,
    "water": 2,
    "particles": 1.0,
@@ -154,6 +157,25 @@
  },
  "tile_quadrant": 8,
  "_tile_quadrant": "(decided) 12단계: 바닥 타일 그리기 묶음 크기(칸). 작을수록 묶음마다 닿는 광원이 적어 광원 많은 곳의 밝기 띠(묶음 경계)가 안 생김",
+ "ui_fx": {
+  "z": 40,
+  "levelup": {"life": 1.3, "rings": 3, "ring_gap": 0.18, "radius": 30, "hdr": 1.4, "pillar_h": 44, "sparks": 10},
+  "activate": {"life": 0.9, "rings": 2, "ring_gap": 0.2, "radius": 26, "hdr": 1.3},
+  "_comment": "(decided) 14단계 [5] UI 성 연출(매끈한 도형): 레벨업 = 퍼지는 눕힌 마름모 고리 3 + 빛기둥 + 떠오르는 마름모 빛 10, 활성화(쉼터 등불·포탈) = 고리 2"
+ },
+ "fire": {
+  "frames": 6,
+  "fps": 9,
+  "hdr": 1.35,
+  "embers_max": 4,
+  "ember_gap": [0.25, 0.7],
+  "ember_rise": 18,
+  "ember_hdr": 1.4,
+  "haze_height": 12,
+  "haze_strength": 1.2,
+  "flicker": 0.22,
+  "_comment": "(decided) 14단계 [4] 움직이는 불: 불꽃 6 프레임 초당 9(불마다 0.8~1.25배, 시작 프레임 제각각), 밝기 1.35배(블룸), 불씨 최대 4개가 0.25~0.7초마다 생겨 18px 떠오르며 사라짐, 아지랑이(높음 품질) 높이·세기, 광원 일렁임 세기"
+ },
  "plaza_crystal": {
   "frames": 16,
   "turn_fps": 2.6,
@@ -652,5 +674,6 @@
   ],
   "_comment": "(decided) 7단계 [8] 원경 층: 낭떠러지 너머 먼 유적 실루엣 개수·크기(px)·패럴랙스·색"
  },
- "_leaf_shadows": "10단계: 나뭇잎 빛 얼룩(후처리 dapple, 키 leaf_shadows)은 화면 위에 14×8px 블록으로 그려져 나무 잎 위에 밝은 사각형으로 보여 모든 품질에서 끔 (설정 fx_leaf_shadows 로 켤 수 있음)"
+ "_leaf_shadows": "10단계: 나뭇잎 빛 얼룩(후처리 dapple, 키 leaf_shadows)은 화면 위에 14×8px 블록으로 그려져 나무 잎 위에 밝은 사각형으로 보여 모든 품질에서 끔 (설정 fx_leaf_shadows 로 켤 수 있음)",
+ "terrain": {"_note": "14단계 [6] 단차 (decided): face_shade = 옆벽 아래 3px 그늘 가림막에 곱하는 색 (r, g, b, 투명도)", "face_shade": [0.04, 0.07, 0.16, 0.45]}
 }

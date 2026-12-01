@@ -331,7 +331,7 @@ def save(canvas_or_img, rel, normal=None, with_normal=True):
     path = os.path.join(OUT_ROOT, rel + ".png")
     os.makedirs(os.path.dirname(path), exist_ok=True)
     if isinstance(canvas_or_img, Canvas):
-        if not rel.startswith("tiles/"): destair(canvas_or_img)      # 원칙 0: 긴 1px 대각 계단 → 2px 계단
+        if not rel.startswith(("tiles/", "weapons_rest/")): destair(canvas_or_img)      # 14단계 [7]: 쉬는 자세 무기는 1:1 대각선 예외      # 원칙 0: 긴 1px 대각 계단 → 2px 계단
         img = canvas_or_img.image()
         nimg = canvas_or_img.normal_image() if with_normal else None
     else:

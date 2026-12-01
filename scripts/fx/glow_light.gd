@@ -17,6 +17,8 @@ var enabled := true:
 		for l in lights: l.enabled = v
 		if dot: dot.visible = v and energy > 0.02
 var breathe := true
+var flicker := 0.0              # 14단계 [4]: 불빛 일렁임 세기 (0 = 없음). 겹친 사인 셋으로 불규칙하게 밝기·크기가 바뀐다
+var _scale0: Array = []
 var emissive := 0.0
 var lights: Array[PointLight2D] = []
 var dot: Sprite2D
@@ -59,7 +61,7 @@ func _ready() -> void:
 
 func _build() -> void:
 	for l in lights: l.queue_free()
-	lights.clear(); _mul.clear()
+	lights.clear(); _mul.clear(); _scale0.clear()
 	if dot: dot.queue_free(); dot = null
 	var cfg: Dictionary = Data.raw.graphics.lights
 	var defs: Array = cfg.layers.slice(0, clampi(int(Gfx.num("light_layers", 3)), 1, 3))
@@ -68,6 +70,7 @@ func _build() -> void:
 		var pl := PointLight2D.new()
 		pl.texture = soft_tex(float(d[2]))
 		pl.texture_scale = radius * float(d[0]) / 64.0
+		_scale0.append(pl.texture_scale)
 		pl.height = radius * float(d[0]) * float(cfg.height)
 		pl.enabled = enabled
 		add_child(pl)
@@ -98,9 +101,14 @@ func _process(delta: float) -> void:
 	_t += delta
 	var b := 1.0
 	if breathe: b += float(Data.raw.graphics.lights.breath_amount) * sin(_t * _spd)
+	var fl := 0.0
+	if flicker > 0.0:                     # 서로 다른 빠르기의 사인 셋 → 되풀이가 안 보이는 일렁임
+		fl = (sin(_t * 7.3 + _spd * 11.0) * 0.5 + sin(_t * 13.1 + _spd * 5.0) * 0.3 + sin(_t * 23.7) * 0.2) * flicker
+		b *= 1.0 + fl
 	b *= DayNight.light_factor()          # 10단계: 낮엔 은은하게, 밤엔 돋보이게
 	for i in lights.size():
 		lights[i].energy = energy * _mul[i] * b
+		if flicker > 0.0 and i < _scale0.size(): lights[i].texture_scale = _scale0[i] * (1.0 + fl * 0.35)
 	if dot:
 		dot.visible = enabled and energy > 0.02
 		var e := float(Data.raw.graphics.lights.emissive) * emissive * minf(energy, 1.2) * b
