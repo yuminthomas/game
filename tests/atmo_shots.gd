@@ -1,6 +1,6 @@
 extends Node
 ## 분위기·UI 전후 비교 캡처: xvfb-run -a godot --path . --rendering-driver opengl3 --resolution 1280x720 res://tests/atmo_shots.tscn -- <폴더> [접두어]
-## 라일라 마을·숲 가장자리(깨어난 풀밭)의 낮·노을·밤(+ 비, 반딧불 밤), 주요 UI 창을 찍는다.
+## 아르데아 유적·숲 가장자리(깨어난 풀밭)의 낮·노을·밤(+ 비, 반딧불 밤), 주요 UI 창을 찍는다.
 ## 날씨·연출 기능이 없던 시절 코드에서도 돌도록 새 기능은 이름으로만 찾는다.
 
 var out := "user://atmo"
@@ -37,8 +37,8 @@ func _run() -> void:
 	get_tree().root.add_child(main)
 	await frames(10)
 	DayNight.paused = true
-	Game.data.flags["lantern_laila"] = true      # 밤 장면에서 쉼터 등불 빛을 보이게
-	var spots := [["laila", "", Vector2(47, 46)], ["laila", "", Vector2(31.5, 30)], ["awakening", "wake", Vector2(14, 26)]]
+	Game.data.flags["lantern_ardea"] = true      # 밤 장면에서 쉼터 등불 빛을 보이게
+	var spots := [["ardea", "", Vector2(47, 46)], ["ardea", "", Vector2(31.5, 30)], ["awakening", "wake", Vector2(14, 26)]]
 	if OS.get_environment("ONLY_UI") != "": spots = []
 	for s in spots:
 		Game.zones.start(s[0], s[1])
@@ -82,7 +82,7 @@ func _water() -> void:
 
 func _ui_shots() -> void:
 	DayNight.set_phase("day")
-	Game.zones.start("laila", "")
+	Game.zones.start("ardea", "")
 	await frames(30)
 	var pd: PlayerData = Game.data
 	DebugConsole.run("give sword_aurelian_royal")

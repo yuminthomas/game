@@ -50,9 +50,9 @@
     "night": "bgm_meadow_night"
    }
   },
-  "laila": {
-   "name": "라일라 마을",
-   "scene": "res://scenes/zones/laila.tscn",
+  "ardea": {
+   "name": "아르데아 유적",
+   "scene": "res://scenes/zones/ardea.tscn",
    "level": [
     0,
     0

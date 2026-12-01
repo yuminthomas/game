@@ -13,7 +13,7 @@ func _ready() -> void:
 	# 캡처는 품질 "높음" 기준 (GFX_Q 환경 변수로 바꿀 수 있다). 저장하지 않는다.
 	Settings.set_value("graphics", "quality", OS.get_environment("GFX_Q") if OS.get_environment("GFX_Q") != "" else "high", false)
 	Game.data.equipment.weapon = Items.make_weapon("sword_old_meridian")
-	_run.call_deferred(args[1] if args.size() > 1 else "laila", (args[2] if args.size() > 2 else "day,sunset,night").split(","))
+	_run.call_deferred(args[1] if args.size() > 1 else "ardea", (args[2] if args.size() > 2 else "day,sunset,night").split(","))
 
 func frames(n: int) -> void:
 	for i in n: await get_tree().process_frame

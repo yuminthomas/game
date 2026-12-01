@@ -16,7 +16,7 @@ func _measure(n: int) -> float:
 
 func _run() -> void:
 	var a := OS.get_cmdline_user_args()
-	var zone: String = a[0] if a.size() > 0 else "laila"
+	var zone: String = a[0] if a.size() > 0 else "ardea"
 	var q: String = a[1] if a.size() > 1 else "high"
 	var n: int = int(a[2]) if a.size() > 2 else 240
 	Engine.max_fps = 0
@@ -40,8 +40,8 @@ func _run() -> void:
 	DayNight.paused = true
 	Game.zones.start(zone, "")
 	await frames(30)
-	Game.data.flags["lantern_laila"] = true
-	Game.player.global_position = {"laila": Vector2(50, 44), "awakening": Vector2(16, 26), "wind_meadow": Vector2(40, 40)}.get(zone, Vector2(30, 30)) * 16
+	Game.data.flags["lantern_ardea"] = true
+	Game.player.global_position = {"ardea": Vector2(50, 44), "awakening": Vector2(16, 26), "wind_meadow": Vector2(40, 40)}.get(zone, Vector2(30, 30)) * 16
 	DayNight.set_phase("day")
 	var d := await _measure(n)
 	DayNight.set_phase("night")

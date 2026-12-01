@@ -87,19 +87,7 @@
     -7
    ],
    "shadow": true,
-   "bottom": 1,
-   "light": [
-    40,
-    0.6,
-    0.9,
-    1.0,
-    0.35,
-    1.6
-   ],
-   "light_at": [
-    0,
-    -80
-   ]
+   "bottom": 1
   },
   {
    "match": "^statue_head_",
@@ -145,19 +133,7 @@
     -14
    ],
    "shadow": true,
-   "bottom": 1,
-   "light": [
-    70,
-    0.6,
-    0.9,
-    1.0,
-    0.5,
-    1.8
-   ],
-   "light_at": [
-    10,
-    -48
-   ]
+   "bottom": 1
   },
   {
    "match": "^giant_gate",
@@ -177,19 +153,7 @@
     ]
    ],
    "shadow": true,
-   "bottom": 1,
-   "light": [
-    80,
-    0.6,
-    0.9,
-    1.0,
-    0.5,
-    1.8
-   ],
-   "light_at": [
-    0,
-    -150
-   ]
+   "bottom": 1
   },
   {
    "match": "^giant_tower",
@@ -205,19 +169,7 @@
     -20
    ],
    "shadow": true,
-   "bottom": 1,
-   "light": [
-    90,
-    0.6,
-    0.9,
-    1.0,
-    0.6,
-    1.8
-   ],
-   "light_at": [
-    0,
-    -40
-   ]
+   "bottom": 1
   },
   {
    "match": "^giant_buried",
@@ -233,19 +185,57 @@
     -16
    ],
    "shadow": true,
-   "bottom": 1,
-   "light": [
-    60,
-    0.6,
-    0.9,
-    1.0,
-    0.45,
-    1.8
-   ],
-   "light_at": [
-    0,
-    -50
-   ]
+   "bottom": 1
+  },
+  {
+   "match": "^v_gatehouse",
+   "dir": "props",
+   "_comment": "(decided) 12단계 [5] 아르데아 유적 건물: 바닥(기단) 둘레만 충돌. 문루는 두 탑만 막아 가운데 입구로 길이 지나감",
+   "colliders": [[-54, -8, 42, 16], [52, -8, 42, 16]],
+   "shadow": true,
+   "bottom": 1
+  },
+  {
+   "match": "^v_temple",
+   "dir": "props",
+   "colliders": [[0, -12, 176, 24]],
+   "shadow": true,
+   "bottom": 1
+  },
+  {
+   "match": "^v_hall",
+   "dir": "props",
+   "colliders": [[0, -10, 160, 20]],
+   "shadow": true,
+   "bottom": 1
+  },
+  {
+   "match": "^v_terrace",
+   "dir": "props",
+   "colliders": [[0, -14, 176, 28]],
+   "shadow": true,
+   "bottom": 1
+  },
+  {
+   "match": "^v_tower",
+   "dir": "props",
+   "colliders": [[0, -10, 112, 20]],
+   "shadow": true,
+   "bottom": 1
+  },
+  {
+   "match": "^v_house",
+   "dir": "props",
+   "colliders": [[0, -10, 96, 20]],
+   "shadow": true,
+   "bottom": 1
+  },
+  {
+   "match": "^v_wall",
+   "dir": "props",
+   "colliders": [[0, -6, 96, 10]],
+   "shadow": true,
+   "bottom": 1
   },
   {
    "match": "^meridian_remnant",
@@ -258,19 +248,7 @@
     [-13, -10, 42, 14]
    ],
    "shadow": true,
-   "bottom": 1,
-   "light": [
-    60,
-    0.6,
-    0.9,
-    1.0,
-    0.45,
-    1.8
-   ],
-   "light_at": [
-    -60,
-    -70
-   ]
+   "bottom": 1
   },
   {
    "match": "^chronolith_broken",
@@ -714,19 +692,7 @@
     ]
    },
    "shadow": true,
-   "bottom": 2,
-   "light": [
-    60,
-    0.45,
-    0.95,
-    1.0,
-    0.7,
-    1.7
-   ],
-   "light_at": [
-    0,
-    -12
-   ]
+   "bottom": 2
   },
   {
    "match": "^torch_wall_",

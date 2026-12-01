@@ -57,7 +57,7 @@ func _run() -> void:
 	if OS.get_environment("NO_FLASH") != "": Settings.set_value("graphics", "fx_attack_lights", 0, false)
 	if OS.get_environment("NO_GLOW") != "": Settings.set_value("graphics", "fx_glow", false, false)
 	if OS.get_environment("NO_NUM") != "": Settings.set_value("gameplay", "damage_numbers", false, false)
-	Game.zones.start("awakening", "wake")          # 라일라는 안전 구역이라 공격이 안 된다
+	Game.zones.start("awakening", "wake")          # 아르데아 유적은 안전 구역이라 공격이 안 된다
 	await frames(30)
 	for cl in get_tree().root.find_children("*", "CanvasLayer", true, false):
 		if cl.layer >= 5: cl.visible = false

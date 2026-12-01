@@ -5,7 +5,7 @@ wang_<층>.png (256×64)  : 코너 오토타일. 가로 = 마스크 0~15 (왼위
   meadow : 숲 바닥 (한 단계 어두운 청록, 넓은 영역에만)
   dirt   : 흙길 (먼지 낀 모브), 풀이 직사각형 덩어리로 먹어 들어감
   stone  : 갈라진 돌바닥 (폐허 광장·돌길)
-  water  : 빛나는 물 (안쪽 청백 빛, 물가 짙은 둑 + 밝은 테두리, 수평 물결 막대)
+  water  : 빛나는 물 (평평한 청백, 물결은 셰이더). 행 0~3 = 맞닿은 땅(풀·숲 바닥·흙·돌)의 젖은 2px 띠 (12단계)
   face   : 절벽 옆면 (짙은 남색 + 수평 돌 줄무늬 + 수직으로 늘어진 덩굴)
   rim    : 높은 땅 윗면 (한 단계 밝게, 남·동·서 가장자리 밝은 입술)
   void   : 낭떠러지 (깊은 남색, 가장자리 단)
@@ -82,9 +82,22 @@ def wang(kind, painter, amp=3):
 
 # ---------------------------------------------------------------- 풀 바탕
 def grass():
-    """7단계: 넓은 영역이 거의 한 색 — 네 변형 모두 같은 평평한 색 (변화는 작은 상자 오브젝트로 준다)."""
+    """넓은 영역이 거의 한 색. 12단계 [3]: 변형 0 은 무늬 없음, 1~3 에만 아주 작은 무늬 — 구역 생성기가 몇 군데 작은 무리로만 쓴다.
+    1: 잡초 포기 둘 (2~3px 직각 'ㄴ' 모양, 한 단계 어둡게·밝게)  2: 들꽃 점 (흰·연분홍 1~2px)  3: 잡초 하나 + 연노랑 점."""
     cv = Canvas(T * 4, T)
     cv.fill(np.ones((T, T * 4), bool), "T2", 0.0)
+
+    def px(x, y, w, h, c):
+        cv.rgb[y:y + h, x:x + w] = col(c)
+
+    def weed(x, y):                       # 직각 잡초 포기: 세로 2px + 옆 1px (어둡게), 끝 1px 밝게
+        px(x, y, 1, 2, "T1"); px(x + 1, y + 1, 1, 1, "T1"); px(x, y, 1, 1, "T3")
+    o = T
+    weed(o + 3, 4); weed(o + 10, 10)
+    o = T * 2
+    px(o + 4, 5, 1, 1, "S6"); px(o + 11, 3, 2, 1, "P4"); px(o + 8, 11, 1, 1, "S6")
+    o = T * 3
+    weed(o + 5, 9); px(o + 11, 5, 1, 1, "F4")
     return cv
 
 
@@ -94,18 +107,48 @@ def p_meadow(cv, ox, oy, inside, d, rng, row, mb):
 
 
 def p_dirt(cv, ox, oy, inside, d, rng, row, mb):
+    """흙길 한 색. 12단계 [3]: 변형(행) 1~3 에만 작은 돌(2~3px 상자: 윗면 밝게·앞면 어둡게)과 살짝 진한 흙 점 — 가장자리 2px 안쪽에만."""
     put(cv, ox, oy, inside, "E3", 0.0)
+    if row == 0: return
+    ok = inside & (d >= 3)
+    marks = {1: [("stone", 4, 5), ("dot", 11, 10)], 2: [("dot", 5, 11), ("dot", 9, 4), ("stone", 11, 8)], 3: [("stone3", 6, 7)]}[row]
+    for kind, x, y in marks:
+        if kind == "dot":
+            if ok[y, x]: put(cv, ox, oy, _one(x, y, 1, 1), "E2", 0.0)
+        else:
+            w = 3 if kind == "stone3" else 2
+            if ok[y:y + 2, x:x + w].all():
+                put(cv, ox, oy, _one(x, y, w, 1), "E4", 0.2)       # 윗면
+                put(cv, ox, oy, _one(x, y + 1, w, 1), "E2", 0.1)   # 앞면
+
+
+def _one(x, y, w, h):
+    m = np.zeros((T, T), bool)
+    m[y:y + h, x:x + w] = True
+    return m
 
 
 def p_stone(cv, ox, oy, inside, d, rng, row, mb):
     put(cv, ox, oy, inside, "S2", 0.0)
 
 
+# 12단계 [7]: 물가는 검은 둑 선 대신 '물과 맞닿은 땅'이 젖어 한 단계 진해진 2px 띠. 행 = 맞닿은 땅 종류 (구역 생성기가 고름)
+SHORE = {0: "W0", 1: "W1", 2: "W2", 3: "W3"}      # 풀·숲 바닥·흙·돌의 젖은 색 (palette W: 각 땅 색보다 살짝 진하게)
+SHORE_W = 2
+
+
 def p_water(cv, ox, oy, inside, d, rng, row, mb):
-    """빛나는 물: 평평한 한 색 + 둑 1px (물결·반짝임 막대는 셰이더가 그린다)."""
+    """빛나는 물: 평평한 한 색 (물결·반짝임 막대는 셰이더가 그린다). 물 밖 2px 땅에 젖은 땅 띠 (정사각 팽창이라 모서리도 직각)."""
     put(cv, ox, oy, inside, "B3", -0.5)
-    up, down, left, right = edges(inside)
-    put(cv, ox, oy, up | down | left | right, "D2", -0.3)
+    p = np.pad(inside, SHORE_W, mode="edge")
+    grown = np.zeros_like(inside)
+    for dy in range(-SHORE_W, SHORE_W + 1):
+        for dx in range(-SHORE_W, SHORE_W + 1):
+            grown |= p[SHORE_W + dy:SHORE_W + dy + T, SHORE_W + dx:SHORE_W + dx + T]
+    put(cv, ox, oy, grown & ~inside, SHORE[row], 0.0)
+    # 노멀은 평평하게: 높이 차(물 -0.5 / 땅 0)로 만든 비탈 노멀이 광원에서 검은 선처럼 어두워지던 문제
+    m = grown | inside
+    cv.nrm[oy:oy + T, ox:ox + T][m] = (0.0, 0.0, 1.0)
 
 
 def p_face(cv, ox, oy, inside, d, rng, row, mb):

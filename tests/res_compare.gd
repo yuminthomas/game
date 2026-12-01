@@ -20,7 +20,7 @@ func _run() -> void:
 	await frames(10)
 	DayNight.paused = true
 	DayNight.set_phase("day")
-	Game.zones.start("laila", "")
+	Game.zones.start("ardea", "")
 	await frames(30)
 	Game.player.global_position = Vector2(47, 46) * 16
 	for sz in [Vector2i(640, 360), Vector2i(480, 270)]:
