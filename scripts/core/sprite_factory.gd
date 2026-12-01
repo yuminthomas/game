@@ -306,6 +306,16 @@ static func weapon_texture(weapon_id: String) -> Texture2D:
 	_cache[key] = tex
 	return tex
 
+## 14단계 [7] 쉬는 자세(대기·이동)의 비스듬한 무기: 32×32, 쥐는 점 (8, 23), 칼끝이 오른쪽 위 45도 (tools/art/gear.py rest_weapon).
+## 없으면(활·생성 전) null → 곧은 무기를 그대로 쓴다
+const WEAPON_REST_SIZE := 32
+const WEAPON_REST_PIVOT := Vector2(8, 23)
+
+static func weapon_rest_texture(weapon_id: String) -> Texture2D:
+	var key := "wr/" + weapon_id
+	if not _cache.has(key): _cache[key] = _path_tex("res://assets/sprites/weapons_rest/%s.png" % weapon_id)
+	return _cache[key]
+
 static func _weapon_image(cls: String, grade: String) -> Image:
 	var img := Image.create(WEAPON_SIZE.x, WEAPON_SIZE.y, false, Image.FORMAT_RGBA8)
 	var metal := Color("d8dce6")
