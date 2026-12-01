@@ -36,12 +36,13 @@ var _codes := PackedByteArray()
 const TREE_COLOR_COUNT := 6       # 8단계 나무 색 조합 수 (tools/art/trees.py COLORS)
 ## 12단계 [3] 바닥 무늬 무리 (decided): 칸 수 TEX_CLUSTER_AREA 마다 무리 하나, 반지름 TEX_CLUSTER_R 칸, 무리 안 칸의 TEX_CLUSTER_FILL 만 무늬
 ## 13단계 [1]: 너무 비어 보여 무리를 늘림 (260 → 90칸마다), 무리 밖도 아주 조금. 흙은 가장자리 타일에 무늬가 더 자주
-const TEX_CLUSTER_AREA := 90.0
+## 14단계 [1]: 풀밭·흙길 무늬를 조금 더 (무리 90 → 65칸마다, 무리 밖 4 → 7%, 흙 가장자리 55 → 70%·안쪽 20 → 30%)
+const TEX_CLUSTER_AREA := 65.0
 const TEX_CLUSTER_R := Vector2(2.0, 3.5)
-const TEX_CLUSTER_FILL := 0.4
-const TEX_SPARSE := 0.04
-const TEX_DIRT_EDGE := 55
-const TEX_DIRT_IN := 20
+const TEX_CLUSTER_FILL := 0.45
+const TEX_SPARSE := 0.07
+const TEX_DIRT_EDGE := 70
+const TEX_DIRT_IN := 30
 
 func _init(zone_id: String, width: int, height: int, s: int) -> void:
 	id = zone_id; w = width; h = height; seed = s
