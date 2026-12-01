@@ -61,9 +61,9 @@ func _run() -> void:
 	await goto("awakening", Vector2(36, 26)); await shot("clutter_awakening")
 	await goto("wind_meadow", Vector2(20, 40)); await shot("clutter_wind_meadow")
 	await goto("awakening", Vector2(47, 35)); await shot("edges_water")
-	await goto("ardea", Vector2(47, 25), "day", 140.0); await shot("shadow_arch_morning")
-	await goto("ardea", Vector2(47, 25), "day", 1100.0); await shot("shadow_arch_evening")
-	await goto("ardea", Vector2(43, 33.5), "day", 1100.0); await shot("shadow_window_wall")
+	await goto("ardea", Vector2(47, 25), "day", 313.0); await shot("shadow_arch_morning")
+	await goto("ardea", Vector2(47, 25), "day", 888.0); await shot("shadow_arch_evening")
+	await goto("ardea", Vector2(43, 33.5), "day", 888.0); await shot("shadow_window_wall")
 	for spot in [["awakening", Vector2(36, 26), "telegraph"], ["wind_meadow", Vector2(20, 38), "telegraph_open"]]:
 		await goto(spot[0], spot[1])
 		await telegraphs()

@@ -1,5 +1,5 @@
 extends Node
-## 낮과 밤 (GDD 10-1): 실제 24분 주기 (새벽 2분, 낮 16분, 노을 2분, 밤 4분).
+## 낮과 밤 (GDD 10-1, 길이는 data/zones.json day_night): 실제 30분 주기 (새벽 5분, 낮 10분, 노을 5분, 밤 10분 — 낮:밤 1:1, 기획서 24분에서 바꿈).
 ## 시각 0 = 새벽 시작. 환경광 색·햇빛 세기·해 방향을 data/zones.json 의 day_night.keys 로 보간한다.
 
 signal phase_changed(phase: String)
@@ -83,7 +83,9 @@ func shadow_dir() -> Vector2:
 	return Vector2(x * 0.6, 0.45 + 0.1 * len)
 
 func set_phase(name: String) -> void:
-	var t := {"dawn": 30.0, "day": 400.0, "sunset": 1140.0, "night": 1300.0}.get(name, 400.0)
+	# 구간 안의 대표 시각 (구간 길이에 비례 — 주기를 바꿔도 같은 느낌의 순간)
+	var dw := float(cfg.dawn); var dy := float(cfg.day); var ss := float(cfg.sunset); var nt := float(cfg.night)
+	var t: float = {"dawn": dw * 0.25, "day": dw + dy * 0.29, "sunset": dw + dy + ss * 0.5, "night": dw + dy + ss + nt * 0.42}.get(name, dw + dy * 0.29)
 	time = t
 	phase = phase_at(time)
 	_update_k()

@@ -11,7 +11,7 @@ const SPOTS := [
 	["step_wind_e", "wind_meadow", Vector2(100, 25.5), "day", -1.0],
 	["step_wind_e_side", "wind_meadow", Vector2(91, 22), "day", -1.0],
 	["step_ardea", "ardea", Vector2(66, 17.5), "day", -1.0],
-	["step_ardea_eve", "ardea", Vector2(70, 17.5), "day", 1000.0],
+	["step_ardea_eve", "ardea", Vector2(70, 17.5), "day", 850.0],
 ]
 
 func _ready() -> void:

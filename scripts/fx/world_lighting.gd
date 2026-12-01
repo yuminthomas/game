@@ -207,7 +207,7 @@ func _process(delta: float) -> void:
 				_: pt.emitting = true
 		if fireflies and is_instance_valid(fireflies):
 			var wk2: String = Game.weather.kind if Game.weather else "clear"
-			fireflies.set_active((night or (DayNight.phase == "sunset" and DayNight.time > 1160)) and wk2 != "rain")
+			fireflies.set_active((night or (DayNight.phase == "sunset" and DayNight.time > float(DayNight.cfg.dawn) + float(DayNight.cfg.day) + float(DayNight.cfg.sunset) * 0.67)) and wk2 != "rain")
 		var vs: Vector2 = get_viewport().get_visible_rect().size / cam.zoom      # 카메라 줌(7단계)만큼 월드가 덜 보인다
 		post_mat.set_shader_parameter("cam_origin", center - vs / 2)
 		post_mat.set_shader_parameter("view_size", vs)
