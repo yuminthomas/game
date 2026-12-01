@@ -717,7 +717,9 @@
    "light_at": [
     0,
     -28
-   ]
+   ],
+   "fire": {"sheet": "props/fire_torch", "top_left": [-4, -37]},
+   "flicker": true
   },
   {
    "match": "^brazier",
@@ -742,7 +744,9 @@
    "light_at": [
     0,
     -24
-   ]
+   ],
+   "fire": {"sheet": "props/fire_brazier", "top_left": [-8, -29]},
+   "flicker": true
   },
   {
    "match": "^lantern_on",

@@ -369,9 +369,7 @@ def torch_wall(v):
     cv = Canvas(20, 40)
     block(cv, rng, 1, 14, 18, 4, 22, broken=0.5, moss=0.4, vines=0.3)
     R(cv, 9, 16, 2, 8, "E1", 2.2); R(cv, 8, 15, 4, 2, "S1", 2.2)
-    for (x, y, w, h, c) in ((7, 9, 6, 6, "F1"), (8, 6, 4, 6, "F2"), (9, 4, 2, 5, "F3"), (9, 9, 2, 3, "F4")):
-        R(cv, x, y, w, h, c, 2.5)
-    return cv
+    return cv                                                              # 14단계 [4]: 불꽃은 따로 움직이는 시트 (fire_torch)
 
 
 def brazier():
@@ -380,9 +378,44 @@ def brazier():
     block(cv, rng, 3, 14, 18, 4, 6, moss=0.2, vines=0.0)
     R(cv, 5, 24, 3, 6, "S1", 1.0); R(cv, 16, 24, 3, 6, "S1", 1.0)
     R(cv, 5, 14, 14, 3, "D1", 2.0)
-    for (x, y, w, h, c) in ((5, 8, 14, 7, "F1"), (7, 4, 10, 8, "F2"), (9, 1, 5, 8, "F3"), (10, 8, 3, 4, "F4"), (14, 3, 2, 4, "F2")):
-        R(cv, x, y, w, h, c, 2.5)
-    return cv
+    return cv                                                              # 14단계 [4]: 불꽃은 따로 움직이는 시트 (fire_brazier)
+
+
+# ---------------------------------------------------------------- 움직이는 불꽃 (14단계 [4])
+FIRE_FRAMES = 6
+
+
+def fire_sheet(W, H, base_w, peak):
+    """불꽃 6 프레임 시트: 바깥(F1)·가운데(F2)·안(F3)·심(F4) 계단 사각형, 프레임마다 높이와 끝의 좌우 위치가 조금씩 바뀐다.
+    아래가 넓고 위로 갈수록 좁아지는 직각 계단 (원칙 0), 맨 끝 1~2px 은 따로 흔들린다."""
+    from PIL import Image
+    from lib import save as _save
+    sheet = Canvas(W * FIRE_FRAMES, H)
+    heights = [0, -1, 1, 0, -2, 1]                 # 높이 변화
+    sway = [0, 1, 1, 0, -1, -1]                    # 끝 좌우 흔들림
+    tongue = [(2, 3), (3, 1), (1, 2), (3, 2), (2, 1), (1, 3)]   # 넓은 불꽃 양옆 작은 혀 높이 (왼, 오)
+    for f in range(FIRE_FRAMES):
+        ox = f * W
+        hh = peak + heights[f]
+        cx = W // 2
+        layers = [("F1", base_w, hh), ("F2", base_w - 2, hh - 2), ("F3", max(2, base_w - 4), hh - 5), ("F4", max(2, base_w - 6), max(2, hh - 8))]
+        for (c, bw, h) in layers:
+            # 세 단: 아래 단은 bw, 가운데 단은 좁게·조금 흔들림, 위 단은 더 좁게·더 흔들림 (끝으로 갈수록 가늘어지는 직각 계단)
+            y_bot = H - 1
+            h1 = max(1, round(h * 0.4)); h2 = max(1, round(h * 0.35)); h3 = max(1, h - h1 - h2)
+            sw = sway[f] if c != "F4" else 0
+            R(sheet, ox + cx - bw // 2, y_bot - h1 + 1, bw, h1, c, 2.5)
+            w2 = max(1, bw - (4 if bw >= 8 else 2))
+            R(sheet, ox + cx - w2 // 2 + (sw if bw < 8 else sw // 2 * 0 + (1 if sw > 0 else (-1 if sw < 0 else 0))), y_bot - h1 - h2 + 1, w2, h2, c, 2.5)
+            w3 = max(1, w2 - (4 if bw >= 8 else 2))
+            R(sheet, ox + cx - w3 // 2 + sw, y_bot - h + 1, w3, h3, c, 2.5)
+            if c == "F1":
+                R(sheet, ox + cx - 1 + sw * 2, y_bot - h - 1, 2 if f % 2 == 0 else 1, 2, "F1", 2.5)   # 혀끝
+                if bw >= 10:                                                                  # 양옆 작은 혀
+                    tl, tr = tongue[f]
+                    R(sheet, ox + cx - bw // 2 + 1, y_bot - h1 - tl + 1, 2, tl, "F1", 2.5)
+                    R(sheet, ox + cx + bw // 2 - 3, y_bot - h1 - tr + 1, 2, tr, "F1", 2.5)
+    return sheet
 
 
 def lantern(lit):
@@ -497,6 +530,8 @@ def build():
     out["props/chest_open"] = chest(True)
     out["props/sword_in_ground"] = sword_in_ground()
     out["props/windmill_ruin"] = windmill_ruin()
+    out["props/fire_torch"] = fire_sheet(8, 15, 6, 11)
+    out["props/fire_brazier"] = fire_sheet(16, 16, 13, 13)
     for k, cv in out.items():
         save(cv, k)
     return len(out)
