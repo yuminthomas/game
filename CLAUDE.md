@@ -30,17 +30,17 @@ scripts/player/ Player(상태 머신·방어·기력·고유 효과), PlayerAtta
 scripts/skills/ SkillExecutor(시전 조건·공용 연출), SkillRun(동작 유형 28종), GhostActor(크로노 '잔상')
 scripts/enemies/ Enemy(허수아비·테스트 몬스터 AI), EnemyTelegraph(바닥 공격 예고)
 scripts/world/ TestZone(1단계 테스트 구역, 디버그 `zone test`), ZoneGround, GameCamera, LootDrop
-scripts/zones/ GameZone(구역 장면 뿌리, 연출층·원경 층을 만듦), ZoneManager(이동·페이드·미리 불러오기), Prop(편집 가능한 오브젝트), SunShadows(해 그림자 층: 물체 실루엣을 셰이더로 바닥에 비춤, 구역마다 CanvasGroup 하나), FarLayer(낭떠러지 너머 원경), Portal(돌 문틀 + 빛의 막, G 로 이동), RestLantern, Workbench, StorageBox, TreasureChest, SwordPickup, MonsterSpawner, KeyHint, Butterfly
+scripts/zones/ GameZone(구역 장면 뿌리, 연출층·원경 층을 만듦), ZoneManager(이동·페이드·미리 불러오기), Prop(편집 가능한 오브젝트), SunShadows(해 그림자 층: 물체 실루엣을 셰이더로 바닥에 비춤, 구역마다 CanvasGroup 하나), FarLayer(낭떠러지 너머 원경), Portal(돌 문틀 + 빛의 막, G 로 이동), PlazaCrystal(아르데아 광장의 떠 있는 팔면체 크리스탈), RestLantern, Workbench, StorageBox, TreasureChest, SwordPickup, MonsterSpawner, KeyHint, Butterfly
 scripts/fx/    WorldLighting(낮밤 환경광·햇빛·그림자·점광원 예산·숲 그늘·후처리·LUT·입자), GlowLight(겹 광원), Weather(날씨), Wading(물에 잠김), Footsteps, ChronolithAura, Fireflies(흩어지는 반딧불)
 scenes/zones/  구역 장면 (tools/build_zones 가 생성, 에디터에서 편집 가능)
 assets/        sprites(생성 PNG + _n 노멀맵), tiles(타일셋), shaders, audio, fonts
-tools/art/     도트 생성 (python3 tools/art/build_all.py). lib(상자 box·직교 도형·destair) palette(54색) ground(타일·지형) trees(상자 나무) flora(덤불·풀·바위) ruins(폐허·소품·광원) giants(거대 유적·크로놀리스) character(사각형 기사·hands.json) gear(무기·아이콘·몬스터) ui(UI 틀) luts. 점검: check_ortho.py, 나무 비교 시트: tree_sheet.py
+tools/art/     도트 생성 (python3 tools/art/build_all.py). lib(상자 box·직교 도형·destair) palette(54색) ground(타일·지형) trees(상자 나무) flora(덤불·풀·바위) stone(유적 공용 밝은 돌·벽돌 줄) ruins(폐허·소품·광원) giants(거대 유적·크로놀리스) village(아르데아 유적 건물·광장 크리스탈) character(사각형 기사·hands.json) gear(무기·아이콘·몬스터) ui(UI 틀) luts. 점검: check_ortho.py, 나무 비교 시트: tree_sheet.py
 tools/audio/   소리 합성: make_audio(구역 바탕음) make_sfx(효과음·환경음 층·UI) make_music(배경음·전투 층). 모두 자체 합성
 tools/build_zones.tscn  구역 장면 생성 (godot --headless --path . res://tools/build_zones.tscn [-- 구역id])
 scripts/ui/    UIRoot, HUD, TouchControls(모바일 버튼·조이스틱·배치 편집), GameWindow(드래그·위치 저장, 모바일 큰 패널), SlotBox(탭·길게 누르기), 각 창, SkillbookPicker, PauseMenu, UITheme
 scripts/player/pathing.gd  길찾기 격자 (7단계부터 시험 도구: 길이 이어지는지 확인)
 tools/fonts/   글꼴 서브셋 (python3 tools/fonts/subset_fonts.py)
-tests/         run_tests(자동 테스트), screenshots·zone_shots·zone_overview(구역 전체 지도)·control_shots·atmo_shots(분위기·UI 전후 비교)·combo_shots(무기군별 콤보 연속 프레임)·giant_shots(거대 유적과 캐릭터)·time_shots(깨어난 풀밭 아침·낮·저녁·밤과 북쪽 유적)·fix_shots(11단계 전/후: 바닥·경계·그림자·예고·포탈)(화면 캡처), perf(fps 측정)
+tests/         run_tests(자동 테스트), screenshots·zone_shots·zone_overview(구역 전체 지도)·control_shots·atmo_shots(분위기·UI 전후 비교)·combo_shots(무기군별 콤보 연속 프레임)·giant_shots(거대 유적과 캐릭터)·time_shots(깨어난 풀밭 아침·낮·저녁·밤과 북쪽 유적)·fix_shots(11단계 전/후: 바닥·경계·그림자·예고·포탈)·fix12_shots(12단계 전/후: 숲 빛줄기·흙길·물가·아르데아 광장 낮·밤·건물, SHOTS=이름,… 로 일부만)(화면 캡처), perf(fps 측정)
 play/          웹 빌드 결과물 (GitHub Pages 에서 /play/ 로 열림). Godot 가 읽지 않도록 .gdignore 가 있다
 ```
 
@@ -64,6 +64,7 @@ GDScript 는 `var x := dict.get(...)` 처럼 타입을 알 수 없는 값에 `:=
 ## 그래픽·구역을 고칠 때
 - 그림은 PNG 를 직접 고치지 말고 `tools/art/*.py` 를 고쳐 다시 만든다. 팔레트 밖 색은 생성 단계에서 오류가 난다.
 - **원칙 0 (직선·직각)**: 모든 선은 수평·수직, 1px 대각 계단 금지. 월드 스프라이트는 돌리지 않고 정수 픽셀에 놓는다. 원·호·선은 `Ortho`, 파티클은 1~3px 정사각형. 그림을 바꾸면 `python3 tools/art/check_ortho.py` 로 점검.
+- 구역 id: awakening(깨어난 풀밭) · wind_meadow(바람 초원) · ardea(아르데아 유적, 12단계 전 이름 라일라 마을·id laila).
 - 구역은 `tools/build_zones.gd` 에서 배치를 정한다. 땅·길·물·높은 땅은 `ZoneBuilder` 의 직교 함수(rect/area/path/plateau/stairs)로만 만든다. 오브젝트는 `ZoneBuilder.prop()` 으로 놓으면 **길 위 배치 금지 규칙**(`placement_ok`)이 자동으로 걸린다. 포탈·입구는 `keep_clear` 로 비운다. **다시 돌리면 그 구역 장면을 덮어쓴다.** 에디터에서 손으로 옮긴 구역은 인자로 다른 구역만 지정해 돌린다.
 
 ## 화면 효과를 고칠 때
