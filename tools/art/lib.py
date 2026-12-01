@@ -137,6 +137,22 @@ N_FRONT = (0.0, 0.62, 0.78)     # 보는 쪽(남쪽)
 N_SIDE = (0.7, 0.1, 0.7)        # 오른쪽
 
 
+def outline(cv, name="D1", hgt=0.4):
+    """13단계: 8방향 1px 외곽선 (기본 짙은 남색 D1) — 캐릭터·무기를 어떤 배경에서도 또렷하게. 모서리까지 감싸 각지다."""
+    a = cv.alpha
+    p = np.pad(a, 1)
+    g = np.zeros_like(a)
+    for dy in (-1, 0, 1):
+        for dx in (-1, 0, 1):
+            g |= p[1 + dy:1 + dy + a.shape[0], 1 + dx:1 + dx + a.shape[1]]
+    ring = g & ~a
+    cv.rgb[ring] = col(name)
+    cv.alpha[ring] = True
+    cv.height[ring] = hgt
+    cv.nrm[ring] = (0.0, 0.62, 0.78)
+    return cv
+
+
 def face(cv, x, y, w, h, name, n, hgt=1.0):
     """평평한 한 색 면 (직사각형) + 면 노멀."""
     x, y, w, h = int(x), int(y), int(w), int(h)

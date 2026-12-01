@@ -18,7 +18,7 @@ import os
 
 import numpy as np
 
-from lib import Canvas, N_FRONT, N_SIDE, N_TOP, OUT_ROOT, face, save, sheet
+from lib import Canvas, N_FRONT, N_SIDE, N_TOP, OUT_ROOT, face, outline, save, sheet
 
 FW = 48
 CX, FEET = 24, 42
@@ -83,26 +83,11 @@ def pose(anim, f, d):
     return p
 
 
-def outline(cv):
-    """8방향 1px 외곽선 (짙은 남색): 모서리까지 감싸 각진 실루엣이 또렷하다."""
-    a = cv.alpha
-    p = np.pad(a, 1)
-    g = np.zeros_like(a)
-    for dy in (-1, 0, 1):
-        for dx in (-1, 0, 1):
-            g |= p[1 + dy:1 + dy + a.shape[0], 1 + dx:1 + dx + a.shape[1]]
-    ring = g & ~a
-    ys, xs = np.nonzero(ring)
-    for y, x in zip(ys, xs):
-        face(cv, int(x), int(y), 1, 1, OUTLINE, N_FRONT, 0.4)
-    return cv
-
-
 def frame(layer, variant, anim, f, d):
     cv = Canvas(FW, FW)
     draw(cv, layer, variant, anim, f, d)
     if layer not in NO_OUTLINE and cv.alpha.any():
-        outline(cv)
+        outline(cv, OUTLINE)
     return cv
 
 
