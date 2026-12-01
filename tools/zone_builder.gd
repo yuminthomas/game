@@ -35,9 +35,13 @@ var _codes := PackedByteArray()
 
 const TREE_COLOR_COUNT := 6       # 8단계 나무 색 조합 수 (tools/art/trees.py COLORS)
 ## 12단계 [3] 바닥 무늬 무리 (decided): 칸 수 TEX_CLUSTER_AREA 마다 무리 하나, 반지름 TEX_CLUSTER_R 칸, 무리 안 칸의 TEX_CLUSTER_FILL 만 무늬
-const TEX_CLUSTER_AREA := 260.0
-const TEX_CLUSTER_R := Vector2(1.5, 3.0)
+## 13단계 [1]: 너무 비어 보여 무리를 늘림 (260 → 90칸마다), 무리 밖도 아주 조금. 흙은 가장자리 타일에 무늬가 더 자주
+const TEX_CLUSTER_AREA := 90.0
+const TEX_CLUSTER_R := Vector2(2.0, 3.5)
 const TEX_CLUSTER_FILL := 0.4
+const TEX_SPARSE := 0.04
+const TEX_DIRT_EDGE := 55
+const TEX_DIRT_IN := 20
 
 func _init(zone_id: String, width: int, height: int, s: int) -> void:
 	id = zone_id; w = width; h = height; seed = s
@@ -279,15 +283,20 @@ func build_tiles(tileset: TileSet) -> void:
 		for x in w:
 			var hv := absi(hash(Vector2i(x, y) * seed)) % 100
 			var in_cluster := clusters.any(func(c): return (c[0] as Vector2).distance_to(Vector2(x + 0.5, y + 0.5)) < c[1])
-			var marked := in_cluster and hv < int(TEX_CLUSTER_FILL * 100)
+			# 풀: 무리 안 TEX_CLUSTER_FILL, 무리 밖은 TEX_SPARSE 만 무늬 (넓은 빈 곳이 남는다)
+			var marked := hv < int((TEX_CLUSTER_FILL if in_cluster else TEX_SPARSE) * 100)
 			var variant := 1 + hv % 3 if marked else 0
 			if cell_code(x, y) != 7:          # 낭떠러지 칸은 바닥을 비워 원경 층이 보이게
 				layers.Ground.set_cell(Vector2i(x, y), SRC.grass, Vector2i(variant, 0))
 			for k in LAYERS:
 				var m := corners(k, x, y)
 				if m != 0:
-					var row := variant if k == "dirt" else 0
-					if k == "water": row = shore_row(x, y)
+					var row := 0
+					var h2 := absi(hash(Vector2i(x * 7 + 3, y * 13 + 5) * seed)) % 100
+					if k == "dirt":           # 흙: 가장자리 타일에 무늬가 더 자주
+						row = 1 + h2 % 3 if h2 < (TEX_DIRT_EDGE if m != 15 else TEX_DIRT_IN) else 0
+					elif k == "stone": row = h2 % 4      # 돌바닥: 변형 넷을 고르게 섞는다
+					elif k == "water": row = shore_row(x, y)
 					layers[k.capitalize()].set_cell(Vector2i(x, y), SRC[k], Vector2i(m, row))
 	var terr := PackedByteArray(); terr.resize(w * h)
 	for y in h:
