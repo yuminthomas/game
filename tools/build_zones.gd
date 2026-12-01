@@ -31,7 +31,7 @@ func make_tileset() -> TileSet:
 	var srcs := [["grass", "res://assets/sprites/tiles/grass.png", Vector2i(4, 1)]]
 	# 순서는 ZoneBuilder.SRC 와 같아야 한다
 	for k in ["meadow", "dirt", "stone", "water", "rim", "face", "void"]:
-		srcs.append([k, "res://assets/sprites/tiles/wang_%s.png" % k, Vector2i(16, 4)])
+		srcs.append([k, "res://assets/sprites/tiles/wang_%s.png" % k, Vector2i(16, 5 if k == "face" else 4)])     # 옆벽: 5번째 행 = 아래 그늘 가림막 (14단계 [6])
 	for i in srcs.size():
 		var s := TileSetAtlasSource.new()
 		s.texture = canvas_tex(srcs[i][1])

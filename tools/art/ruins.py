@@ -323,16 +323,17 @@ def fence_broken(v):
 
 
 def stairs(v):
-    """절벽 턱을 건너는 돌계단 (위에서 아래로 디딤판 + 챌판)."""
+    """절벽 턱을 건너는 돌계단 (위에서 아래로 디딤판 + 챌판).
+    14단계 [6]: 높이를 옆벽(face_h 2칸 = 32px)과 똑같이 — 맨 위 디딤판이 윗면 가장자리와, 맨 아래가 옆벽 아래 변과 맞닿는다 (예전 30px 은 위에 2px 틈)."""
     rng = rng_for("stairs7", v)
     W = [32, 48][v]
-    cv = Canvas(W, 30)
+    H = 32
+    cv = Canvas(W, H)
     for i in range(4):
-        y = 2 + i * 7
-        R(cv, 1, y, W - 2, 4, S_TOP, 2.0 - i * 0.3)
-        R(cv, 1, y + 4, W - 2, 3, S_FRONT, 1.6 - i * 0.3)
-        pass  # 7단계: 질감 제거
-    R(cv, 0, 0, 1, 30, S_SHADE, 1.0); R(cv, W - 1, 0, 1, 30, S_SHADE, 1.0)
+        y = i * 8
+        R(cv, 1, y, W - 2, 5, S_TOP, 2.0 - i * 0.3)
+        R(cv, 1, y + 5, W - 2, 3, "S3", 1.6 - i * 0.3)      # 챌판은 옆벽 돌 줄처럼 확실히 어둡게 (밝은 낮에 디딤판과 하얗게 뭉치던 문제)
+    R(cv, 0, 0, 1, H, S_SHADE, 1.0); R(cv, W - 1, 0, 1, H, S_SHADE, 1.0)
     return cv
 
 

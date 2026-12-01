@@ -499,3 +499,38 @@ func _village_paths() -> void:
 		var passed: bool = (pos.y < t[3] if t[1].y < 0 else pos.y > t[3]) if t[2] == "y" else (pos.x < t[3] if t[2] == "x_lt" else pos.x > t[3])
 		check(passed, "모바일 조이스틱: 길 %s 에서 막힘 없이 통과 (지금 %s)" % [str(t[0]), str(pos.round())])
 	Controls._set_mode(mode0, false)
+	# 14단계 [6] 단차 충돌 = 보이는 절벽: 윗면에서 아래로 걸으면 윗면 가장자리(그림)에서, 아래에서 위로 걸으면 옆벽 아래 변에서 멈춘다
+	# (예전엔 칸 단위로 막아 양쪽에 8px 보이지 않는 벽). 캐릭터 충돌 원 반지름 5·중심 -3 → 발 위치 = 경계 -2 / +8
+	var zt: GameZone = Game.zones.current
+	var sx := 72
+	var ry := -1
+	for yy in range(2, 30):
+		if zt.cell(Vector2i(sx, yy)) == 6 and zt.cell(Vector2i(sx, yy + 1)) == 5: ry = yy + 1; break
+	check(ry > 0, "아르데아 사당 높은 땅의 옆벽 칸 찾음 (열 %d)" % sx)
+	if ry > 0:
+		var edge := ry * 16 + 8.0          # 윗면 그림 아래 변 (= 옆벽 위 변)
+		var foot := edge + 32.0            # 옆벽 아래 변 (높이 2칸 = 32px)
+		Game.player.global_position = Vector2(sx * 16 + 8, edge - 24)
+		await frames(2)
+		Controls.joystick = Vector2.DOWN
+		for i in 90: await get_tree().physics_frame
+		Controls.joystick = Vector2.ZERO
+		var y_top: float = Game.player.global_position.y
+		check(absf(y_top - (edge - 2)) <= 1.5, "윗면 가장자리까지 걸어감: 발 %.1f (그림 가장자리 %.0f)" % [y_top, edge])
+		Game.player.global_position = Vector2(sx * 16 + 8, foot + 30)
+		await frames(2)
+		Controls.joystick = Vector2.UP
+		for i in 90: await get_tree().physics_frame
+		Controls.joystick = Vector2.ZERO
+		var y_bot: float = Game.player.global_position.y
+		check(absf(y_bot - (foot + 8)) <= 1.5, "옆벽 아래까지 걸어감: 발 %.1f (옆벽 아래 변 %.0f)" % [y_bot, foot])
+		# 계단으로 실제로 오르내림 (사당 계단 64~66열)
+		Game.player.global_position = Vector2(65.5 * 16, foot + 30)
+		await frames(2)
+		Controls.joystick = Vector2.UP
+		for i in 120: await get_tree().physics_frame
+		check(Game.player.global_position.y < edge - 16, "계단으로 윗면에 오름 (발 %.0f)" % Game.player.global_position.y)
+		Controls.joystick = Vector2.DOWN
+		for i in 120: await get_tree().physics_frame
+		Controls.joystick = Vector2.ZERO
+		check(Game.player.global_position.y > foot + 16, "계단으로 내려옴 (발 %.0f)" % Game.player.global_position.y)

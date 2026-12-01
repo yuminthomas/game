@@ -148,15 +148,21 @@ func forest_floor(band := 2) -> void:
 
 ## 높은 땅: 윗면(rim) + 아래쪽 절벽 옆면(face, face_h 칸). 덩어리 모양은 area 와 같다.
 func plateau(c: Vector2, r: Vector2, face_h := 2) -> void:
+	var before: PackedByteArray = vmask["rim"].duplicate()
 	area("rim", c, r, 2, true)
 	# 아래 가장자리 정리: 열마다 윗면을 '가장 낮은 끝 - (0~2칸, 3~7열 구간마다)' 까지 채운다.
 	# 위가 넓고 아래가 좁은 줄 때문에 옆면이 윗면 한가운데 떠 보이던 문제(6단계 점검 1회차) 수정
+	# 14단계 [6]: 이 높은 땅의 꼭짓점만 본다 — 예전엔 구역 전체의 윗면 열을 훑어 두 번째 높은 땅이 첫 번째 것의 몇 열을
+	# 한 칸 더 내려 채웠고, 그 열은 옛 옆벽 꼭짓점 위에 윗면이 겹쳐 옆벽이 3칸으로 늘어나고 윗면 테두리가 끊겼다.
+	var mine := func(x: int, y: int) -> bool: return get_v("rim", x, y) and before[vi(x, y)] == 0
 	var yb := -1
 	var x_lo := w
 	var x_hi := -1
 	for px in w + 1:
-		var b := rim_bottom(px)
-		if b >= 0: yb = maxi(yb, b); x_lo = mini(x_lo, px); x_hi = maxi(x_hi, px)
+		for y in range(h, -1, -1):
+			if mine.call(px, y):
+				yb = maxi(yb, y); x_lo = mini(x_lo, px); x_hi = maxi(x_hi, px)
+				break
 	var cx := x_lo
 	while cx <= x_hi:
 		var L := rng.randi_range(3, 7)
@@ -164,9 +170,9 @@ func plateau(c: Vector2, r: Vector2, face_h := 2) -> void:
 		for xx in range(cx, mini(cx + L, x_hi + 1)):
 			var top := -1
 			for y in h + 1:
-				if get_v("rim", xx, y): top = y; break
+				if mine.call(xx, y): top = y; break
 			if top < 0: continue
-			for y in range(top, yb - off + 1): set_v("rim", xx, y); set_v("walk", xx, y)
+			for y in range(top, yb - off + 1): set_v("rim", xx, y); set_v("walk", xx, y); set_v("face", xx, y, false)
 		cx += L
 	for x in w + 1:
 		for y in range(h, -1, -1):
@@ -263,7 +269,7 @@ func add(n: Node, parent: Node = null) -> Node:
 	return n
 
 func build_tiles(tileset: TileSet) -> void:
-	var names := ["Ground", "Meadow", "Rim", "Dirt", "Stone", "Face", "Void", "Water"]
+	var names := ["Ground", "Meadow", "Rim", "Dirt", "Stone", "Face", "FaceShade", "Void", "Water"]
 	var layers := {}
 	for nm in names:
 		var l := TileMapLayer.new()
@@ -273,6 +279,9 @@ func build_tiles(tileset: TileSet) -> void:
 		l.z_as_relative = false
 		add(l)
 		layers[nm] = l
+	# 14단계 [6]: 옆벽 아래 짧은 그늘 — 흰 가림막 타일을 반투명 어두운 색으로 곱해 풀·흙·돌 어느 땅 위에서도 한 단계 어둡게
+	var sc: Array = Data.raw.graphics.terrain.face_shade
+	layers.FaceShade.self_modulate = Color(sc[0], sc[1], sc[2], sc[3])
 	# 12단계 [3]: 바닥 무늬(잡초·들꽃 점, 흙의 작은 돌·진한 점)는 고르게 흩지 않고 몇 군데 작은 무리에만.
 	# 무리 자리는 따로 쓰는 난수로 정해 오브젝트 배치 난수 순서는 그대로.
 	var crng := RandomNumberGenerator.new()
@@ -298,6 +307,9 @@ func build_tiles(tileset: TileSet) -> void:
 						row = 1 + h2 % 3 if h2 < (TEX_DIRT_EDGE if m != 15 else TEX_DIRT_IN) else 0
 					elif k == "stone": row = h2 % 4      # 돌바닥: 변형 넷을 고르게 섞는다
 					elif k == "water": row = shore_row(x, y)
+					elif k == "face":                 # 14단계 [6]: 옆벽 이음매 변형 넷을 섞고, 그늘 가림막(행 4)을 따로 층에
+						row = h2 % 4
+						layers.FaceShade.set_cell(Vector2i(x, y), SRC.face, Vector2i(m, 4))
 					layers[k.capitalize()].set_cell(Vector2i(x, y), SRC[k], Vector2i(m, row))
 	var terr := PackedByteArray(); terr.resize(w * h)
 	for y in h:
@@ -318,17 +330,39 @@ func build_blockers() -> void:
 	body.collision_layer = 4
 	body.collision_mask = 0
 	add(body)
+	# 14단계 [6]: 충돌을 반 칸(8px 사분면) 단위로 — 그림(웡 타일)은 칸을 네 사분면으로 나눠 꼭짓점 값대로 칠하므로,
+	# 칸 단위로 막으면 윗면 가장자리·옆벽 아래에 8px 씩 '보이지 않는 벽'이 생겼다. 절벽 칸(5)은 사분면마다:
+	# 옆벽 꼭짓점이면 막힘, 윗면과 땅이 섞인 칸에서는 땅 쪽 사분면을 막아 윗면↔땅 사이 벽을 그림 경계에 둔다.
+	var H := T / 2
+	var blk := PackedByteArray(); blk.resize(w * 2 * h * 2)
 	for y in h:
-		var x := 0
-		while x < w:
-			if walkable_cell(Vector2i(x, y)):
-				x += 1; continue
-			var x0 := x
-			while x < w and not walkable_cell(Vector2i(x, y)): x += 1
+		for x in w:
+			var code := cell_code(x, y)
+			if code in WALKABLE: continue
+			var vs := [Vector2i(x, y), Vector2i(x + 1, y), Vector2i(x, y + 1), Vector2i(x + 1, y + 1)]
+			var qs := [Vector2i(0, 0), Vector2i(1, 0), Vector2i(0, 1), Vector2i(1, 1)]
+			var has_rim := corners("rim", x, y) != 0
+			for i in 4:
+				var v: Vector2i = vs[i]
+				var b2 := true
+				if code == 5:
+					var on_face := get_v("face", v.x, v.y) and not get_v("rim", v.x, v.y)
+					var on_rim := get_v("rim", v.x, v.y)
+					if on_face or not get_v("walk", v.x, v.y): b2 = true
+					elif on_rim: b2 = false
+					else: b2 = has_rim               # 땅 쪽: 윗면과 맞닿은 칸이면 막음 (옆 가장자리 벽), 옆벽 아래·옆이면 열림
+				if b2: blk[(y * 2 + qs[i].y) * w * 2 + x * 2 + qs[i].x] = 1
+	for qy in h * 2:
+		var qx := 0
+		while qx < w * 2:
+			if blk[qy * w * 2 + qx] == 0:
+				qx += 1; continue
+			var q0 := qx
+			while qx < w * 2 and blk[qy * w * 2 + qx] == 1: qx += 1
 			var cs := CollisionShape2D.new()
-			var r := RectangleShape2D.new(); r.size = Vector2((x - x0) * T, T)
+			var r := RectangleShape2D.new(); r.size = Vector2((qx - q0) * H, H)
 			cs.shape = r
-			cs.position = Vector2((x0 + x) * T / 2.0, y * T + T / 2.0)
+			cs.position = Vector2((q0 + qx) * H / 2.0, qy * H + H / 2.0)
 			add(cs, body)
 	for rr in [Rect2(-T, -T, (w + 2) * T, T), Rect2(-T, h * T, (w + 2) * T, T), Rect2(-T, 0, T, h * T), Rect2(w * T, 0, T, h * T)]:
 		var cs := CollisionShape2D.new()

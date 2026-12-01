@@ -85,9 +85,9 @@ def edges(inside):
     return up, down, left, right
 
 
-def wang(kind, painter, amp=3):
-    cv = Canvas(T * 16, T * ROWS)
-    for row in range(ROWS):
+def wang(kind, painter, amp=3, rows=ROWS):
+    cv = Canvas(T * 16, T * rows)
+    for row in range(rows):
         for mbits in range(1, 16):
             rng = rng_for("wang6", kind, mbits, row)
             inside = inside_mask(mbits, rng, amp)
@@ -202,14 +202,50 @@ def p_water(cv, ox, oy, inside, d, rng, row, mb):
     cv.nrm[oy:oy + T, ox:ox + T][m] = (0.0, 0.0, 1.0)
 
 
+# 14단계 [6] 단차 (HLD 식): 윗면 가장자리 밝은 1px 테두리, 옆벽은 윗면보다 확실히 어두운 한 색 + 가로 돌 줄 둘(군데군데 세로 이음매),
+# 옆벽 아래 바닥에 짧은 어두운 그늘 3px (행 = 아래 땅 종류: 풀·숲 바닥·흙·돌의 젖은 색과 같은 한 단계 진한 색).
+# 옆벽 높이는 face_h 2칸 = 32px 로 모든 곳이 같고, 돌 줄은 옆벽 맨 위에서 11·20px (꽉 찬 세로 열에만 그려 높이가 같다).
+FACE, FACE_LINE, RIM_TOP, RIM_EDGE = "T1", "T0", "T2", "T4"
+FACE_SHADE_ROW = 4            # 그늘은 따로 5번째 행(흰 가림막) → 구역의 FaceShade 층이 반투명 어두운 색으로 곱해 어떤 땅 위에서도 맞는 색
+FACE_LINES = (3, 12)          # 꽉 찬 옆벽 칸(위아래 모두 옆벽) 안의 줄 위치 = 옆벽 맨 위에서 11·20px
+FACE_SHADE_H = 3
+
+
+def _flat(cv, ox, oy, m):
+    """평평한 노멀 (타일 경계마다 노멀이 꺾여 윗면 가장자리에 16px 간격 눈금이 보이던 문제)."""
+    cv.nrm[oy:oy + T, ox:ox + T][m] = (0.0, 0.0, 1.0)
+
+
 def p_face(cv, ox, oy, inside, d, rng, row, mb):
-    """절벽 옆면 = 큰 상자의 앞면: 어두운 남색 한 색."""
-    put(cv, ox, oy, inside, "D2", 0.6)
+    """절벽 옆면 = 큰 상자의 앞면: 윗면(T2)보다 한 단계 어두운 청록 + 가로 돌 줄 둘. 행 4 = 아래 바닥 그늘 가림막."""
+    if row == FACE_SHADE_ROW:
+        shade = np.zeros((T, T), bool)
+        for k in range(1, FACE_SHADE_H + 1):
+            shade[k:, :] |= inside[:-k, :]
+        put(cv, ox, oy, shade & ~inside, "S6", 0.0)
+        _flat(cv, ox, oy, shade & ~inside)
+        return
+    put(cv, ox, oy, inside, FACE, 0.6)
+    full = inside[0, :] & inside[T - 1, :]                 # 위아래가 모두 옆벽인 열 (옆벽 가운데 줄 칸)
+    line = np.zeros((T, T), bool)
+    for y in FACE_LINES:
+        line[y, :] = full
+    # 줄 사이 세로 이음매: 칸마다 0~2개, 위치 제각각 (벽돌처럼 엇갈림)
+    for _ in range(int(rng.integers(0, 3))):
+        x = int(rng.integers(1, T - 1))
+        if full[x]:
+            if rng.random() < 0.5: line[FACE_LINES[0] + 1:FACE_LINES[1], x] = True
+            else: line[FACE_LINES[1] + 1:T, x] = True
+    put(cv, ox, oy, inside & line, FACE_LINE, 0.5)
+    _flat(cv, ox, oy, inside)
 
 
 def p_rim(cv, ox, oy, inside, d, rng, row, mb):
-    """높은 땅 윗면 = 바닥색 그대로 (상자 윗면)."""
-    put(cv, ox, oy, inside, "T2", 1.0)
+    """높은 땅 윗면 = 바닥색 그대로 (상자 윗면) + 가장자리 밝은 1px 테두리."""
+    put(cv, ox, oy, inside, RIM_TOP, 1.0)
+    up, down, left, right = edges(inside)
+    put(cv, ox, oy, up | down | left | right, RIM_EDGE, 1.0)
+    _flat(cv, ox, oy, inside)
 
 
 def p_void(cv, ox, oy, inside, d, rng, row, mb):
@@ -226,7 +262,7 @@ PAINTERS = {"meadow": (p_meadow, 1), "dirt": (p_dirt, 1), "stone": (p_stone, 1),
 def build():
     save(grass(), "tiles/grass")
     for k, (fn, amp) in PAINTERS.items():
-        save(wang(k, fn, amp), f"tiles/wang_{k}")
+        save(wang(k, fn, amp, ROWS + 1 if k == "face" else ROWS), f"tiles/wang_{k}")
     return 1 + len(PAINTERS)
 
 
