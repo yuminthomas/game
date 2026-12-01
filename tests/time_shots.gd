@@ -32,7 +32,7 @@ func _run() -> void:
 		if cam and cam.has_method("reset_smoothing_snap"): cam.reset_smoothing_snap()
 		for ph in s[2]:
 			DayNight.set_phase(ph)
-			if ph == "dawn": DayNight.time = 90.0
+			if ph == "dawn": DayNight.time = 225.0
 			await frames(25)
 			await RenderingServer.frame_post_draw
 			get_viewport().get_texture().get_image().save_png("%s/awakening_%s_%s.png" % [out, s[0], ph])
