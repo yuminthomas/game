@@ -15,7 +15,7 @@ func _ready() -> void:
 	var only := OS.get_cmdline_user_args()
 	if only.is_empty() or "awakening" in only: awakening(ts)
 	if only.is_empty() or "wind_meadow" in only: wind_meadow(ts)
-	if only.is_empty() or "laila" in only: laila(ts)
+	if only.is_empty() or "ardea" in only: ardea(ts)
 	get_tree().quit()
 
 static func canvas_tex(path: String) -> Texture2D:
@@ -195,7 +195,7 @@ func wind_meadow(ts: TileSet) -> void:
 	b.add(chest, b.entities); b.reserve(chest.position, 30)
 	structure(b, "ruin_wall_2", Vector2(72, 28.4), false)
 	portal(b, "PortalWest", "west", "awakening", "east", Vector2(3, 43.4), Vector2(8, 20))
-	portal(b, "PortalNorth", "north", "laila", "south", Vector2(40, 6.2), Vector2(0, 22))
+	portal(b, "PortalNorth", "north", "ardea", "south", Vector2(40, 6.2), Vector2(0, 22))
 	var spawns := [["dew_slime", Vector2(30, 46), 3, 1, 2], ["dew_slime", Vector2(58, 50), 4, 1, 3], ["dew_slime", Vector2(84, 42), 3, 2, 3],
 		["thorn_rabbit", Vector2(50, 28), 2, 2, 3], ["thorn_rabbit", Vector2(80, 52), 3, 2, 3], ["dew_slime", Vector2(108, 42), 3, 2, 3], ["thorn_rabbit", Vector2(20, 32), 2, 2, 2]]
 	for i in spawns.size():
@@ -214,8 +214,8 @@ func wind_meadow(ts: TileSet) -> void:
 	b.save("res://scenes/zones/wind_meadow.tscn")
 
 # =====================================================================
-# 4. 라일라 마을 (100×85, 거점·안전 구역): 텅 빈 메리디안 마을 — 6단계에서 돌 폐허 마을로 다시 그림.
-#    가운데 돌 광장(젊은 아우렐리안 동상, 쉼터 등불, 제작대, 창고, 마른 분수·우물, 화로), 사방 큰길(폭 4칸),
+# 4. 아르데아 유적 (100×85, 거점·안전 구역, 12단계에 '라일라 마을'에서 이름을 바꿈): 텅 빈 메리디안 마을.
+#    가운데 돌 광장(떠 있는 팔면체 크리스탈, 쉼터 등불, 제작대, 창고, 마른 분수·우물, 화로), 사방 큰길(폭 4칸),
 #    광장 둘레 무너진 돌집, 바깥은 버려진 밭과 부서진 울타리. 기억의 장면: 그네 틀, 깨진 그릇이 놓인 돌 식탁, 끊어진 빨랫줄.
 #    북쪽 높은 땅에 옛 사당(아치·기둥·장치), 남동쪽 낭떠러지. 기획서와 다른 점은 docs/PROGRESS.md.
 # =====================================================================
@@ -228,10 +228,10 @@ const ARDEA_BUILDINGS := [
 	["v_house", Vector2(13, 36.6)], ["v_house", Vector2(87, 36.6)], ["v_house", Vector2(19, 17.6)], ["v_house", Vector2(85, 17.6)],
 ]
 
-func laila(ts: TileSet) -> void:
-	var b := ZoneBuilder.new("laila", 100, 85, 404)
+func ardea(ts: TileSet) -> void:
+	var b := ZoneBuilder.new("ardea", 100, 85, 404)
 	b.tree_mix = {"round": 3, "tall": 3, "small": 2}
-	b.begin("laila")
+	b.begin("ardea")
 	b.area("walk", Vector2(50, 43), Vector2(47, 40), 2)
 	var P := Vector2(50, 40)
 	# 북쪽 높은 땅 (옛 사당) — 큰길 동쪽
@@ -272,8 +272,10 @@ func laila(ts: TileSet) -> void:
 	b.root.butterflies = 4
 	var core := Rect2(18, 20, 64, 42)
 	# 광장: 동상(가운데), 쉼터 등불·제작대·창고(둘레), 마른 분수, 화로 넷
-	b.reserve(P * 16, 44); b.prop("statue_aurelian", P * 16 + Vector2(0, -2), true, null, 0.02, true)
-	var lantern := RestLantern.new(); lantern.name = "RestLantern"; lantern.lantern_id = "laila"; lantern.position = (P + Vector2(-4.5, 4.5)) * 16
+	b.reserve(P * 16, 44)
+	var crys := PlazaCrystal.new(); crys.name = "PlazaCrystal"; crys.position = P * 16    # 12단계 [6]: 동상 대신 팔면체 크리스탈
+	b.add(crys, b.entities)
+	var lantern := RestLantern.new(); lantern.name = "RestLantern"; lantern.lantern_id = "ardea"; lantern.position = (P + Vector2(-4.5, 4.5)) * 16
 	b.add(lantern, b.entities); b.reserve(lantern.position, 30)
 	var bench := Workbench.new(); bench.name = "Workbench"; bench.position = (P + Vector2(-7.5, 3)) * 16
 	b.add(bench, b.entities); b.reserve(bench.position, 40)
@@ -325,4 +327,4 @@ func laila(ts: TileSet) -> void:
 	b.scatter_small(["rock_m_1_1", "rock_m_2_0", "rock_l_0_1"], 5, 18, ZoneBuilder.GROUND, null, true, avoid)
 	b.glow_flora(10, avoid)
 	b.foreground_branches(12)
-	b.save("res://scenes/zones/laila.tscn")
+	b.save("res://scenes/zones/ardea.tscn")

@@ -147,14 +147,14 @@ func _run() -> void:
 	check(near_slime.dead or near_slime.hp < hp0, "X 공격이 바라보는 방향 ±30° 안의 적에게 맞음")
 	Controls._set_mode("mobile", false)
 	Game.god_mode = false
-	await Game.zones.travel("laila", "south")
+	await Game.zones.travel("ardea", "south")
 	await frames(5)
-	check(Game.zones.current_id == "laila" and Game.enemies().is_empty(), "라일라 마을 (안전 구역)")
+	check(Game.zones.current_id == "ardea" and Game.enemies().is_empty(), "아르데아 유적 (안전 구역)")
 	await _village_paths()
 	var lantern: RestLantern = Game.world.find_children("*", "RestLantern", true, false)[0]
 	Game.player.hp = 10
 	lantern.interact(Game.player)
-	check(Game.player.hp == Game.player.max_hp and lantern.is_lit() and Game.data.respawn.zone == "laila", "쉼터 등불: 회복·부활 지점")
+	check(Game.player.hp == Game.player.max_hp and lantern.is_lit() and Game.data.respawn.zone == "ardea", "쉼터 등불: 회복·부활 지점")
 	await Game.zones.travel("wind_meadow", "north")
 	await frames(5)
 	check(Game.enemies().filter(func(e): return e.kind == "dew_slime").size() >= 10, "재입장 시 몬스터 재생성")
@@ -170,7 +170,7 @@ func _run() -> void:
 	for i in 400:
 		if not Game.player.dead and not Transition.covered: break
 		await get_tree().process_frame
-	check(Game.zones.current_id == "laila" and not Game.player.dead and not Transition.covered, "죽으면 마지막 쉼터에서 부활 (빛이 걷히며)")
+	check(Game.zones.current_id == "ardea" and not Game.player.dead and not Transition.covered, "죽으면 마지막 쉼터에서 부활 (빛이 걷히며)")
 	DayNight.set_phase("day")
 	await frames(3)
 	var day_amb: Color = main.lighting.modulate_node.color
@@ -321,7 +321,7 @@ func _controls_check(m: String) -> void:
 	Game.god_mode = true
 	Game.data.equipment.weapon = Items.make_weapon("sword_old_meridian"); Game.data.changed.emit("equipment")
 	var ui: UIRoot = Game.ui
-	for z in [["awakening", "wake"], ["wind_meadow", "west"], ["laila", "south"]]:
+	for z in [["awakening", "wake"], ["wind_meadow", "west"], ["ardea", "south"]]:
 		Game.zones.start(z[0], z[1])
 		await frames(8)
 		var pl: Player = Game.player
@@ -374,11 +374,11 @@ func _controls_check(m: String) -> void:
 		ui.windows.keyconfig.close_window()
 	Game.god_mode = false
 
-## 라일라 마을 길 (6단계 돌 폐허 마을) — 광장에서 마을 끝·포탈·모든 돌집 앞·광장 시설·높은 땅 사당(계단)까지
+## 아르데아 유적 길 (6단계 돌 폐허 마을) — 광장에서 마을 끝·포탈·모든 돌집 앞·광장 시설·높은 땅 사당(계단)까지
 ## 길이 이어지는지(길찾기 격자로 확인), 실제로 걸어서 도착하는지(경로를 따라 방향 입력), 좁은 길에서 조이스틱으로 걸려도 빠지는지.
 ## 7단계: 클릭 이동은 없앴다. Pathing 은 '갈 수 있는 길이 있는가'를 확인하는 시험 도구로만 쓴다.
 func _village_paths() -> void:
-	print("== 라일라 마을 길")
+	print("== 아르데아 유적 길")
 	var z: GameZone = Game.world
 	var pathing := Pathing.new()
 	pathing.build(z, z.bounds())
@@ -428,7 +428,7 @@ func _village_paths() -> void:
 		Controls.joystick = Vector2.ZERO
 		check(reached, "광장에서 %s 까지 걸어서 도착 (지금 %s)" % [k, str((Game.player.global_position / 16).round())])
 	# 길 위·1칸 안에 나무·덤불·바위가 막고 있지 않다 (세 구역 모두)
-	for zid in ["awakening", "wind_meadow", "laila"]:
+	for zid in ["awakening", "wind_meadow", "ardea"]:
 		var sc: GameZone = load("res://scenes/zones/%s.tscn" % zid).instantiate()
 		var bad := []
 		for p in sc.find_children("*", "Prop", true, false):

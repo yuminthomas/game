@@ -10,7 +10,12 @@
   props/v_house       돌집: 지붕 윗면(한 모서리 무너짐) + 문·창                                               96×100
   props/v_wall        잇는 벽: 낮은 벽 + 기둥형 벽기둥 넷 (건물과 건물 사이)                                    96×52
 """
+import math
+
+from PIL import Image, ImageDraw
+
 from lib import Canvas, N_FRONT, N_TOP, face, rng_for, save
+from palette import COLORS
 import stone
 from stone import FRONT, SIDE, TOP, broken_top, moss, sbox
 
@@ -165,12 +170,71 @@ def link_wall():
     return cv
 
 
+# ---------------------------------------------------------------- 광장 중앙 크리스탈 (12단계 [6])
+CRYSTAL_FRAMES = 16
+CRYSTAL_W, CRYSTAL_H = 40, 60          # 프레임 크기 (캐릭터 키의 약 3.5배)
+
+
+def crystal_sheet():
+    """위아래로 뾰족한 팔면체(피라미드 둘을 맞붙인 모양)가 수직축으로 도는 16 프레임 (90° 대칭이라 한 바퀴처럼 이어짐).
+    이 크리스탈만 직각 규칙의 예외: 비스듬한 면을 깔끔한 픽셀 대각선으로 (선 굵기 없이 면 채우기만, 계단 흐림 없음).
+    면마다 한 색 — 빛을 받는 정도에 따라 밝은 면 B5 · 중간 면 B4 · 어두운 면 B3, 오른쪽 아래 가장자리 1px 만 연분홍 P4.
+    게임에서 1.0 넘게 곱해 블룸이 걸리고, 아주 천천히 돌며 위아래로 떠오른다."""
+    img = Image.new("RGBA", (CRYSTAL_W * CRYSTAL_FRAMES, CRYSTAL_H), (0, 0, 0, 0))
+    r, hh = 16.0, 27.0
+    cx, cy = CRYSTAL_W / 2, CRYSTAL_H / 2
+    light = (-0.55, -0.6, 0.58)                                   # 왼쪽 위 앞에서 오는 빛
+    ln = math.sqrt(sum(v * v for v in light)); light = tuple(v / ln for v in light)
+    tones = [COLORS["B3"], COLORS["B4"], COLORS["B5"]]
+    pink = COLORS["P4"]
+    for f in range(CRYSTAL_FRAMES):
+        th = (math.pi / 2) * f / CRYSTAL_FRAMES
+        eq = [(r * math.cos(th + k * math.pi / 2), r * math.sin(th + k * math.pi / 2)) for k in range(4)]   # (x, 깊이 z)
+        top, bot = (0.0, -hh, 0.0), (0.0, hh, 0.0)
+        faces = []
+        for k in range(4):
+            a = (eq[k][0], 0.0, eq[k][1]); b = (eq[(k + 1) % 4][0], 0.0, eq[(k + 1) % 4][1])
+            for apex in (top, bot):
+                tri = [apex, a, b]
+                # 면 노멀 (바깥쪽): 무게중심 방향
+                ux, uy, uz = (a[0] - apex[0], a[1] - apex[1], a[2] - apex[2]); vx, vy, vz = (b[0] - apex[0], b[1] - apex[1], b[2] - apex[2])
+                nx, ny, nz = uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx
+                gx, gy, gz = [sum(p[i] for p in tri) / 3 for i in range(3)]
+                if nx * gx + ny * gy + nz * gz < 0: nx, ny, nz = -nx, -ny, -nz
+                nl = math.sqrt(nx * nx + ny * ny + nz * nz); nx, ny, nz = nx / nl, ny / nl, nz / nl
+                if nz <= 0.02: continue                            # 보는 쪽(+z)을 향한 면만
+                faces.append((gz, tri, nx * light[0] + ny * light[1] + nz * light[2], nx, ny))
+        faces.sort(key=lambda t: t[0])
+        layer = Image.new("RGBA", (CRYSTAL_W, CRYSTAL_H), (0, 0, 0, 0))
+        d = ImageDraw.Draw(layer)
+        for gz, tri, br, nx, ny in faces:
+            t = 2 if br > 0.55 else (1 if br > 0.15 else 0)
+            pts = [(round(cx + p[0]), round(cy + p[1])) for p in tri]
+            d.polygon(pts, fill=tones[t] + (255,))
+        # 오른쪽 아래 윤곽(가장 오른쪽 허리 꼭짓점 → 아래 끝)만 연분홍 1px: 어느 프레임에서나 가장자리에 살짝 분홍
+        ex = max(e[0] for e in eq)
+        d.line([(round(cx + ex) - 1, round(cy)), (round(cx), round(cy + hh) - 1)], fill=pink + (255,), width=1)
+        img.alpha_composite(layer, (f * CRYSTAL_W, 0))
+    return img
+
+
+def crystal_pedestal():
+    """크리스탈 아래 낮은 돌 받침 (두 단 상자)."""
+    rng = rng_for("v_pedestal")
+    cv = Canvas(50, 26)
+    sbox(cv, rng, 0, 8, 48, 6, 10, 2, bricks=False)
+    sbox(cv, rng, 8, 2, 32, 4, 6, 2, bricks=False)
+    return cv
+
+
 def build():
     out = {"props/v_temple": temple(), "props/v_hall": hall(), "props/v_gatehouse": gatehouse(), "props/v_terrace": terrace(),
            "props/v_tower": tower(), "props/v_house": house(), "props/v_wall": link_wall()}
+    out["props/v_pedestal"] = crystal_pedestal()
     for k, cv in out.items():
         save(cv, k)
-    return len(out)
+    save(crystal_sheet(), "props/plaza_crystal", with_normal=False)     # 대각선 예외: destair·노멀 없이
+    return len(out) + 1
 
 
 if __name__ == "__main__":

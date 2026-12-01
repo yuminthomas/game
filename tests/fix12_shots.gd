@@ -5,20 +5,22 @@ extends Node
 var out := "user://fix12_shots"
 var pre := ""
 const SPOTS := [
-	["forest_rays", "laila", Vector2(21, 11), "day", -1.0],
+	["forest_rays", "ardea", Vector2(21, 11), "day", -1.0],
 	["forest_rays_wind", "wind_meadow", Vector2(20, 38), "day", -1.0],
-	["dirt_field", "laila", Vector2(31, 11), "day", -1.0],
+	["dirt_field", "ardea", Vector2(31, 11), "day", -1.0],
 	["dirt_path", "wind_meadow", Vector2(30, 40), "day", -1.0],
 	["water_edge", "awakening", Vector2(47, 35), "day", -1.0],
 	["water_edge_wind", "wind_meadow", Vector2(84, 54), "day", -1.0],
-	["plaza_day", "laila", Vector2(50, 46), "day", -1.0],
-	["plaza_night", "laila", Vector2(50, 46), "night", -1.0],
-	["village_west", "laila", Vector2(30, 40), "day", -1.0],
-	["village_east", "laila", Vector2(70, 40), "day", -1.0],
+	["plaza_day", "ardea", Vector2(50, 46), "day", -1.0],
+	["plaza_crystal_day", "ardea", Vector2(50, 41.4), "day", -1.0],
+	["plaza_crystal_night", "ardea", Vector2(50, 41.4), "night", -1.0],
+	["plaza_night", "ardea", Vector2(50, 46), "night", -1.0],
+	["village_west", "ardea", Vector2(30, 40), "day", -1.0],
+	["village_east", "ardea", Vector2(70, 40), "day", -1.0],
 	["ruin_meridian", "awakening", Vector2(29.5, 9.5), "day", -1.0],
-	["ardea_north_gate", "laila", Vector2(50, 36.5), "day", 1000.0],
-	["ardea_temple", "laila", Vector2(36, 38.5), "day", 200.0],
-	["ardea_south", "laila", Vector2(56, 58.5), "day", 1000.0],
+	["ardea_north_gate", "ardea", Vector2(50, 36.5), "day", 1000.0],
+	["ardea_temple", "ardea", Vector2(36, 38.5), "day", 200.0],
+	["ardea_south", "ardea", Vector2(56, 58.5), "day", 1000.0],
 ]
 
 func _ready() -> void:

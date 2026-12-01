@@ -40,7 +40,11 @@ func _ready() -> void:
 		water.add_to_group("water_layer")
 	for n in ["Ground", "Meadow", "Rim", "Dirt", "Stone", "Face", "Void", "Water"]:
 		var l := get_node_or_null(n)
-		if l: l.z_index = -20; l.z_as_relative = false
+		if l:
+			l.z_index = -20; l.z_as_relative = false
+			# 12단계: GL Compatibility 는 그림 하나(타일 묶음)에 비추는 2D 광원 수가 제한돼, 광원이 많은 광장에서 묶음 경계가
+			# 세로·가로 밝기 띠로 보였다 → 묶음을 작게(기본 16칸 → 8칸) 해 묶음마다 닿는 광원 수를 줄인다
+			l.rendering_quadrant_size = int(Data.raw.graphics.tile_quadrant)
 
 ## 위치 소리: 물(물 칸이 4개 넘는 12×12 칸 묶음마다 하나, 물 칸 가운데)
 func place_sounds() -> void:

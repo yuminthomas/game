@@ -4,7 +4,7 @@ extends Node
 
 var out := "user://giant_shots"
 const SPOTS := [["awakening", "meridian", Vector2(30.5, 14.5)], ["wind_meadow", "fallen_statue", Vector2(64, 26)], ["wind_meadow", "gate", Vector2(40.5, 17)],
-	["wind_meadow", "abyss", Vector2(14, 57)], ["laila", "tower", Vector2(14, 26)], ["laila", "buried", Vector2(30, 78)], ["laila", "plaza_statue", Vector2(50, 45)], ["laila", "abyss_village", Vector2(88, 68)]]
+	["wind_meadow", "abyss", Vector2(14, 57)], ["ardea", "tower", Vector2(14, 26)], ["ardea", "buried", Vector2(30, 78)], ["ardea", "plaza_statue", Vector2(50, 45)], ["ardea", "abyss_village", Vector2(88, 68)]]
 
 func _ready() -> void:
 	var args := OS.get_cmdline_user_args()

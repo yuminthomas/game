@@ -28,7 +28,7 @@ const HELP := [
 	["points <n>", "스탯 포인트 지급"],
 	["look <머리 0-5> <망토 0-5>", "머리색·망토색"],
 	["list <weapons|skills|armor|items|monsters>", "id 목록"],
-	["zone <awakening|wind_meadow|laila|test>", "구역 이동"],
+	["zone <awakening|wind_meadow|ardea|test>", "구역 이동"],
 	["time <dawn|day|sunset|night|stop|go>", "시간대 바꾸기 / 시간 멈춤"],
 	["quality <low|mid|high>", "그래픽 품질"],
 	["weather <clear|overcast|rain|fog>", "날씨 바꾸기"],

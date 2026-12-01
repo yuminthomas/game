@@ -28,8 +28,8 @@ func _run(only: Array) -> void:
 	get_tree().root.add_child(main)
 	await frames(10)
 	DayNight.paused = true
-	var spots := {"awakening": [["wake", Vector2(0, 0)], ["", Vector2(30, 13)]], "wind_meadow": [["west", Vector2(0, 0)], ["", Vector2(66, 40)]], "laila": [["", Vector2(50, 44)], ["", Vector2(31.5, 30)], ["", Vector2(30, 52)], ["", Vector2(60, 12)]]}
-	for z in ["awakening", "wind_meadow", "laila"]:
+	var spots := {"awakening": [["wake", Vector2(0, 0)], ["", Vector2(30, 13)]], "wind_meadow": [["west", Vector2(0, 0)], ["", Vector2(66, 40)]], "ardea": [["", Vector2(50, 44)], ["", Vector2(31.5, 30)], ["", Vector2(30, 52)], ["", Vector2(60, 12)]]}
+	for z in ["awakening", "wind_meadow", "ardea"]:
 		if not only.is_empty() and not z in only: continue
 		Game.zones.start(z, spots[z][0][0])
 		await frames(20)

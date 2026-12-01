@@ -3,8 +3,8 @@ extends GameWindow
 ## 월드맵 (M): 번영의 숲 구역 연결도 (GDD 10-3). 지금 있는 구역은 청백색, 가 본 구역은 밝게. 연결선 위 문틀 아이콘 = 포탈.
 ## 대륙 전체(7지역)·빠른 이동은 크로놀리스 복구 뒤 (7단계).
 
-const NODES := {"awakening": Vector2(250, 120), "wind_meadow": Vector2(170, 120), "laila": Vector2(110, 70)}
-const LINKS := [["awakening", "wind_meadow"], ["wind_meadow", "laila"]]
+const NODES := {"awakening": Vector2(250, 120), "wind_meadow": Vector2(170, 120), "ardea": Vector2(110, 70)}
+const LINKS := [["awakening", "wind_meadow"], ["wind_meadow", "ardea"]]
 const PLANNED := {"3. 개울 둔덕": Vector2(110, 150), "5. 과수원": Vector2(50, 70), "6. 숲의 문턱": Vector2(60, 25), "14. 크로놀리스 언덕": Vector2(230, 30)}
 
 var canvas: Control

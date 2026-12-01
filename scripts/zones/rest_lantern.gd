@@ -2,7 +2,7 @@ class_name RestLantern
 extends Interactable
 ## 쉼터 등불 (GDD 5-9): 쉬면 HP·물약이 다시 차고, 죽으면 여기서 부활한다.
 
-@export var lantern_id := "laila"
+@export var lantern_id := "ardea"
 var sprite: Sprite2D
 var light_node: GlowLight
 var _t := 0.0
