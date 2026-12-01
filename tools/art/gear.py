@@ -1,6 +1,6 @@
 """무기·아이콘·스킬 아이콘·몬스터 (docs/ASSETS.md 2~4장, 원칙 0: 직선·직각).
 
-weapons/<무기id>.png  40×16, 오른쪽을 향함, 손잡이 쥐는 점 (4, 8). 날만 밝게 (게임에서 빛남)
+weapons/<무기id>.png  40×16, 오른쪽을 향함, 손잡이 쥐는 점 (4, 8) = 손잡이 한가운데 (13단계). 날은 밝은 은색 + 등급색 테두리, 손잡이 어둡게, 짙은 남색 외곽선
 icons/<아이템id>.png  16×16 (방어구·소모품·재료·스킬서·동작·창 단축키)
 skills/<스킬id>.png   16×16 (무기군 색 바탕 + 동작 유형 무늬)
 enemies/<이름>.png     32×32 프레임, 가로 4 × 세로 5 (대기4 / 이동4 / 예고2 / 공격3 / 피격1), 오른쪽을 봄, 발밑 (16, 30)
@@ -10,7 +10,7 @@ import os
 
 import numpy as np
 
-from lib import Canvas, col, rng_for, save
+from lib import Canvas, col, outline, rng_for, save
 
 ROOT = os.path.join(os.path.dirname(__file__), "..", "..")
 GRADE_BLADE = {"common": ("S3", "S5"), "rare": ("B3", "B5"), "epic": ("V2", "P3"), "legendary": ("F2", "F4"), "mythic": ("P2", "P4"), "chrono": ("B4", "S6")}
@@ -30,38 +30,46 @@ def load(name):
 
 # ---------------------------------------------------------------- 무기
 def weapon(w):
+    """13단계 [3]: 2등신 기사(키 약 20px)에 맞춘 크기. 손잡이 쥐는 점 (4, 8) 이 손잡이 한가운데라 주먹이 손잡이를 감싼다.
+    x: 0 끝 장식(폼멜) · 1~5 손잡이 · 6 가드(어두운 금속, 날에 수직) · 7~ 날 / 자루. 쉬는 자세는 게임에서 위로 세워 든다.
+    크기(전체 길이): 검 16~18px(키의 80~90%) · 대검 20~22 · 단검 11~12 · 창 26(자루 아래쪽을 쥠) · 지팡이 22 · 활 14(세로).
+    날은 밝은 은색(S6) 가운데 + 위·아래 테두리 등급색(밝은·어두운), 끝은 가운데 1px. 질감 없음."""
     cls, grade = w["class"], w["grade"]
-    rng = rng_for("wpn7", w["id"])
+    rng = rng_for("wpn13", w["id"])
     cv = Canvas(40, 16)
     dark, light = GRADE_BLADE.get(grade, GRADE_BLADE["common"])
-    hilt = ["E1", "E2", "V0"][rng.integers(0, 3)]
-    guard = ["S2", "F1", "E3", "B1"][rng.integers(0, 4)]
+    hilt = ["E1", "D2", "V0"][rng.integers(0, 3)]
+    guard = ["S2", "D3", "E1"][rng.integers(0, 3)]
     if cls in ("sword", "greatsword", "dagger"):
-        # 12~16px 기사에 맞춘 길이 (6단계 점검 1회차: 26px 칼은 창처럼 보였음)
-        L = {"sword": 15 + rng.integers(0, 4), "greatsword": 21 + rng.integers(0, 4), "dagger": 9 + rng.integers(0, 3)}[cls]
+        L = {"sword": 10 + rng.integers(0, 2), "greatsword": 13 + rng.integers(0, 2), "dagger": 5 + rng.integers(0, 2)}[cls]
         bw = {"sword": 3, "greatsword": 5, "dagger": 3}[cls]
-        R(cv, 0, 7, 8, 2, hilt, 1.0); R(cv, 0, 7, 2, 2, guard, 1.0)                  # 손잡이 + 끝
-        R(cv, 7, 8 - bw // 2 - 2, 2, bw + 4, guard, 1.2)                             # 가드 (세로)
+        R(cv, 0, 7, 1, 3, guard, 1.0)                                                  # 폼멜
+        R(cv, 1, 7, 5, 2, hilt, 1.0)                                                   # 손잡이 (쥐는 점 x 4)
+        R(cv, 6, 8 - bw // 2 - 1, 1, bw + 2, guard, 1.2)                               # 가드 (날에 수직, 1px)
         y0 = 8 - bw // 2
-        R(cv, 9, y0, L, bw, dark, 1.5)                                                # 날
-        R(cv, 9, y0, L, 1, light, 1.6)                                                # 날 윗면 밝게
-        R(cv, 9 + L, y0 + 1, 2, max(1, bw - 2), dark, 1.5)                            # 계단형 끝
+        R(cv, 7, y0, L, bw, "S6", 1.6)                                                 # 날: 밝은 은색
+        R(cv, 7, y0, L, 1, light, 1.6)                                                 # 위 테두리 (등급색 밝게)
+        R(cv, 7, y0 + bw - 1, L, 1, dark, 1.5)                                         # 아래 테두리 (등급색 어둡게)
+        R(cv, 7 + L, y0 + bw // 2, 1, 1, "S6", 1.6)                                    # 끝
+        if cls == "greatsword": R(cv, 7, y0 + 2, 3, 1, dark, 1.5)                     # 대검 날 밑동 홈
     elif cls == "spear":
-        R(cv, 0, 7, 24, 2, hilt, 1.0); R(cv, 0, 7, 24, 1, "E2", 1.1)
-        R(cv, 24, 6, 6, 4, dark, 1.5); R(cv, 30, 7, 3, 2, dark, 1.5); R(cv, 24, 6, 7, 1, light, 1.6)
-        R(cv, 22, 5, 2, 6, guard, 1.2)
+        R(cv, 0, 7, 22, 2, hilt, 1.0); R(cv, 0, 7, 22, 1, "E3", 1.1)                   # 자루 (쥐는 점 x 4)
+        R(cv, 21, 6, 1, 4, guard, 1.2)                                                 # 날 밑 띠
+        R(cv, 22, 6, 4, 4, "S6", 1.6); R(cv, 22, 6, 4, 1, light, 1.6); R(cv, 22, 9, 4, 1, dark, 1.5)
+        R(cv, 26, 7, 2, 2, "S6", 1.6); R(cv, 26, 8, 2, 1, dark, 1.5)                   # 창끝 (계단)
     elif cls == "bow":
-        # 활대: 세로로 선 계단형 (위·아래 끝이 오른쪽으로 꺾임), 시위는 수직선
-        for (x, y, h) in ((6, 6, 4), (5, 3, 3), (4, 1, 2), (5, 10, 3), (6, 13, 2)):
+        # 활대: 세로로 선 계단형 (손 쥐는 점 x 4 가 활 가운데), 시위는 수직선
+        for (x, y, h) in ((4, 6, 4), (3, 3, 3), (2, 1, 2), (3, 10, 3), (4, 13, 2)):
             R(cv, x, y, 2, h, dark, 1.4)
-        R(cv, 4, 1, 1, 14, light, 1.5)
-        R(cv, 8, 1, 1, 14, "S5", 1.0)                                                # 시위
-        R(cv, 7, 1, 2, 1, dark, 1.4); R(cv, 7, 14, 2, 1, dark, 1.4)
-        R(cv, 2, 7, 4, 2, hilt, 1.2)
+        R(cv, 2, 1, 1, 2, light, 1.5); R(cv, 3, 3, 1, 3, light, 1.5)
+        R(cv, 6, 1, 1, 14, "S5", 1.0)                                                  # 시위
+        R(cv, 5, 1, 1, 1, dark, 1.4); R(cv, 5, 14, 1, 1, dark, 1.4)
+        R(cv, 3, 7, 3, 2, hilt, 1.2)                                                   # 손잡이
     elif cls == "staff":
-        R(cv, 0, 7, 20, 2, hilt, 1.0); R(cv, 0, 7, 20, 1, "E2", 1.1)
-        R(cv, 20, 4, 2, 8, guard, 1.2); R(cv, 22, 5, 5, 6, dark, 1.6); R(cv, 23, 6, 3, 4, light, 1.8)
-        R(cv, 27, 7, 2, 2, dark, 1.6)
+        R(cv, 0, 7, 17, 2, hilt, 1.0); R(cv, 0, 7, 17, 1, "E3", 1.1)                   # 자루
+        R(cv, 17, 5, 1, 6, guard, 1.2); R(cv, 18, 5, 4, 6, dark, 1.6); R(cv, 19, 6, 2, 4, light, 1.8)   # 머리 결정
+        R(cv, 22, 7, 1, 2, dark, 1.6)
+    outline(cv)
     return cv
 
 

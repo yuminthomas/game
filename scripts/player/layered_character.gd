@@ -18,6 +18,7 @@ var variants := {}
 var tints := {}
 var shadow: Sprite2D
 var weapon_sprite: Sprite2D
+var hand_cap: Sprite2D          # 13단계 [3]: 무기 위에 한 번 더 그리는 손(주먹) — 손잡이를 감싸 쥔 것처럼 보이게
 var anim := "idle"
 var sheet_anim := "idle"
 var anim_speed := 1.0
@@ -78,6 +79,12 @@ func _ready() -> void:
 	weapon_sprite.use_parent_material = true
 	add_child(weapon_sprite)
 	move_child(weapon_sprite, get_child_count() - 2)   # 앞망토 바로 아래
+	hand_cap = Sprite2D.new()
+	hand_cap.centered = false
+	hand_cap.position = Vector2(-24, -42)
+	hand_cap.use_parent_material = true
+	add_child(hand_cap)
+	move_child(hand_cap, get_child_count() - 2)        # 무기 바로 위
 	variants.helmet = "knight"; variants.crystal = "0"
 	_refresh_all()
 
@@ -132,6 +139,11 @@ func _refresh_all() -> void:
 		s.vframes = SpriteFactory.DIRS
 		s.modulate = tints[l]
 		frames = maxi(frames, s.hframes)
+	if hand_cap:
+		hand_cap.texture = layers.hands.texture
+		hand_cap.hframes = layers.hands.hframes
+		hand_cap.vframes = layers.hands.vframes
+		hand_cap.modulate = tints.hands
 	frame = mini(frame, frames - 1)
 	_apply_frame()
 
@@ -198,6 +210,9 @@ func _apply_frame() -> void:
 		var s: Sprite2D = layers[l]
 		s.frame = row * s.hframes + mini(frame, s.hframes - 1)
 		s.flip_h = flip
+	if hand_cap:
+		hand_cap.frame = layers.hands.frame
+		hand_cap.flip_h = flip
 	_update_weapon()
 
 func _update_weapon() -> void:
@@ -205,19 +220,23 @@ func _update_weapon() -> void:
 	var face := Vector2.from_angle(dir8 * PI / 4)
 	weapon_sprite.position = (hand_pos() + Vector2.from_angle(weapon_sprite.rotation) * weapon_extend).round()
 	var ang: float
-	if weapon_angle_override != null: ang = weapon_angle_override
-	# 7단계: 쉬는 자세 — 근접 무기는 옆에 아래로 늘어뜨림, 지팡이는 세워 듦, 활은 앞을 향함
-	# (6단계의 '바라보는 방향 + 63°' 는 90° 로 반올림되면 칼이 뒤로 가로 삐져나와 막대처럼 보였다)
-	elif weapon_class == "bow": ang = snappedf(face.angle(), PI / 2)
-	elif weapon_class == "staff": ang = -PI / 2
-	else: ang = PI / 2
+	var resting := weapon_angle_override == null
+	if not resting: ang = weapon_angle_override
+	# 13단계 [3] 쉬는 자세: 앞손에 쥐고 위로 세워 든다 (손잡이 한가운데가 손, 칼끝은 위). 활은 활대를 세로로 옆에 든다.
+	# (7단계의 '아래로 늘어뜨림'은 2등신 기사에서 칼이 발밑 아래까지 내려가 끌렸고, 비스듬히 어깨에 기대는 자세는
+	#  1px 대각 계단이 생겨 원칙 0 에 어긋나서 위로 세움)
+	elif weapon_class == "bow": ang = 0.0 if not DIR_FLIP[dir8] else PI
+	else: ang = -PI / 2
 	# 원칙 0: 월드 스프라이트는 비스듬히 돌리지 않는다 → 90도 단위로만 (도트 직각 유지)
 	ang = snappedf(ang, PI / 2)
 	weapon_sprite.rotation = ang
 	weapon_sprite.flip_v = cos(ang) < -0.1 and weapon_class != "bow"
-	# 위쪽을 볼 때는 무기가 몸 뒤로 (공격 중 무기가 아래를 가리키면 앞으로)
-	var behind := dir8 in [5, 6, 7] and sin(ang) < 0.5
+	# 레이어: 위(뒷모습)를 볼 때는 무기가 몸 뒤로 — 쉬는 자세면 늘, 공격 중이면 무기가 아래를 가리킬 때만 앞으로
+	var up := dir8 in [5, 6, 7]
+	var behind := up if resting else (up and sin(ang) < 0.5)
 	weapon_sprite.z_index = -1 if behind else 0
+	# 손(주먹)을 무기 위에 한 번 더 그려 손잡이를 감싼다 (무기가 몸 뒤일 땐 필요 없음)
+	if hand_cap: hand_cap.visible = not behind and weapon_sprite.texture != null
 
 ## 대시 잔상 (청백색 반투명)
 func make_ghost() -> Node2D:

@@ -153,8 +153,10 @@ func _shot_desc(mult: float, kind: String) -> Dictionary:
 ## 무기 각도는 바라보는 방향(90° 단위)에서 90° 몇 번 돌렸는지, 뻗음은 손에서 앞으로 px. (원칙 0: 무기는 90° 단위로만)
 const SWING_SHEET := {"slash_a": "attack_slash", "slash_b": "attack_slash2", "slash_wide": "attack_slash", "smash": "attack_smash",
 	"thrust": "attack_thrust", "shoot": "attack_shoot", "cast": "attack_cast"}
-const SWING_ANGLE := {"slash_a": [1, 1, 0, -1, -1, 0], "slash_b": [-1, -1, 0, 1, 1, 0], "slash_wide": [1, 1, 0, -1, -1, -1],
-	"smash": [2, 2, 0, 0, 0, 0], "thrust": [0, 0, 0, 0, 0, 0], "shoot": [0, 0, 0, 0, 0, 0], "cast": [0, 0, 0, 0, 0, 0]}
+## 13단계 [3]: 쉬는 자세가 '위로 세워 듦'(-1)이라 거기서 이어지게 — 1타는 위로 든 채 준비(-1) → 앞(0) → 아래로 잔심(+1),
+## 2타는 아래에서 시작해(+1) → 앞 → 위로 돌아와 쉬는 자세(-1), 내려치기는 머리 위로 들었다(-1) 앞으로. (예전 표는 아래로 늘어뜨린 쉬는 자세 기준)
+const SWING_ANGLE := {"slash_a": [-1, -1, 0, 1, 1, 1], "slash_b": [1, 1, 0, -1, -1, -1], "slash_wide": [-1, -1, 0, 1, 1, 0],
+	"smash": [-1, -1, 0, 0, 0, -1], "thrust": [0, 0, 0, 0, 0, -1], "shoot": [0, 0, 0, 0, 0, 0], "cast": [-1, -1, 0, 0, 0, -1]}
 const SWING_EXTEND := {"slash_a": [0, -1, 2, 1, 0, 0], "slash_b": [0, -1, 2, 1, 0, 0], "slash_wide": [0, -1, 3, 2, 1, 0],
 	"smash": [0, 0, 3, 2, 1, 0], "thrust": [-2, -3, 6, 6, 3, 0], "shoot": [0, 0, -1, -1, 0, 0], "cast": [0, -1, 3, 3, 1, 0]}
 

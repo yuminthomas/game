@@ -92,12 +92,12 @@ def grass():
 
     def weed(x, y):                       # 직각 잡초 포기: 세로 2px + 옆 1px (어둡게), 끝 1px 밝게
         px(x, y, 1, 2, "T1"); px(x + 1, y + 1, 1, 1, "T1"); px(x, y, 1, 1, "T3")
-    o = T
-    weed(o + 3, 4); weed(o + 10, 10)
+    o = T                                 # 13단계 [1]: 들꽃 점은 1px, 잡초 포기는 2~3px
+    weed(o + 3, 4); weed(o + 11, 11)
     o = T * 2
-    px(o + 4, 5, 1, 1, "S6"); px(o + 11, 3, 2, 1, "P4"); px(o + 8, 11, 1, 1, "S6")
+    px(o + 4, 5, 1, 1, "S6"); px(o + 11, 3, 1, 1, "P4"); px(o + 8, 12, 1, 1, "S6")
     o = T * 3
-    weed(o + 5, 9); px(o + 11, 5, 1, 1, "F4")
+    weed(o + 5, 9); px(o + 12, 4, 1, 1, "F4"); px(o + 2, 13, 1, 1, "P4")
     return cv
 
 
@@ -110,8 +110,8 @@ def p_dirt(cv, ox, oy, inside, d, rng, row, mb):
     """흙길 한 색. 12단계 [3]: 변형(행) 1~3 에만 작은 돌(2~3px 상자: 윗면 밝게·앞면 어둡게)과 살짝 진한 흙 점 — 가장자리 2px 안쪽에만."""
     put(cv, ox, oy, inside, "E3", 0.0)
     if row == 0: return
-    ok = inside & (d >= 3)
-    marks = {1: [("stone", 4, 5), ("dot", 11, 10)], 2: [("dot", 5, 11), ("dot", 9, 4), ("stone", 11, 8)], 3: [("stone3", 6, 7)]}[row]
+    ok = inside & (d >= 2)                     # 13단계: 가장자리 2px 안쪽부터 (가장자리 타일은 생성기가 무늬 행을 더 자주 고른다)
+    marks = {1: [("stone", 4, 5), ("dot", 11, 10)], 2: [("dot", 5, 11), ("dot", 9, 4), ("stone", 11, 8)], 3: [("stone", 6, 7), ("dot", 12, 3)]}[row]
     for kind, x, y in marks:
         if kind == "dot":
             if ok[y, x]: put(cv, ox, oy, _one(x, y, 1, 1), "E2", 0.0)
@@ -128,8 +128,43 @@ def _one(x, y, w, h):
     return m
 
 
+# 13단계 [1] 돌바닥: 크기가 제각각인 돌판 (행 = 변형 4개, 구역 생성기가 칸마다 섞는다). 돌판마다 위·왼쪽 변에 이음매를 그려
+# 이웃 타일의 오른쪽·아래 변과 이어진다. 이음매는 바닥(S2)보다 한 단계 어두운 1px 직선(S1), 군데군데 금 간 선·깨진 모서리·틈의 청록 이끼 점.
+# 일부 변형은 위 이음매를 반만 그려 위 타일의 돌판과 이어져 길쭉한 돌판이 생긴다 (16px 격자가 덜 드러나게).
+STONE_SLABS = [
+    [(0, 0, 10, 6), (10, 0, 6, 6), (0, 6, 6, 10), (6, 6, 10, 10)],
+    [(0, 0, 6, 8), (6, 0, 10, 8), (0, 8, 12, 8), (12, 8, 4, 8)],
+    [(0, 0, 8, 10), (8, 0, 8, 6), (8, 6, 8, 10), (0, 10, 8, 6)],
+    [(0, 0, 12, 6), (12, 0, 4, 6), (0, 6, 4, 10), (4, 6, 12, 10)],
+]
+STONE_TOP_SKIP = {2: (8, 16), 3: (0, 6)}            # 변형별로 위 이음매를 그리지 않는 x 구간
+STONE_MARKS = {                                     # (종류, x, y): 금 간 선·깨진 모서리·이끼 점
+    0: [("moss", 6, 6), ("crack", 11, 10)],
+    1: [("crack", 3, 12), ("chip", 6, 1)],
+    2: [("chip", 9, 7), ("moss", 8, 10)],
+    3: [("crack", 8, 10), ("moss", 4, 6)],
+}
+
+
 def p_stone(cv, ox, oy, inside, d, rng, row, mb):
     put(cv, ox, oy, inside, "S2", 0.0)
+    joint = np.zeros((T, T), bool)
+    for (x, y, w, h) in STONE_SLABS[row]:
+        joint[y, x:x + w] = True
+        joint[y:y + h, x] = True
+    if row in STONE_TOP_SKIP:
+        a, b = STONE_TOP_SKIP[row]
+        joint[0, a:b] = False
+    marks_moss = np.zeros((T, T), bool)
+    for kind, x, y in STONE_MARKS[row]:
+        if kind == "crack":                         # 금: 2px 가로 + 2px 세로 (직각으로 꺾임)
+            joint[y, x:x + 2] = True; joint[y:y + 2, x + 1] = True
+        elif kind == "chip":                        # 깨진 모서리: 돌판 모서리 2×1 이 한 단계 어두움
+            joint[y, x:x + 2] = True
+        elif kind == "moss":
+            marks_moss[y, x] = True
+    put(cv, ox, oy, inside & joint & ~marks_moss, "S1", -0.1)
+    put(cv, ox, oy, inside & marks_moss, "T3", 0.0)
 
 
 # 12단계 [7]: 물가는 검은 둑 선 대신 '물과 맞닿은 땅'이 젖어 한 단계 진해진 2px 띠. 행 = 맞닿은 땅 종류 (구역 생성기가 고름)
