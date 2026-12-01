@@ -16,6 +16,9 @@ const SPOTS := [
 	["village_west", "laila", Vector2(30, 40), "day", -1.0],
 	["village_east", "laila", Vector2(70, 40), "day", -1.0],
 	["ruin_meridian", "awakening", Vector2(29.5, 9.5), "day", -1.0],
+	["ardea_north_gate", "laila", Vector2(50, 36.5), "day", 1000.0],
+	["ardea_temple", "laila", Vector2(36, 38.5), "day", 200.0],
+	["ardea_south", "laila", Vector2(56, 58.5), "day", 1000.0],
 ]
 
 func _ready() -> void:

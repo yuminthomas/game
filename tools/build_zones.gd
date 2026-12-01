@@ -219,12 +219,13 @@ func wind_meadow(ts: TileSet) -> void:
 #    광장 둘레 무너진 돌집, 바깥은 버려진 밭과 부서진 울타리. 기억의 장면: 그네 틀, 깨진 그릇이 놓인 돌 식탁, 끊어진 빨랫줄.
 #    북쪽 높은 땅에 옛 사당(아치·기둥·장치), 남동쪽 낭떠러지. 기획서와 다른 점은 docs/PROGRESS.md.
 # =====================================================================
-const LAILA_HOUSES := [
-	# [그림, 발밑 중심(칸)] — 큰길을 바라보는 첫 줄
-	["ruin_house_0", Vector2(25.5, 35.2)], ["ruin_house_2", Vector2(33.5, 35.8)], ["ruin_house_1", Vector2(66.5, 35.4)], ["ruin_house_3", Vector2(75, 35.0)],
-	["ruin_house_3", Vector2(26, 54.4)], ["ruin_house_1", Vector2(35.5, 53.8)], ["ruin_house_0", Vector2(64.5, 54.6)], ["ruin_house_2", Vector2(74, 53.6)],
-	# 바깥 고리 길 너머
-	["ruin_house_1", Vector2(13, 35.6)], ["ruin_house_0", Vector2(87, 35.6)], ["ruin_house_2", Vector2(28, 24.6)], ["ruin_house_3", Vector2(72, 24.6)],
+## 12단계 [5] 아르데아 유적: 덜 파괴된 큰 건물이 큰길을 따라 이어진 두 줄 + 바깥 돌집. [그림, 발밑 중심(칸)]
+## 북쪽 줄(신전 — 벽 — 문루 — 벽 — 홀, 광장 바로 위)과 남쪽 줄(단상 — 벽 — 문루 — 벽 — 탑)은 서로 이어져 광장을 감싸고, 남북 큰길은 문루 입구로 지나간다.
+const ARDEA_BUILDINGS := [
+	["v_temple", Vector2(34, 33.0)], ["v_wall", Vector2(42.4, 32.8)], ["v_gatehouse", Vector2(50, 33.0)], ["v_wall", Vector2(57.6, 32.8)], ["v_hall", Vector2(66, 33.0)],
+	["v_terrace", Vector2(34, 55.6)], ["v_wall", Vector2(42.4, 55.4)], ["v_gatehouse", Vector2(50, 55.8)], ["v_wall", Vector2(57.6, 55.4)], ["v_tower", Vector2(66, 55.6)],
+	# 바깥 고리 길 너머 돌집
+	["v_house", Vector2(13, 36.6)], ["v_house", Vector2(87, 36.6)], ["v_house", Vector2(19, 17.6)], ["v_house", Vector2(85, 17.6)],
 ]
 
 func laila(ts: TileSet) -> void:
@@ -250,9 +251,9 @@ func laila(ts: TileSet) -> void:
 	b.area("stone", P + Vector2(0, 1), Vector2(12, 7), 2)
 	b.area("stone", P + Vector2(-5, -3), Vector2(5, 3), 1)
 	# 고리 길 (폭 2칸, 꺾이는 자리가 제각각) + 사당 계단으로 가는 길
-	for seg in [[Vector2(21, 30), Vector2(36, 28), Vector2(64, 28), Vector2(79, 30)], [Vector2(79, 30), Vector2(81, 44), Vector2(79, 58)],
-			[Vector2(79, 58), Vector2(62, 60), Vector2(38, 59), Vector2(21, 58)], [Vector2(21, 58), Vector2(19, 43), Vector2(21, 30)],
-			[Vector2(65, 28), Vector2(65, rb + 4)], [Vector2(65, rb - 2), Vector2(68, 9)]]:
+	for seg in [[Vector2(21, 21), Vector2(36, 20), Vector2(64, 20), Vector2(79, 21)], [Vector2(79, 21), Vector2(81, 44), Vector2(79, 58)],
+			[Vector2(79, 58), Vector2(62, 60), Vector2(38, 59), Vector2(21, 58)], [Vector2(21, 58), Vector2(19, 43), Vector2(21, 21)],
+			[Vector2(65, 20), Vector2(65, rb + 4)], [Vector2(65, rb - 2), Vector2(68, 9)]]:
 		b.path("dirt", seg, 2, true)
 	# 남동 낭떠러지
 	b.area("void", Vector2(88, 74), Vector2(6, 4), 1, false)
@@ -283,22 +284,12 @@ func laila(ts: TileSet) -> void:
 		var pp: Vector2 = (P + it[1]) * 16
 		b.reserve(pp, 22); b.prop(it[0], pp, true, null, 0.02, true)
 	b.keep_clear(P + Vector2(-4.5, 5.6), 1.2)
-	# 무너진 돌집 + 집 둘레 돌담·기둥·횃불
-	for hd in LAILA_HOUSES:
-		structure(b, hd[0], hd[1])
-	for hd in LAILA_HOUSES:
-		var at: Vector2 = hd[1]
-		for side in [-1, 1]:
-			if b.rng.randf() < 0.6:
-				var k: String = ["pillar_0", "pillar_1", "rubble_2", "torch_wall_0", "torch_wall_1"][b.rng.randi() % 5]
-				var p: Vector2 = (at + Vector2(side * 3.4, 0.2)) * 16
-				if b.free_at(p, 14) and b.prop(k, p, true) != null: b.reserve(p, 14)
-	for it in [["ruin_wall_1", Vector2(40.5, 32.4)], ["ruin_wall_3", Vector2(59.5, 32.4)], ["ruin_wall_0", Vector2(42, 52)], ["ruin_wall_2", Vector2(58.5, 52)],
-			]:
-		structure(b, it[0], it[1], false)
-	# 아치: 길을 가로지르는 문 (지나갈 수 있음, 충돌 없음)
-	for it in [["arch_0", Vector2(50, 24.2)], ["arch_1", Vector2(50, 57.4)], ["arch_1", Vector2(68, 8.6)]]:
-		b.reserve(it[1] * 16, 30); b.prop(it[0], it[1] * 16, false, null, 0.02, true)
+	# 12단계 [5] 덜 파괴된 큰 건물들 (길 위에 걸치는 문루는 structure 가 길 경고만 하고 놓는다) + 문루 앞 횃불
+	for bd in ARDEA_BUILDINGS:
+		structure(b, bd[0], bd[1], bd[0] != "v_gatehouse")
+	light_set(b, [["torch_wall_0", Vector2(45.6, 34.4)], ["torch_wall_1", Vector2(54.4, 34.4)], ["torch_wall_0", Vector2(45.6, 56.8)], ["torch_wall_1", Vector2(54.4, 56.8)]])
+	# 북쪽 사당 아치 (높은 땅 위)
+	b.reserve(Vector2(68, 8.6) * 16, 30); b.prop("arch_1", Vector2(68, 8.6) * 16, false, null, 0.02, true)
 	# 기억의 장면: 그네 틀(큰 나무 옆), 깨진 그릇 놓인 돌 식탁, 끊어진 빨랫줄, 빈 우물
 	b.reserve(Vector2(12, 63) * 16, 70); b.prop("tree_round_3_l_2", Vector2(12, 63) * 16, true, null, 0.02, true)
 	b.reserve(Vector2(16, 65) * 16, 30); b.prop("swing_frame", Vector2(16, 65.5) * 16, true, null, 0.02, true)
@@ -328,9 +319,9 @@ func laila(ts: TileSet) -> void:
 	var avoid := fields.duplicate(); avoid.append(core)
 	b.scatter_forest(2, 1.0)
 	b.scatter_groves(8, avoid)
-	b.scatter_groves(10, fields + [Rect2(36, 30, 28, 20)], Vector2i(1, 2))       # 폐허 사이로 자란 나무
+	b.scatter_groves(4, fields + [Rect2(36, 30, 28, 20)], Vector2i(1, 2))        # 건물 사이로 자란 나무 (12단계: 적게)
 	b.scatter_bushes(6, avoid)
-	scatter_ruins(b, 30, fields + [Rect2(38, 32, 24, 16)])
+	scatter_ruins(b, 12, fields + [core])                 # 12단계 [5]: 흩어진 잔해는 마을 밖에만, 적게
 	b.scatter_small(["rock_m_1_1", "rock_m_2_0", "rock_l_0_1"], 5, 18, ZoneBuilder.GROUND, null, true, avoid)
 	b.glow_flora(10, avoid)
 	b.foreground_branches(12)
