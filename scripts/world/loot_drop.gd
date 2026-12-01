@@ -117,14 +117,14 @@ func _draw() -> void:
 			for i in 6:
 				var a := 0.18 * (1.0 - i / 6.0)
 				draw_rect(Rect2(-3 + i * 0.5, -h, 6 - i, h), Color(c.r, c.g, c.b, a))
-		Ortho.disc(self, Vector2(0, -2 + bob * 0.3), 9, Color(c.r, c.g, c.b, 0.18 + 0.08 * sin(t * 5)))
+		Smooth.soft_disc(self, Vector2(0, -2 + bob * 0.3), 8, Color(c.r, c.g, c.b, 0.2 + 0.08 * sin(t * 5)))     # 14단계 [5]: 매끈한 빛
 		# 반짝임: 이따금 1.0 넘는 별빛이 아이콘 위를 스친다
 		var sp := fmod(t * 0.7, 2.0)
 		if sp < 0.25: draw_rect(Rect2(Vector2(-8 + sp * 64, -14 + bob), Vector2(1, 1)), c_hi)
 		var tex := SpriteFactory.item_icon(item.id)
 		draw_texture(tex, Vector2(-8, -14 + bob))
 	elif book_key != "":
-		Ortho.disc(self, Vector2(0, -2), 7, Color(c.r, c.g, c.b, 0.2))
+		Smooth.soft_disc(self, Vector2(0, -2), 7, Color(c.r, c.g, c.b, 0.22))
 		draw_texture(SpriteFactory.book_icon(book_key), Vector2(-8, -14 + bob))
 	else:
 		Ortho.disc(self, Vector2(0, -3 + bob), 2.5, c)

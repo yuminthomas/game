@@ -111,8 +111,8 @@ func _on_data_changed(what: String) -> void:
 func _on_level_up(lv: int) -> void:
 	max_hp = data.max_hp(); hp = max_hp
 	Fx.text(global_position + Vector2(0, -30), "LEVEL UP!", Color(1, 0.9, 0.4))
-	Fx.ring(global_position, 30, Color(1, 0.9, 0.4), 0.6, 3)
-	Fx.burst(global_position + Vector2(0, -10), Color(1, 0.95, 0.6), 24, 90, 0.8)
+	# 14단계 [5]: 발밑 레벨업 연출은 화면 해상도의 매끈한 도형 (UiFx)
+	if get_parent(): UiFx.spawn(get_parent(), global_position, "levelup", Color(1, 0.88, 0.45))
 
 func refresh_look() -> void:
 	var eq := data.equipment

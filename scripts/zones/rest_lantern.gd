@@ -32,6 +32,7 @@ func interact(p: Node) -> void:
 	p.statuses.clear()
 	Game.data.changed.emit("inventory")
 	Fx.burst(global_position + Vector2(0, -30), Color(1, 0.8, 0.4), 18, 40, 0.8)
+	UiFx.spawn(get_parent(), global_position, "activate", Color(1, 0.82, 0.45))     # 14단계 [5]: 쉼터 활성화 (매끈한 고리)
 	Fx.text(global_position + Vector2(0, -40), "쉼터" if not first else "등불에 불이 켜졌다", Color(1, 0.9, 0.6))
 	_refresh()
 

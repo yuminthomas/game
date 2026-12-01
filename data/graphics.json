@@ -157,6 +157,12 @@
  },
  "tile_quadrant": 8,
  "_tile_quadrant": "(decided) 12단계: 바닥 타일 그리기 묶음 크기(칸). 작을수록 묶음마다 닿는 광원이 적어 광원 많은 곳의 밝기 띠(묶음 경계)가 안 생김",
+ "ui_fx": {
+  "z": 40,
+  "levelup": {"life": 1.3, "rings": 3, "ring_gap": 0.18, "radius": 30, "hdr": 1.4, "pillar_h": 44, "sparks": 10},
+  "activate": {"life": 0.9, "rings": 2, "ring_gap": 0.2, "radius": 26, "hdr": 1.3},
+  "_comment": "(decided) 14단계 [5] UI 성 연출(매끈한 도형): 레벨업 = 퍼지는 눕힌 마름모 고리 3 + 빛기둥 + 떠오르는 마름모 빛 10, 활성화(쉼터 등불·포탈) = 고리 2"
+ },
  "fire": {
   "frames": 6,
   "fps": 9,
