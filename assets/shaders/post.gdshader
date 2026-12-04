@@ -13,7 +13,7 @@ uniform float saturation = 1.0;
 uniform float contrast = 1.0;
 uniform float vignette = 0.2;
 uniform float clouds = 1.0;
-uniform float cloud_strength = 0.12;
+uniform float cloud_strength = 0.0;
 // 숲 마스크 (흰 곳 = 숲). 월드 → 마스크 UV
 uniform sampler2D forest_mask : filter_linear, repeat_disable;
 uniform vec2 mask_origin = vec2(0.0);

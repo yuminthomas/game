@@ -152,8 +152,8 @@
  "forest_shade": {
   "day": 0.62,
   "night": 0.85,
-  "blur": 3,
-  "_comment": "(decided) 숲(막힌 칸) 위를 곱하기로 어둡게: 낮 0.62배, 밤 0.85배. 가장자리는 blur 칸만큼 부드럽게"
+  "blur": 4,
+  "_comment": "(decided) 숲(막힌 칸) 위를 곱하기로 어둡게: 낮 0.62배, 밤 0.85배. 가장자리는 상자 흐림(반지름 blur×2 타일, 두 번)으로 부드럽게 이어짐"
  },
  "tile_quadrant": 8,
  "_tile_quadrant": "(decided) 12단계: 바닥 타일 그리기 묶음 크기(칸). 작을수록 묶음마다 닿는 광원이 적어 광원 많은 곳의 밝기 띠(묶음 경계)가 안 생김",
@@ -332,42 +332,41 @@
   "_comment": "(decided) LUT 세기, 날씨가 바뀔 때 LUT 가 넘어가는 시간(초). 스타일은 zones.json 의 lut_style (없으면 default)"
  },
  "weather": {
-  "_comment": "(decided) 날씨: 맑음·흐림·비·안개가 무작위로 바뀐다(min~max 초마다, weights 확률). 바뀔 때 fade 초 동안 넘어간다. sun: 햇빛·빛줄기 배율, fog: 더하는 안개, clouds: 구름 그림자 세기, wet: 젖은 바닥",
+  "_comment": "(decided) 날씨: 맑음·흐림·비·안개가 무작위로 바뀐다(min~max 초마다, weights 확률). 바뀔 때 fade 초 동안 넘어간다. sun: 햇빛·빛줄기 배율, fog: 더하는 안개, clouds: 구름 그림자 세기(얼룩져 보여 모두 0). 흐림은 뽑히지 않게 weights 에서 뺌(디버그 weather overcast 로는 가능), 비 확률은 17%→8.5%, wet: 젖은 바닥",
   "min_time": 150,
   "max_time": 360,
   "fade": 8.0,
   "weights": {
-   "clear": 0.5,
-   "overcast": 0.2,
-   "rain": 0.17,
+   "clear": 0.785,
+   "rain": 0.085,
    "fog": 0.13
   },
   "kinds": {
    "clear": {
     "sun": 1.0,
     "fog": 0.0,
-    "clouds": 0.12,
+    "clouds": 0.0,
     "wet": 0.0,
     "rain": 0
    },
    "overcast": {
     "sun": 0.55,
     "fog": 0.05,
-    "clouds": 0.2,
+    "clouds": 0.0,
     "wet": 0.0,
     "rain": 0
    },
    "rain": {
     "sun": 0.35,
     "fog": 0.12,
-    "clouds": 0.18,
+    "clouds": 0.0,
     "wet": 1.0,
     "rain": 300
    },
    "fog": {
     "sun": 0.6,
     "fog": 0.38,
-    "clouds": 0.1,
+    "clouds": 0.0,
     "wet": 0.25,
     "rain": 0
    }

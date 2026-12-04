@@ -94,7 +94,8 @@ func _make_shade() -> void:
 			if x < pad or y < pad or x >= sz.x + pad or y >= sz.y + pad: img.set_pixel(x, y, Color(1, 1, 1))
 	var b := int(cfg.blur)
 	img.resize(maxi(4, img.get_width() / 2), maxi(4, img.get_height() / 2), Image.INTERPOLATE_BILINEAR)
-	for i in b: img.resize(img.get_width(), img.get_height(), Image.INTERPOLATE_BILINEAR)
+	# 같은 크기로 resize 하면 흐려지지 않아 가장자리가 딱 끊겼다 → 상자 흐림을 두 번 (가우스에 가깝게)
+	for i in 2: img = _box_blur(img, b)
 	mask_tex = ImageTexture.create_from_image(img)
 	post_mat.set_shader_parameter("forest_mask", mask_tex)
 	post_mat.set_shader_parameter("mask_origin", Vector2(-pad * 16, -pad * 16))
@@ -113,6 +114,30 @@ func _make_shade() -> void:
 	shade.z_index = 40
 	shade.z_as_relative = false
 	z.add_child(shade)
+
+## 가로·세로 상자 흐림 (반지름 r 칸, 가장자리는 끝 칸 값을 이어 씀)
+func _box_blur(src: Image, r: int) -> Image:
+	if r <= 0: return src
+	var w := src.get_width()
+	var h := src.get_height()
+	var a := PackedFloat32Array(); a.resize(w * h)
+	for y in h:
+		for x in w: a[y * w + x] = src.get_pixel(x, y).r
+	var t := PackedFloat32Array(); t.resize(w * h)
+	var n := float(r * 2 + 1)
+	for y in h:
+		for x in w:
+			var sum := 0.0
+			for k in range(-r, r + 1): sum += a[y * w + clampi(x + k, 0, w - 1)]
+			t[y * w + x] = sum / n
+	var out := Image.create(w, h, false, Image.FORMAT_L8)
+	for y in h:
+		for x in w:
+			var sum := 0.0
+			for k in range(-r, r + 1): sum += t[clampi(y + k, 0, h - 1) * w + x]
+			var v := sum / n
+			out.set_pixel(x, y, Color(v, v, v))
+	return out
 
 func apply_quality() -> void:
 	quality = Gfx.quality
