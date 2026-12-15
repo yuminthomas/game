@@ -1,0 +1,26 @@
+{
+ "size": [
+  130,
+  84
+ ],
+ "bottom": 1,
+ "colliders": [
+  [
+   -1.0,
+   -77.5,
+   126,
+   7
+  ],
+  [
+   -1.0,
+   -36.0,
+   126,
+   6
+  ]
+ ],
+ "rule": {
+  "decor": true,
+  "z": -9
+ },
+ "_comment": "tools/art/kit.py 가 data/structures/st_bridge.json 에서 만든 것. 손대지 않는다."
+}

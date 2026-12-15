@@ -1,0 +1,23 @@
+{
+ "size": [
+  270,
+  96
+ ],
+ "bottom": 1,
+ "colliders": [
+  [
+   -104.0,
+   -13.0,
+   54,
+   26
+  ],
+  [
+   101.0,
+   -6.5,
+   48,
+   13
+  ]
+ ],
+ "rule": {},
+ "_comment": "tools/art/kit.py 가 data/structures/st_statue_fallen.json 에서 만든 것. 손대지 않는다."
+}

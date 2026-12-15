@@ -1,0 +1,17 @@
+{
+ "size": [
+  250,
+  152
+ ],
+ "bottom": 1,
+ "colliders": [
+  [
+   -8.0,
+   -10.0,
+   234,
+   20
+  ]
+ ],
+ "rule": {},
+ "_comment": "tools/art/kit.py 가 data/structures/st_colonnade.json 에서 만든 것. 손대지 않는다."
+}

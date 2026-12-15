@@ -1,0 +1,17 @@
+{
+ "size": [
+  44,
+  54
+ ],
+ "bottom": 1,
+ "colliders": [
+  [
+   -1.0,
+   -6.5,
+   40,
+   13
+  ]
+ ],
+ "rule": {},
+ "_comment": "tools/art/kit.py 가 data/structures/st_well.json 에서 만든 것. 손대지 않는다."
+}

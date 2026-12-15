@@ -1,0 +1,23 @@
+{
+ "size": [
+  178,
+  240
+ ],
+ "bottom": 1,
+ "colliders": [
+  [
+   -67.0,
+   -13.0,
+   44,
+   26
+  ],
+  [
+   65.0,
+   -13.0,
+   44,
+   26
+  ]
+ ],
+ "rule": {},
+ "_comment": "tools/art/kit.py 가 data/structures/st_gate_broken.json 에서 만든 것. 손대지 않는다."
+}

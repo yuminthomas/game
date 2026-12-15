@@ -1,0 +1,107 @@
+{
+ "_comment": "기둥 회랑: 긴 기단 위 기둥 넷. 왼쪽 둘은 기둥머리·윗돌이 남고, 오른쪽 둘은 위가 부서짐(돌무더기는 바로 아래 땅에) (decided)",
+ "size": [
+  250,
+  152
+ ],
+ "bottom": 1,
+ "parts": [
+  {
+   "part": "plinth",
+   "x": 0,
+   "y": 116,
+   "w": 236,
+   "h": 36,
+   "top": 12,
+   "bricks": 0,
+   "depth": 20
+  },
+  {
+   "part": "column",
+   "x": 16,
+   "y": 34,
+   "w": 22,
+   "h": 90,
+   "drums": 3,
+   "solid": false
+  },
+  {
+   "part": "column",
+   "x": 76,
+   "y": 34,
+   "w": 22,
+   "h": 90,
+   "drums": 3,
+   "seed": 1,
+   "solid": false
+  },
+  {
+   "part": "column",
+   "x": 136,
+   "y": 46,
+   "w": 22,
+   "h": 78,
+   "drums": 3,
+   "broken": 2,
+   "seed": 2,
+   "solid": false
+  },
+  {
+   "part": "column",
+   "x": 196,
+   "y": 70,
+   "w": 22,
+   "h": 54,
+   "drums": 2,
+   "broken": 2,
+   "seed": 3,
+   "solid": false
+  },
+  {
+   "part": "capital",
+   "x": 12,
+   "y": 26,
+   "w": 30,
+   "h": 10,
+   "solid": false
+  },
+  {
+   "part": "capital",
+   "x": 72,
+   "y": 26,
+   "w": 30,
+   "h": 10,
+   "solid": false
+  },
+  {
+   "part": "lintel",
+   "x": 8,
+   "y": 4,
+   "w": 100,
+   "h": 24,
+   "top": 8,
+   "solid": false,
+   "break": {
+    "steps": [
+     [
+      78,
+      0
+     ],
+     [
+      20,
+      8
+     ]
+    ]
+   }
+  },
+  {
+   "part": "rubble",
+   "x": 186,
+   "y": 132,
+   "w": 60,
+   "h": 20,
+   "n": 4,
+   "solid": false
+  }
+ ]
+}

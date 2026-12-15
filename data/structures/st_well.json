@@ -1,0 +1,6 @@
+{
+ "_comment": "우물: 네모 돌 테 + 돌 기둥 둘 + 나무 들보·줄·두레박 (decided)",
+ "size": [44, 54], "bottom": 1,
+ "parts": [{"part": "well", "x": 1, "y": 1, "w": 42, "h": 52, "post_h": 22, "top": 14}],
+ "colliders": [[1, 40, 40, 13]]
+}

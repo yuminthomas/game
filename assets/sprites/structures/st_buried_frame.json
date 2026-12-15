@@ -1,0 +1,17 @@
+{
+ "size": [
+  244,
+  124
+ ],
+ "bottom": 1,
+ "colliders": [
+  [
+   -4.0,
+   -9.5,
+   228,
+   19
+  ]
+ ],
+ "rule": {},
+ "_comment": "tools/art/kit.py 가 data/structures/st_buried_frame.json 에서 만든 것. 손대지 않는다."
+}
