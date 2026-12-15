@@ -1,14 +1,14 @@
 extends Node
-## 진입점: 구역 관리자, 광원·연출, UI 를 만들고 시작 구역(깨어난 풀밭)을 연다.
+## 진입점: 오픈월드 관리자(대륙·플레이어·카메라), 광원·연출, UI 를 만들고 저장된 자리(없으면 깨어난 풀밭)에서 시작한다.
 
-var zones: ZoneManager
+var wm: WorldManager
 var lighting: WorldLighting
 
 func _ready() -> void:
 	Clock.reset()
-	zones = ZoneManager.new()
-	zones.name = "Zones"
-	add_child(zones)
+	wm = WorldManager.new()
+	wm.name = "WorldManager"
+	add_child(wm)
 	var ui = UIRoot.new()
 	add_child(ui)
 	lighting = WorldLighting.new()
@@ -18,10 +18,4 @@ func _ready() -> void:
 	weather.name = "Weather"
 	weather.lighting = lighting
 	add_child(weather)
-	zones.zone_changed.connect(_on_zone)
-	var start: Dictionary = Data.raw.zones.start
-	zones.start(start.zone, start.portal)     # 10단계 [3]: 깨어남 연출 없이 바로 조작 가능한 상태로 시작
-
-func _on_zone(id: String) -> void:
-	var z: Dictionary = Data.raw.zones.zones.get(id, {})
-	Audio.play_zone(z.get("music", {}), z.get("ambience", ""))
+	wm.start(not OS.get_cmdline_user_args().has("--new"))

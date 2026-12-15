@@ -548,7 +548,7 @@ func _update_dead(dt: float) -> void:
 func respawn() -> void:
 	dead = false
 	statuses.clear()
-	if Game.zones and is_inside_tree(): Game.zones.call_deferred("respawn_player")
+	if Game.wm and is_inside_tree(): Game.wm.call_deferred("respawn_player")
 	else: global_position = spawn_point
 	max_hp = data.max_hp(); hp = max_hp
 	data.potion_charges = data.potion_max

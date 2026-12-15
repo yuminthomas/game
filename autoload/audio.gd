@@ -1,6 +1,6 @@
 extends Node
 ## 소리 (GDD 10-10, 12-8)
-## - 버스: Music, Ambience, SFX, UI (마스터 아래). Ambience·SFX 에는 리버브(동굴·유적·실내 구역에서 켬, zones.json reverb)
+## - 버스: Music, Ambience, SFX, UI (마스터 아래). Ambience·SFX 에는 리버브(동굴·유적·실내 구역에서 켬, region.json places[].reverb)
 ## - 배경음: 구역 곡 교차 페이드 + 전투 타악기 층 (8. 배경음악에서 확장)
 ## - 환경음: 구역 바탕음 + 시간대·날씨별로 섞이는 층(새·귀뚜라미·비·바람)
 ## - 위치 소리: 물·풍차·크로놀리스·불 (AudioStreamPlayer2D, 거리·좌우), 발소리, UI 효과음
@@ -88,7 +88,7 @@ func unlock() -> void:
 	if not _pending.is_empty():
 		var p: Array = _pending
 		_pending = []
-		play_zone(p[0], p[1])
+		play_zone(p[0], p[1], p[2])
 
 func _rand(key: String) -> float:
 	var r: Array = Data.raw.graphics.music[key]
@@ -116,15 +116,20 @@ func _switch_to(track: String, restart := false) -> void:
 		music_state = "play"; _music_t = _rand("play")
 
 ## 구역 소리: music = {day, night} 배경음, ambience = 바탕 환경음
-func play_zone(music, ambience: String) -> void:
+## 15단계 오픈월드: 장소가 바뀔 때마다 부른다. 같은 곡이면 그대로(쉬는 중이면 계속 쉼), 다른 곡이면 교차 페이드
+func play_zone(music, ambience: String, reverb := {}) -> void:
 	if not unlocked:
-		_pending = [music, ambience]
+		_pending = [music, ambience, reverb]
 		return
-	zone_music = music if music is Dictionary else {"day": str(music), "night": str(music)}
+	var new_music: Dictionary = music if music is Dictionary else {"day": str(music), "night": str(music)}
+	var changed := new_music != zone_music
+	zone_music = new_music
+	zone_reverb = reverb
 	if music_state == "off":
 		music_state = "play"
 		_music_t = _rand("play")
-	_switch_to(_want_track(), true)
+		changed = true
+	_switch_to(_want_track(), changed)
 	if ambience != cur_amb:
 		cur_amb = ambience
 		amb.stream = _stream(ambience)
@@ -137,10 +142,10 @@ func play_zone(music, ambience: String) -> void:
 			if p.stream: p.play(randf() * 10.0)
 	_apply_reverb()
 
-## 구역 리버브 (zones.json reverb: {room, wet}). 동굴·유적·실내 구역용
+## 장소 리버브 (region.json places[].reverb: {room, wet}). 동굴·유적·실내용
+var zone_reverb := {}
 func _apply_reverb() -> void:
-	var zid: String = Game.zones.current_id if Game.zones else ""
-	var r: Dictionary = Data.raw.zones.zones.get(zid, {}).get("reverb", Data.raw.graphics.sound.reverb_default)
+	var r: Dictionary = zone_reverb if not zone_reverb.is_empty() else Data.raw.graphics.sound.reverb_default
 	for b in ["Ambience", "SFX"]:
 		var i := AudioServer.get_bus_index(b)
 		var rv: AudioEffectReverb = AudioServer.get_bus_effect(i, 0)

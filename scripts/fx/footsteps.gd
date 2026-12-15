@@ -31,8 +31,7 @@ func _process(_delta: float) -> void:
 		3, 8: kind = "stone"
 		6: kind = "grass"
 		1:
-			var m = z.get_node_or_null("Meadow")
-			kind = "meadow" if (m and m.get_cell_source_id(Vector2i(floor(p.x / 16), floor(p.y / 16))) != -1) else "grass"
+			kind = "meadow" if z.is_meadow(p) else "grass"
 	if kind == "": return
 	if Audio.has_method("footstep"): Audio.footstep(kind, p)
 	if not Gfx.on("footsteps"): return

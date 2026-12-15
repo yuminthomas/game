@@ -8,7 +8,7 @@ var data: PlayerData
 var player: Node2D
 var world: Node2D
 var ui: CanvasLayer
-var zones: Node
+var wm: Node              # WorldManager (15단계 오픈월드)
 var weather: Node          # Weather (날씨)
 var god_mode := false
 

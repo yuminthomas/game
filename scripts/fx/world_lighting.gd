@@ -40,14 +40,39 @@ func _ready() -> void:
 	_make_particles()
 	apply_quality()
 	Gfx.changed.connect(apply_quality)
-	if Game.zones: Game.zones.zone_changed.connect(_on_zone)
+	if Game.wm:
+		Game.wm.ready_world.connect(on_world_ready)
+		Game.wm.place_changed.connect(_on_place)
+		if Game.world: on_world_ready.call_deferred()
 
-func _on_zone(id: String) -> void:
-	var z: Dictionary = Data.raw.zones.zones.get(id, {})
-	grade = z.get("grade", [1, 1, 1, 1, 1])
+## 15단계: 장소가 바뀌면 색보정·안개·LUT 를 place_blend 초에 걸쳐 섞는다 (region.json places[] → defaults)
+var grade_target := [1.0, 1.0, 1.0, 1.0, 1.0]
+var fog_k := 1.0
+var fog_target := 1.0
+var lut_style := "default"
+var lut_style_prev := "default"
+func _on_place(pl: Dictionary) -> void:
+	var w = Game.world
+	if not (w is World): return
+	grade_target = w.pv(pl, "grade", [1, 1, 1, 1, 1])
+	fog_target = float(w.pv(pl, "fog", 1.0))
+	var st: String = w.pv(pl, "lut_style", "default")
+	if st != lut_style:
+		lut_style_prev = lut_style
+		lut_style = st
+		weather_prev = weather_name
+		weather_t = 0.0
+
+func _blend_place(delta: float) -> void:
+	var k := clampf(delta / float(Data.raw.world.place_blend), 0.0, 1.0)
+	for i in 5: grade[i] = lerpf(float(grade[i]), float(grade_target[i]), k * 3.0)
+	fog_k = lerpf(fog_k, fog_target, k * 3.0)
 	post_mat.set_shader_parameter("tint", Vector3(grade[0], grade[1], grade[2]))
 	post_mat.set_shader_parameter("saturation", float(grade[3]))
 	post_mat.set_shader_parameter("contrast", float(grade[4]))
+
+## 월드가 준비됐을 때 (시작·테스트 구역): 숲 그늘, 물에 잠김·발소리, 캐릭터 빛
+func on_world_ready() -> void:
 	_make_shade()
 	if Game.player and Game.player.get_node_or_null("Wading") == null:
 		var wd := Wading.new(); wd.name = "Wading"; Game.player.add_child(wd)
@@ -81,6 +106,7 @@ func _make_shade() -> void:
 	post_mat.set_shader_parameter("has_mask", 0.0)
 	if z == null or not (z is GameZone) or z.terrain.is_empty(): return
 	var sz: Vector2i = z.size
+	var o: Vector2 = Vector2(z.origin) * 16
 	var cfg: Dictionary = Data.raw.graphics.forest_shade
 	var pad := 4
 	var img := Image.create(sz.x + pad * 2, sz.y + pad * 2, false, Image.FORMAT_L8)
@@ -98,7 +124,7 @@ func _make_shade() -> void:
 	for i in 2: img = _box_blur(img, b)
 	mask_tex = ImageTexture.create_from_image(img)
 	post_mat.set_shader_parameter("forest_mask", mask_tex)
-	post_mat.set_shader_parameter("mask_origin", Vector2(-pad * 16, -pad * 16))
+	post_mat.set_shader_parameter("mask_origin", o + Vector2(-pad * 16, -pad * 16))
 	post_mat.set_shader_parameter("mask_size", Vector2((sz.x + pad * 2) * 16, (sz.y + pad * 2) * 16))
 	post_mat.set_shader_parameter("has_mask", 1.0)
 	if not Gfx.on("forest_shade"): return
@@ -107,7 +133,7 @@ func _make_shade() -> void:
 	shade.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	shade.centered = false
 	shade.scale = Vector2(32, 32)
-	shade.position = Vector2(-pad * 16, -pad * 16)
+	shade.position = o + Vector2(-pad * 16, -pad * 16)
 	var m := ShaderMaterial.new()
 	m.shader = load("res://assets/shaders/shade.gdshader")
 	shade.material = m
@@ -200,6 +226,7 @@ func _make_particles() -> void:
 		particles.append(pt)
 
 func _process(delta: float) -> void:
+	_blend_place(delta)
 	var s := DayNight.sample()
 	modulate_node.color = s[0] * (0.82 + 0.18 * weather_sun)
 	sun.energy = s[1] * weather_sun
@@ -313,20 +340,21 @@ func _lut(pb: Array, delta: float) -> void:
 	if not Gfx.on("lut"):
 		post_mat.set_shader_parameter("lut_amount", 0.0); return
 	weather_t = move_toward(weather_t, 1.0, delta / float(Data.raw.graphics.lut.weather_fade))
-	var style: String = Data.raw.zones.zones.get(Game.zones.current_id if Game.zones else "", {}).get("lut_style", "default")
+	if weather_t >= 1.0: lut_style_prev = lut_style
 	var pa: String = pb[0]; var pbn: String = pb[1]
 	post_mat.set_shader_parameter("lut_amount", float(Data.raw.graphics.lut.amount))
-	post_mat.set_shader_parameter("lut_c", lut_tex(style, pa, weather_name))
-	post_mat.set_shader_parameter("lut_d", lut_tex(style, pbn, weather_name))
-	post_mat.set_shader_parameter("lut_a", lut_tex(style, pa, weather_prev))
-	post_mat.set_shader_parameter("lut_b", lut_tex(style, pbn, weather_prev))
+	post_mat.set_shader_parameter("lut_c", lut_tex(lut_style, pa, weather_name))
+	post_mat.set_shader_parameter("lut_d", lut_tex(lut_style, pbn, weather_name))
+	post_mat.set_shader_parameter("lut_a", lut_tex(lut_style_prev, pa, weather_prev))
+	post_mat.set_shader_parameter("lut_b", lut_tex(lut_style_prev, pbn, weather_prev))
 	post_mat.set_shader_parameter("lut_t", float(pb[2]))
 	post_mat.set_shader_parameter("lut_w", weather_t)
 	post_mat.set_shader_parameter("lut_single", 1.0 if Gfx.quality == "low" else 0.0)
 
-## 날씨가 바뀔 때 LUT 를 천천히 넘긴다
+## 날씨가 바뀔 때 LUT 를 천천히 넘긴다 (장소 LUT 가 섞이는 중이면 그 시작점을 이어받는다)
 func set_weather_lut(w: String) -> void:
 	if w == weather_name: return
+	lut_style_prev = lut_style
 	weather_prev = weather_name
 	weather_name = w
 	weather_t = 0.0
@@ -334,7 +362,7 @@ var weather_sun := 1.0        # 흐림·비에서 햇빛·빛줄기를 줄이는
 func _air(origin: Vector2, vs: Vector2, s: Array) -> void:
 	var air: Dictionary = Data.raw.graphics.air
 	var pb := _phase_blend()
-	var zfog := float(Data.raw.zones.zones.get(Game.zones.current_id if Game.zones else "", {}).get("fog", 1.0))
+	var zfog := fog_k
 	var f: float = (float(_pv(air.fog, pb)) * zfog + weather_fog) if Gfx.on("fog") else 0.0
 	post_mat.set_shader_parameter("fog", f)
 	post_mat.set_shader_parameter("fog_color", _pv(air.fog_color, pb))
