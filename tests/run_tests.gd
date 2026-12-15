@@ -100,6 +100,18 @@ func _run() -> void:
 	get_tree().root.add_child(main)
 	await frames(10)
 	var w: World = Game.world
+	print("== 구조물 부품 키트 (15단계 [3])")
+	var st_names := []
+	for f in DirAccess.get_files_at("res://assets/sprites/structures"):
+		if f.ends_with(".json"): st_names.append(f.get_basename())
+	check(st_names.size() >= 10, "설계도로 만든 구조물 %d종" % st_names.size())
+	var st_bad := []
+	for nm in st_names:
+		var rr := Prop.rule_for(nm)
+		if rr.get("dir", "") != "structures" or rr.get("colliders", []).is_empty() or Prop.texture_for(nm, "structures") == null: st_bad.append(nm)
+	check(st_bad.is_empty(), "구조물마다 그림·충돌(땅에 닿는 면) 있음 %s" % str(st_bad))
+	var gate_c: Array = Prop.rule_for("st_gate_broken").colliders
+	check(gate_c.size() == 2 and absf(gate_c[0][0] - gate_c[1][0]) > 100, "무너진 석문: 기단 둘만 막고 가운데는 지나감")
 	print("== 오픈월드: 시작·청크")
 	check(w is World and w.regions.size() == 7 and w.regions.filter(func(r): return r.built).size() == 1, "대륙: 지역 7개, 만든 지역 1개 (번영의 숲)")
 	for i in 40: await get_tree().process_frame
