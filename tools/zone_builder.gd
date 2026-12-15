@@ -495,6 +495,8 @@ func placement_ok(kind: String, pos_in: Vector2) -> bool:
 		if near_path(pos + Vector2(dx, -2), 0): return false
 	return true
 
+static var _NO_FLIP := RegEx.create_from_string("^(st_|v_|giant_|pillar|ruin_wall|arch|block|rubble|statue|stairs|windmill|torch|device|chronolith|meridian|rock|well|fountain|stone_|fence|plaza|brazier|lantern)")
+
 ## 오브젝트를 놓는다 (편집 가능한 Prop 노드). 배치 규칙에 걸리면 놓지 않고 null.
 func prop(kind: String, pos: Vector2, solid := true, parent: Node = null, tint_amount := 0.03, on_path := false) -> Prop:
 	if not on_path and not placement_ok(kind, pos):
@@ -504,7 +506,8 @@ func prop(kind: String, pos: Vector2, solid := true, parent: Node = null, tint_a
 	p.kind = kind
 	p.position = pos.round()
 	p.solid = solid
-	p.flip = rng.randf() < 0.5 and not RegEx.create_from_string("^(ruin_house|statue|stairs|windmill|torch|device|chronolith|meridian)").search(kind)
+	# 돌·구조물·바위는 오른쪽 옆면이 어둡게 그려져 있어 좌우로 뒤집으면 명암 규칙(ART_STYLE 10장 3)이 깨진다 → 뒤집지 않음
+	p.flip = rng.randf() < 0.5 and not _NO_FLIP.search(kind)
 	# 개체마다 아주 약한 명도 차이 (색상은 팔레트 그대로)
 	var v := 1.0 + rng.randf_range(-tint_amount, tint_amount)
 	p.tint = Color(v, v, v)
