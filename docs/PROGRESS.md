@@ -28,13 +28,13 @@
 | 1 | 오픈월드 설계 문서 `docs/WORLD.md` | 완료 |
 | 2 | World/Region/Chunk, 청크 스트리밍, 지역 로더, 포탈 → 빠른 이동, 미니맵·월드맵, 저장, 디버그 도구, 성능 | 완료 (아래 '2단계') |
 | 3 | ART_STYLE '구조물 규칙', 부품 키트, 설계도 데이터, 구조물 10종 | 완료 (아래 '3단계') |
-| 4 | 전수 조사(before/after 시트, `docs/ASSET_AUDIT.md`)와 수정 | 예정 |
+| 4 | 전수 조사(before/after 시트, `docs/ASSET_AUDIT.md`)와 수정 | 완료 (아래 '4단계') |
 | 5 | 번영의 숲 제작 (장소 15곳, 내용물) | 예정 |
 | 6 | 확인 스크린샷·동선 점검·fps·문서·웹 빌드·PR | 예정 |
 
 ### 주의 (작업자용)
 - `assets/sprites/props/giant_gate.png`(+`_n`) 는 사용자가 직접 올린 그림(= `docs/reference/structures/good_gate.png`). `tools/art/giants.py` 는 이제 이 이름을 만들지 않는다 (2단계에서 처리, 다시 넣지 말 것).
-- 기준 그림: `docs/reference/structures/good_gate.png`(좋은 예), `bad_buried.png`(나쁜 예 = 지금의 `props/giant_buried.png`).
+- 기준 그림: `docs/reference/structures/good_gate.png`(좋은 예), `bad_buried.png`(나쁜 예 = 옛 `props/giant_buried.png`, 4단계에서 삭제하고 `st_buried_frame` 으로 대체).
 
 ### 기획서와 다르게 한 부분 (15단계)
 - **구역+포탈(GDD 10-2·10-3) → 하나로 이어진 대륙**: 15구역은 번영의 숲 안의 '장소'가 되고 길·강·숲으로 이어진다. 포탈·구역 전환 페이드 없음. 이유: 사용자 지시(오픈월드).
@@ -61,6 +61,8 @@
 | 구조물 접지 그늘 | 땅에 닿는 면 아래 3px, 남색 40% |
 | 구조물 충돌 깊이 | 땅에 닿는 부품 윗면 높이 × 1.6 (6~32px), 설계도에서 바꿀 수 있음 |
 | 부서짐 계단 | 한 단 6px 이상 |
+| 불꽃 위 아지랑이(`fire_haze`) | 모든 품질에서 끔 (화로 위 흰 사각형 문제) |
+| 좌우 뒤집어 놓기 | 식물만. 돌·구조물·바위는 뒤집지 않음 (명암 규칙 3) |
 
 ### 2단계: 오픈월드 기반 (완료)
 **구조** (자세한 것은 `docs/WORLD.md`)
@@ -96,10 +98,21 @@
 - 확인 그림: `docs/screenshots/structures/kit_parts.png`, `structures.png`(기준 그림 옆에), `in_game_day.png`(게임 화면 10종, `tests/structure_shots.tscn`). 직교 점검(check_ortho) 통과.
 - 아직 숲에 배치하지 않음 — 4단계에서 옛 구조물을 이것으로 바꾸고, 5단계에서 장소마다 배치.
 
+### 4단계: 그래픽 전수 조사·수정 (완료)
+- 결과 표: `docs/ASSET_AUDIT.md` (이름 / 통과·실패 / 실패한 규칙 / 고친 방법). 모음 그림 `docs/screenshots/audit/before/`(247장) → `after/`(238장), 도구 `python3 tools/art/audit_sheet.py <폴더>`.
+- **덤불 60장 전부 다시** (`flora.py`): 단색 직사각형 쌓기 → 나무 잎과 같은 상자 잎 덩어리(밝은 윗면·어두운 아랫면 두 톤, 둘레 계단, 색은 나무 색 표). 고사리는 위로 뻗는 잎줄기, 꽃 덤불은 잎 위 2×2 꽃. 파일 이름·크기 그대로라 배치는 안 바뀜.
+- **바위**: 옆 바위와 겹친 곳의 설명 안 되는 밝은 사각형 없앰(1px 띄움), 이끼는 윗면 왼쪽만.
+- **옛 폐허 소품 14종을 부품 키트로 재조립**: `data/structures/props/*.json` 설계도 → 같은 이름 `props/<이름>.png` (pillar_0~3, pillar_fallen_0/1, statue_head_0/1, statue_aurelian, ruin_wall_0~3, meridian_remnant). 규칙(충돌)은 `data/props.json` 그대로, 바닥에 닿지 않는 설계도는 생성 오류. 옛 함수는 `giants.py`·`ruins.py` 에서 출력하지 않음.
+- **삭제**: ruin_house_0~3(→ `st_hall_ruin`), relic_0/1, giant_buried(→ `st_buried_frame`), giant_statue_fallen(→ `st_statue_fallen`), portal_gate. `props.json` 규칙도 삭제(56 → 52).
+- **아르데아 홀·집**: 무너진 지붕 안쪽의 어두운 사각형 위에 떨어진 지붕돌을 그려 '무너진 안쪽'으로 읽히게.
+- **화로 위 흰 사각형**: 불꽃 아지랑이(화면 텍스처 읽기)가 GL Compatibility·HDR 에서 바탕을 못 읽는 것이 원인 → `fire_haze` 모든 품질에서 끔.
+- **배치 뒤집기**: `ZoneBuilder.prop` 이 돌·구조물·바위도 좌우로 뒤집어 어두운 옆면이 왼쪽에 오던 것 → 식물만 뒤집음(`_NO_FLIP`).
+- 직교 점검 639장 걸림 0, 월드 다시 생성(64청크), 자동 테스트 (아래 결과).
+
 ### 남은 일
-- 4~6단계.
+- 5~6단계.
 - 2단계에서 미룬 것: 장소별 몬스터 표(`monsters.json`)·정예 고정 위치(5단계), 경계 연출(안개 낭떠러지·석문·빛나는 강·너머 실루엣)과 전이 구간 식생(5단계), 지름길 장치(5단계), 월드맵 전체 그림 캡처 도구(6단계), 웹 빌드 메모리 실측(6단계).
-- 브라지어 위 아지랑이(높음 품질)에 흰·청록 사각형이 보임 — 예전부터 있던 문제, 4단계 전수 조사에서 고친다.
+- 4단계에서 남긴 것: 단순한 arch·block 은 작은 장식으로만, 옛 `well` → `st_well` 교체, 키트 구조물 숲 배치 (모두 5단계). `ruins.py` 의 안 쓰는 옛 함수 정리.
 
 ## 14단계: 손질 모음
 ### [1] 바닥 질감 조절

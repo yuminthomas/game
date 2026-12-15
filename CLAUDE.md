@@ -26,6 +26,7 @@
 autoload/      전역: Data(데이터 로더·검증) Text Settings Gfx(품질·화면 효과 켜고 끄기, 렌더링 구조) InputManager(키 배치·선입력) Controls(키보드/모바일 입력→이동·조준) Clock DayNight Game Fx DebugConsole Audio(버스·배경음·환경음 층·위치 소리) Transition(화면 전환)
 data/          balance, weapon_classes, grades, weapons(54), skills(54), status_effects, items, monsters, text_ko, graphics(품질 프리셋·광원·공기·날씨·카메라·소리 값), luts(색보정 LUT 값), world(대륙·지역 링·낮밤·재생성)
 data/structures/<이름>.json  구조물 설계도 (부품 목록, 손으로 고침 → tools/art/kit.py 가 조립, 규칙은 ART_STYLE 10장)
+data/structures/props/<이름>.json  옛 폐허 소품(pillar·ruin_wall·statue_head …)의 키트 설계도 → 같은 이름 props/<이름>.png (충돌 규칙은 data/props.json)
 data/regions/<지역id>/  region.json(장소·경계·기본 분위기) layout.json(지형·오브젝트 배치 명령) — 지역 하나 = 폴더 하나
 scripts/core/  PlayerData(스탯·인벤토리·스킬), Items(아이템 인스턴스·옵션·툴팁), SpriteFactory(그래픽 공급·임시 도트), FxLayer, Ortho(원·호·대각선을 계단으로 그리는 공용 도구)
 scripts/combat/ HitInfo, Combat(피해 공식·판정 도형), Combatant, StatusSet, Projectile, Zone
@@ -37,7 +38,7 @@ scripts/zones/ GameZone(칸 질의·연출층·원경 층의 바탕), Prop(편�
 scripts/fx/    WorldLighting(낮밤 환경광·햇빛·그림자·점광원 예산·숲 그늘·후처리·LUT·입자), GlowLight(겹 광원), Weather(날씨), Wading(물에 잠김), Footsteps, ChronolithAura, Fireflies(흩어지는 반딧불)
 scenes/regions/<지역id>/  청크 장면 chunk_<x>_<y>.scn + region_map.res (tools/build_world 가 생성, 에디터에서 열 수 있지만 다시 돌리면 덮어씀)
 assets/        sprites(생성 PNG + _n 노멀맵), tiles(타일셋), shaders, audio, fonts
-tools/art/     도트 생성 (python3 tools/art/build_all.py). lib(상자 box·직교 도형·destair) palette(54색) ground(타일·지형) trees(상자 나무) flora(덤불·풀·바위) stone(유적 공용 밝은 돌·벽돌 줄) ruins(폐허·소품·광원) giants(거대 유적·크로놀리스) village(아르데아 유적 건물·광장 크리스탈) kit(구조물 부품 키트: data/structures 설계도 → structures/st_*) character(사각형 기사·hands.json) gear(무기·아이콘·몬스터) ui(UI 틀) luts. 점검: check_ortho.py, 나무 비교 시트: tree_sheet.py
+tools/art/     도트 생성 (python3 tools/art/build_all.py). lib(상자 box·직교 도형·destair) palette(54색) ground(타일·지형) trees(상자 나무) flora(덤불·풀·바위) stone(유적 공용 밝은 돌·벽돌 줄) ruins(폐허·소품·광원) giants(거대 유적·크로놀리스) village(아르데아 유적 건물·광장 크리스탈) kit(구조물 부품 키트: data/structures 설계도 → structures/st_*) character(사각형 기사·hands.json) gear(무기·아이콘·몬스터) ui(UI 틀) luts. 점검: check_ortho.py, 나무 비교 시트: tree_sheet.py, 전수 조사 모음 그림: audit_sheet.py <폴더> (결과 표 docs/ASSET_AUDIT.md)
 tools/audio/   소리 합성: make_audio(구역 바탕음) make_sfx(효과음·환경음 층·UI) make_music(배경음·전투 층). 모두 자체 합성
 tools/build_world.tscn  지역 → 청크 생성 (godot --headless --path . res://tools/build_world.tscn [-- 지역id]), ZoneBuilder(지형·오브젝트 생성 도우미)
 scripts/ui/    UIRoot, HUD, TouchControls(모바일 버튼·조이스틱·배치 편집), GameWindow(드래그·위치 저장, 모바일 큰 패널), SlotBox(탭·길게 누르기), 각 창, SkillbookPicker, PauseMenu, UITheme
