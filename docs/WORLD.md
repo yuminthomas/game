@@ -63,18 +63,19 @@ World (노드, scripts/world/world.gd, Game.world)
 - **Region** (`RegionDef`): 지역 하나의 데이터. 이름, 원점·크기, 바닥 팔레트(색조), 환경광·LUT 스타일, 배경음·환경음, 날씨 규칙, 몬스터 표,
   요구 크로노포스, 크로놀리스 위치, 장소 목록, 경계(막힘) 목록, 빠른 이동 지점.
   지역 지도 `RegionMap` 리소스: 칸 코드(지형) + 장소 번호를 칸마다 한 바이트씩 — 길찾기·발소리·미니맵·숲 그늘·반딧불·날씨 물결이 쓴다.
-- **Chunk**: 32 × 32 칸 장면 `scenes/regions/<지역>/chunk_<x>_<y>.tscn` (x, y = 지역 안 청크 번호).
-  자식: 타일 층 9개(Ground·Meadow·Rim·Dirt·Stone·Face·FaceShade·Void·Water), Blockers(반 칸 단위 충돌), Props(오브젝트·스포너·상자·조각·쉼터 …).
+- **Chunk**: 32 × 32 칸 장면 `scenes/regions/<지역>/chunk_<x>_<y>.scn` (바이너리, x, y = 지역 안 청크 번호).
+  자식: 타일 층 9개(Ground·Meadow·Rim·Dirt·Stone·Face·FaceShade·Void·Water), Blockers(반 칸 단위 충돌), Decor(바닥 장식: 빛나는 식물·버섯), Entities(y 정렬: 나무·구조물·스포너·상자·쉼터 …).
+  청크 뿌리 위치 = 지역 원점(px), 자식은 지역 안 좌표. 청크는 `World.entities`(y 정렬) 아래에 붙어 청크끼리도 발 위치로 정렬된다.
 
 ## 4. 지역 데이터 폴더
 ```
 data/regions/<지역 id>/
   region.json    지역 정의: 이름·원점·크기·색조·음악·날씨·크로노포스·장소(places)·경계(barriers)·빠른 이동(fast_travel)·랜드마크
   layout.json    땅 만들기 순서: 지형 명령(area/rect/path/plateau/stairs/water/void …)과 오브젝트 배치(구조물·광원·스포너·상자 …)
-  monsters.json  장소별 몬스터 표와 레벨 대역, 정예·중간보스 고정 위치
+  monsters.json  장소별 몬스터 표와 레벨 대역, 정예·중간보스 고정 위치 (5단계에서 추가. 지금은 layout.json spawner 명령)
 scenes/regions/<지역 id>/          (생성물 — tools/build_world 가 만든다. 손대지 않는다)
   region_map.res                   칸 코드·장소 번호
-  chunk_<x>_<y>.tscn               청크 장면
+  chunk_<x>_<y>.scn                청크 장면
 ```
 코드에는 지역 이름이 없다. 빌더·로더는 `data/world.json regions` 와 각 폴더를 읽어 돈다.
 
@@ -177,7 +178,7 @@ scenes/regions/<지역 id>/          (생성물 — tools/build_world 가 만든
 | 구역 연결도 지도 | 대륙 월드맵: 번영의 숲만 그려지고 나머지는 미탐험. 장소 이름·빠른 이동·크로놀리스·발견한 조각·벽화 표시 |
 | 구역 재입장 시 몬스터 재생성 | 청크 스트리밍 + 처치 후 시간 재생성 (6장) |
 | 구역마다 카메라 한계 | 대륙 가장자리(만든 지역들의 경계 상자)에서만 멈춤 |
-| 저장 없음 | `user://save.json`: 플레이어 위치(세계 좌표), 탐험한 영역, 열린 지름길, 수집 상태, 플레이어 데이터 |
+| 저장 없음 | `user://save.dat`: 플레이어 위치(세계 좌표), 탐험한 영역, 열린 지름길, 수집 상태, 플레이어 데이터 |
 
 ## 10. 새 지역 추가 절차
 1. `data/world.json regions` 에서 그 지역의 `built` 를 `true` 로 (원점·크기는 이미 링 배치대로 있음).
@@ -185,4 +186,4 @@ scenes/regions/<지역 id>/          (생성물 — tools/build_world 가 만든
    `region.json`(이름·색조·음악·날씨·크로노포스·장소·경계·빠른 이동), `layout.json`(지형·오브젝트), `monsters.json`.
 3. 이웃 지역의 `barriers` 중 새 지역 쪽 막힘을 `open: true` 로.
 4. `godot --headless --path . res://tools/build_world.tscn -- <새 id> <이웃 id>` 로 청크 생성.
-5. 디버그 콘솔 `tp <지역> <장소>`·`chunks on`·`regions on` 으로 확인, `tests/world_overview.tscn` 으로 전체 지도.
+5. 디버그 콘솔 `tp <장소id>`(또는 `tp <세계 칸 x> <y>`, `tp ft <쉼터 id>`)·`places`·`where`·`chunks on`·`regions on` 으로 확인, `tests/world_shots.tscn -- <폴더> all` 로 장소별 캡처, `run_tests` 의 '번영의 숲 동선'처럼 장소마다 걸어서 닿는지 검사를 더한다.
