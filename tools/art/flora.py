@@ -9,6 +9,7 @@ nature/flower_<pink|white|blue>_<0~2>   꽃 점 1~2 + 작은 잎 상자
 nature/mushroom_<0~3> (2·3 빛남), glowplant_<0~3>, rock_<s|m|l>_<0~2>_<이끼 0/1>, pebble_<0~3>, leaves_<0~3>
 """
 from lib import Canvas, box, face, N_TOP, rng_for, save
+import trees
 
 # (윗면, 앞면, 옆면) — 잎 상자 색 조합 (나무와 같은 계열, 채도 낮게)
 LEAF = [("G3", "M3", "M1"), ("G2", "M2", "M0"), ("G1", "M1", "M0")]
@@ -48,18 +49,53 @@ def cluster(cv, rng, n, bw, bh, colors, base_y):
     return order
 
 
+# 15단계 [4] 덤불 = 나무 규칙의 잎 덩어리 (trees.rects: 겹친 직사각형, 두 톤, 위·왼쪽 밝게) — 단색 직사각형 상자 쌓기 금지
+BUSH_COLORS = {"low": [1, 2, 3], "big": [1, 2, 3], "thicket": [1, 5, 2], "flower": [0, 3, 2], "fern": [3, 4, 2]}
+
+
+def leaf_mass(cv, rng, kind, x0, y0, cw, ch, var, ci):
+    """나무 잎과 같은 방식의 잎 덩어리 (줄기 없음)."""
+    tones = trees.COLORS[ci]
+    for (x, y, w, h, t) in trees.rects(kind, rng, x0, y0, cw, ch, var):
+        face(cv, x, y, w, h, tones[[1, 1, 2, 2][t]], trees.N_MID, 1.4)
+
+
+def fern(cv, rng, W, H, ci):
+    """고사리: 가운데가 높고 바깥이 낮은 세로 잎줄기 5~7개 (폭 3px, 위 끝 한 단 좁아짐), 두 톤 번갈아."""
+    tones = trees.COLORS[ci]
+    n = int(rng.integers(5, 8))
+    bw = 3
+    span = n * (bw + 1) - 1
+    x = (W - span) // 2
+    for i in range(n):
+        k = 1.0 - abs((i + 0.5) / n - 0.5) * 1.4
+        h = max(5, int((H - 2) * k) + int(rng.integers(-1, 2)))
+        col = tones[1] if i % 2 == 0 else tones[2]
+        face(cv, x, H - h, bw, h, col, trees.N_MID, 1.4)
+        face(cv, x + 1, H - h - 2, 1, 2, col, trees.N_MID, 1.4)              # 끝 한 단
+        x += bw + 1
+    face(cv, (W - span) // 2 + 1, H - 2, span - 2, 2, tones[2], trees.N_MID, 1.2)   # 밑동 그늘 띠
+
+
 def bush(kind, v, c):
-    (W, H), (n0, n1), (bw, bh) = BUSH[kind]
-    rng = rng_for("bush8", kind, v, c)
+    (W, H), _, _ = BUSH[kind]
+    rng = rng_for("bush15", kind, v, c)
     W += v * 2
     cv = Canvas(W, H)
-    n = int(rng.integers(n0, n1 + 1))
-    bxs = cluster(cv, rng, n, bw + v, bh - (v % 2), LEAF[c], H - 1)
-    if kind == "flower":                                # 분홍 꽃 점 1~2 (윗면 위)
-        for (x, y, w, h) in bxs[-2:]:
-            if rng.random() < 0.8:
-                fx = x + int(rng.integers(1, max(2, w - 2)))
-                face(cv, fx, y + 1, 2, 1, "P3", N_TOP, 2.2)
+    ci = BUSH_COLORS[kind][c]
+    if kind == "fern":
+        fern(cv, rng, W, H, ci)
+    elif kind == "thicket":                                # 덩어리 둘이 겹친 넓은 덤불
+        leaf_mass(cv, rng, "round", 0, 3, W * 3 // 5, H - 4, v, ci)
+        leaf_mass(cv, rng, "round", W * 2 // 5, 0, W * 3 // 5 - 1, H - 1, (v + 1) % 4, ci)
+    else:
+        leaf_mass(cv, rng, "small" if kind == "low" else "round", 0, 0, W - 1, H - 1, v, ci)
+    if kind == "flower":                                   # 꽃 2~3송이: 밝은 잎 위 2px 사각 (분홍·흰)
+        ys, xs = (cv.alpha[: H // 2]).nonzero()
+        for i in range(int(rng.integers(2, 4))):
+            if len(xs) == 0: break
+            k = int(rng.integers(0, len(xs)))
+            face(cv, min(W - 2, xs[k]), max(0, ys[k]), 2, 2, "P3" if (v + i) % 3 else "S6", N_TOP, 2.2)
     return cv
 
 
@@ -107,23 +143,30 @@ def glowplant(v):
 
 
 def rock(size, v, moss):
-    """바위 = 상자 1~2개 (ART_STYLE 1-2 의 작은 바위 예시를 크기만 키움)."""
+    """바위 = 상자 하나 (+ 큰 바위는 옆에 떨어진 작은 바위 하나, 1px 띄움). 윗면 모서리는 큰 계단으로 깎는다.
+    15단계 [4]: 작은 바위를 큰 바위 앞에 겹쳐 그려 설명 안 되는 밝은 사각형으로 보이던 것을 고침. 이끼는 윗면 왼쪽 일부만."""
     rng = rng_for("rock8", size, v, moss)
     W, H = {"s": (16, 13), "m": (24, 18), "l": (34, 24)}[size]
     cv = Canvas(W, H)
-    top = "T3" if moss else "S3"
     w = W - 4 - int(rng.integers(0, 3))
     h = H - 3
+    side_rock = size != "s" and v % 2 == 0
+    sw, sh = max(5, w // 3), max(5, h // 2)
+    if side_rock:
+        w -= sw + 1
     th = max(3, round(h * 0.45))
-    x = 1 + int(rng.integers(0, 2))
-    box(cv, x, 1, w, th, h - th, top, "S1", "S0", 1)
-    # 윗면 모서리 한 곳을 큰 계단으로 깎음 (둥근 느낌 대신)
+    x = 1 if (side_rock and v == 0) else (sw + 2 if side_rock else 1 + int(rng.integers(0, 2)))
+    box(cv, x, 1, w, th, h - th, "S3", "S1", "S0", 1)
+    if moss:
+        mw = max(4, int(w * rng.uniform(0.45, 0.65)))
+        face(cv, x, 1, mw, th, "T3", N_TOP, 2.0)
+        face(cv, x + mw, 1 + th // 2, 2, th - th // 2, "T3", N_TOP, 2.0)
     k = max(2, w // 5)
     cv.alpha[1:1 + max(1, th // 3), x:x + k] = False
     cv.alpha[1:1 + max(1, th // 3), x + w - k:x + w + 1] = False
-    if size != "s" and v % 2 == 0:                      # 옆에 작은 상자 하나
-        sw, sh = max(5, w // 3), max(4, h // 2)
-        box(cv, x + w - sw + 1 if v == 0 else x - 1, H - sh - 1, sw, max(2, sh // 2), sh - max(2, sh // 2), top, "S1", "S0", 1)
+    if side_rock:
+        sx = x + w + 2 if v == 0 else 0
+        box(cv, sx, H - sh - 1, sw, max(2, sh // 2), sh - max(2, sh // 2), "S3", "S1", "S0", 1)
     return cv
 
 
