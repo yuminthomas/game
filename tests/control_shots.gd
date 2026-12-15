@@ -49,7 +49,7 @@ func _run() -> void:
 	DebugConsole.run("book old sword 1")
 	var ui: UIRoot = Game.ui
 	if mode == "pc":
-		Game.zones.start("wind_meadow", "west")
+		await Game.wm.teleport(Game.world.place_point("wind_meadow"), false)
 		await frames(30)
 		Input.action_press("move_right")
 		await frames(12)
@@ -74,7 +74,7 @@ func _run() -> void:
 		ui.pause_menu.close()
 	else:
 		var vs := get_viewport().get_visible_rect().size
-		Game.zones.start("wind_meadow", "west")
+		await Game.wm.teleport(Game.world.place_point("wind_meadow"), false)
 		await frames(30)
 		# 조이스틱으로 이동
 		touch(0, Vector2(90, vs.y - 80), true)
