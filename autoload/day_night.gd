@@ -1,6 +1,6 @@
 extends Node
-## 낮과 밤 (GDD 10-1, 길이는 data/zones.json day_night): 실제 30분 주기 (새벽 5분, 낮 10분, 노을 5분, 밤 10분 — 낮:밤 1:1, 기획서 24분에서 바꿈).
-## 시각 0 = 새벽 시작. 환경광 색·햇빛 세기·해 방향을 data/zones.json 의 day_night.keys 로 보간한다.
+## 낮과 밤 (GDD 10-1, 길이는 data/world.json day_night): 실제 30분 주기 (새벽 5분, 낮 10분, 노을 5분, 밤 10분 — 낮:밤 1:1, 기획서 24분에서 바꿈).
+## 시각 0 = 새벽 시작. 환경광 색·햇빛 세기·해 방향을 data/world.json 의 day_night.keys 로 보간한다.
 
 signal phase_changed(phase: String)
 
@@ -15,7 +15,7 @@ var sun_k := 1.0            # 지금 햇빛을 가장 약한 햇빛(밤 달빛) 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_PAUSABLE
-	cfg = Data.raw.zones.day_night
+	cfg = Data.raw.world.day_night
 	cycle = float(cfg.cycle)
 	time = float(cfg.start_time)
 	phase = phase_at(time)
