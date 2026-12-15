@@ -272,7 +272,7 @@ def build():
     for v in range(3): out[f"props/block_{v}"] = block(v)
     for v in range(3): out[f"props/rubble_{v}"] = rubble(v)
     out["props/giant_statue_fallen"] = giant_statue_fallen()
-    out["props/giant_gate"] = giant_gate()
+    # giant_gate 는 사용자가 직접 그린 그림(docs/reference/structures/good_gate.png 와 같음) — 만들지 않고 그대로 둔다
     out["props/giant_tower"] = giant_tower()
     out["props/giant_buried"] = giant_buried()
     out["props/chronolith_broken"] = chronolith_broken()
