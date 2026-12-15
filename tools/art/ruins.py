@@ -62,59 +62,6 @@ def ruin_wall(v):
     return cv
 
 
-def ruin_house(v):
-    """지붕이 무너진 돌집: 뒷벽(높게) + 양 옆벽(윗면이 아래로 이어짐) + 앞벽(낮고 문 틈) + 안쪽 바닥(풀)."""
-    rng = rng_for("house7", v)
-    W, D = [(64, 30), (80, 34), (56, 28), (72, 40)][v]
-    back_h = int(rng.integers(18, 28))
-    H = D + back_h + 14
-    cv = Canvas(W + 2, H)
-    wall_t = 5
-    # 안쪽 바닥 (돌·풀)
-    R(cv, 1 + wall_t, back_h + 5, W - 2 * wall_t, D - 4, "T2", 0.1)
-    for i in range(int(W * D / 120)):
-        pass  # 7단계: 질감 제거
-    # 뒷벽: 부서진 높이를 구간마다
-    x = 1
-    for L in runs(rng, W, 6, 12):
-        h = back_h - int(rng.integers(0, back_h // 2)) if rng.random() < 0.5 else back_h
-        block(cv, rng, x, back_h + 5 - h, L, 4, h, broken=0.5, moss=0.4, vines=0.35)
-        x += L
-    # 옆벽: 윗면 띠가 아래로 이어진다 (위에서 본 벽 두께)
-    for sx in (1, W - wall_t + 1):
-        R(cv, sx, back_h + 4, wall_t, D - 2, S_TOP, 2.0)
-        R(cv, sx, back_h + 4, 1, D - 2, S_TOP_HI, 2.1)
-        R(cv, sx + wall_t - 1, back_h + 4, 1, D - 2, S_SHADE, 1.9)
-        # 무너진 구간 (계단으로 끊김)
-        if rng.random() < 0.6:
-            gy = back_h + 6 + int(rng.integers(2, max(3, D - 12)))
-            gl = int(rng.integers(4, 9))
-            cv.alpha[gy:gy + gl, sx:sx + wall_t] = False
-            R(cv, sx, gy + gl, wall_t, 1, S_TOP_HI, 2.0)
-    # 앞벽: 낮고, 가운데 문 틈
-    fy = back_h + D
-    door_w = int(rng.integers(10, 15))
-    door_x = int(W / 2 - door_w / 2 + rng.integers(-W // 6, W // 6))
-    for (a, b) in ((1, door_x), (door_x + door_w, W + 1)):
-        x = a
-        for L in runs(rng, max(4, b - a), 5, 10):
-            if x + L > b: L = b - x
-            if L <= 0: break
-            h = int(rng.integers(5, 11))
-            block(cv, rng, x, fy + 9 - h, L, 4, h, broken=0.5, moss=0.3, vines=0.2, flowers=0.25)
-            x += L
-    # 안에서 자라난 작은 나무 (변형 1·3): 각진 덩어리
-    if v in (1, 3):
-        tx = int(W * (0.3 + rng.random() * 0.4))
-        R(cv, tx, back_h - 2, 3, D - 6, "V0", 1.5)
-        m = ortho_blob(cv.w, cv.h, tx - 12, back_h - 18, tx + 15, back_h + 4, rng, lo=3, hi=6, tips=0.03, notches=0.3)
-        cv.fill(m, "T3", 2.5)
-        yy = np.mgrid[0:cv.h, 0:cv.w][0]
-        cv.rgb[m & (yy > back_h - 4)] = col("T1")
-        cv.rgb[m & (yy < back_h - 14)] = col("T5")
-    return cv
-
-
 def arch(v):
     """아치: 두 기둥 + 계단형으로 좁아지는 윗부분 (가운데가 부서진 것도)."""
     rng = rng_for("arch7", v)
@@ -155,18 +102,6 @@ def pillar(v):
     # 부서진 꼭대기: 계단 두 단
     cv.alpha[y:y + 3, 3 + w // 2:3 + w] = False
     R(cv, 3 + w // 2, y + 3, w - w // 2, 1, S_TOP_HI, 2.0)
-    return cv
-
-
-def pillar_fallen(v):
-    rng = rng_for("fallen7", v)
-    W = 46 + v * 8
-    cv = Canvas(W, 18)
-    x = 1
-    for L in runs(rng, W - 2, 8, 14):
-        block(cv, rng, x, 3 + int(rng.integers(0, 2)), L - 1, 5, 8, moss=0.5, vines=0.2)
-        x += L
-    ground_moss(cv, rng, 0, W, 17)
     return cv
 
 
@@ -216,21 +151,6 @@ def statue_head(v):
     R(cv, 24, 12, 4, 10, "S4", 2.0)                       # 투구 가운데 마루
     # 땅에 묻힌 아래쪽: 풀 덩어리 상자 하나 (풀 가닥 무늬 대신)
     R(cv, 2, H - 4, W // 3, 2, "T4", 0.6); R(cv, 2, H - 2, W // 3, 2, "T1", 0.4)
-    return cv
-
-
-def relic_block(v):
-    """반쯤 묻힌 고대 구조물: 판석 + 새겨진 직선 무늬 (12단계: 빛 없음)."""
-    rng = rng_for("relic7", v)
-    W = 40 + v * 8
-    cv = Canvas(W, 28)
-    block(cv, rng, 1, 4, W - 2, 6, 14, broken=0.4, moss=0.6, vines=0.3)
-    # 새긴 무늬: ㄷ·ㄹ 같은 직선 홈
-    x = 6
-    while x < W - 10:
-        R(cv, x, 13, 6, 1, S_JOINT, 0.8); R(cv, x, 13, 1, 4, S_JOINT, 0.8); R(cv, x + 5, 13, 1, 4, S_JOINT, 0.8)
-        x += int(rng.integers(9, 13))
-    ground_moss(cv, rng, 0, W, 27)
     return cv
 
 
@@ -507,9 +427,7 @@ def windmill_ruin():
 def build():
     """7단계: 기둥·벽·아치·동상·석상 머리·돌무더기·크로놀리스는 giants.py 가 웅장한 크기로 만든다."""
     out = {}
-    for v in range(4): out[f"props/ruin_house_{v}"] = ruin_house(v)
-    for v in range(2): out[f"props/pillar_fallen_{v}"] = pillar_fallen(v)
-    for v in range(2): out[f"props/relic_{v}"] = relic_block(v)
+    # 15단계 [4]: 무너진 집(ruin_house)·유물 덩어리(relic)는 지움(무엇인지 읽히지 않음 → st_hall_ruin), 쓰러진 기둥은 키트 설계도로
     out["props/fountain_dry"] = fountain_dry()
     out["props/well"] = well()
     out["props/stone_table"] = stone_table()

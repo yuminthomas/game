@@ -1,0 +1,28 @@
+{
+ "_comment": "전수 조사(15단계 [4])에서 키트로 다시 만든 옛 소품. 파일 이름·크기는 그대로(충돌은 data/props.json) (decided)",
+ "bottom": 1,
+ "size": [
+  54,
+  18
+ ],
+ "parts": [
+  {
+   "part": "column_fallen",
+   "x": 0,
+   "y": 3,
+   "w": 36,
+   "h": 14,
+   "end": 10,
+   "drums": 1
+  },
+  {
+   "part": "column_fallen",
+   "x": 38,
+   "y": 5,
+   "w": 16,
+   "h": 12,
+   "end": 9,
+   "drums": 0
+  }
+ ]
+}

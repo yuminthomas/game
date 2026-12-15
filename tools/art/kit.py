@@ -440,16 +440,23 @@ def colliders(bp):
     return out
 
 
-def load_blueprints():
+def load_blueprints(sub=""):
+    """data/structures/*.json = 새 구조물(st_*), data/structures/props/*.json = 옛 이름 그대로 다시 만드는 소품(props/<이름>, 규칙은 props.json)."""
     out = {}
-    for fn in sorted(os.listdir(BP_DIR)):
+    d = os.path.join(BP_DIR, sub)
+    for fn in sorted(os.listdir(d)):
         if fn.endswith(".json"):
-            with open(os.path.join(BP_DIR, fn), encoding="utf-8") as f:
+            with open(os.path.join(d, fn), encoding="utf-8") as f:
                 out[fn[:-5]] = json.load(f)
     return out
 
 
 def build():
+    for name, bp in load_blueprints("props").items():          # 15단계 [4]: 전수 조사에서 고친 옛 유적 소품
+        bp.pop("colliders", None)
+        if not colliders(bp):
+            raise ValueError(f"props/{name}: 땅에 닿는 부품이 없다 (떠 있음)")
+        save(assemble(name, bp), "props/" + name)
     bps = load_blueprints()
     for name, bp in bps.items():
         if not colliders(bp):

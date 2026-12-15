@@ -25,41 +25,6 @@ def hole(cv, x, y, w, h, sill=True):
         face(cv, x, y + h, w, 1, TOP, N_TOP, 2.0)
 
 
-def pillar(v):
-    """서 있는 기둥: 4~8배 (64~128px). 받침 상자 + 마디진 몸통 상자 + 큰 계단으로 부서진 위."""
-    rng = rng_for("gpillar12", v)
-    H = [72, 96, 120, 128][v]
-    W = 28
-    cv = Canvas(W + 4, H)
-    bw = 18 if v != 3 else 20
-    bx = (W - bw) // 2 + 1
-    sbox(cv, rng, bx, 4, bw, 4, H - 18, 2, bricks=False)                    # 몸통
-    for yy in range(14, H - 20, 22):                                        # 마디 (가로줄 하나씩, 벽돌 대신)
-        if rng.random() < 0.7: face(cv, bx, yy, bw, 1, stone.BRICK, N_FRONT, 1.0)
-    sbox(cv, rng, 1, H - 14, W, 4, 10, 2, bricks=False)                     # 받침
-    if v != 3:
-        broken_top(cv, rng, bx, 4, bw + 2, [6, 14, 22, 0][v], 3, 7)
-    else:
-        sbox(cv, rng, bx - 3, 1, bw + 6, 3, 6, 2, bricks=False)             # 온전한 머리 상자
-    moss(cv, rng, 1, H - 14, W, H - 10, chance=0.5 if v == 2 else 0.2)
-    return cv
-
-
-def ruin_wall(v):
-    """무너진 벽: 72~112px 높이, 위가 큰 계단으로 부서짐. 큰 벽에는 뚫린 창 하나, 앞면 일부에 벽돌."""
-    rng = rng_for("gwall12", v)
-    W = [72, 96, 64, 120][v]
-    H = [80, 100, 72, 112][v]
-    cv = Canvas(W + 4, H)
-    sbox(cv, rng, 1, 6, W, 6, H - 12, 2)
-    broken_top(cv, rng, 1, 6, W + 2, H // 2, 6, 16, top_h=6)
-    if v in (1, 3):                                                         # 뚫린 창
-        wx = W // 3 + int(rng.integers(0, W // 4))
-        hole(cv, wx, H - 46, 10, 16)
-    moss(cv, rng, 1, H - 8, W, None, chance=0.3)
-    return cv
-
-
 def arch(v):
     """아치(문): 두 기둥 + 가로 상자. 96~120px. 가운데는 지나갈 수 있다 (충돌 없음, 그림자도 뚫림)."""
     rng = rng_for("garch12", v)
@@ -75,31 +40,6 @@ def arch(v):
     if v == 1:
         broken_top(cv, rng, 0, 4, W, 8, 8, 16, top_h=6)
     moss(cv, rng, 0, 4, W, 10, chance=0.4)
-    return cv
-
-
-def statue_aurelian():
-    """젊은 아우렐리안 동상: 112px (약 7배). 받침 상자 + 몸 상자 + 머리 상자 + 칼 막대. 얼굴·옷 무늬 없음."""
-    rng = rng_for("aurelian12")
-    cv = Canvas(58, 112)
-    sbox(cv, rng, 2, 86, 52, 6, 20, 2)                                      # 받침
-    sbox(cv, rng, 16, 40, 24, 5, 48, 2, bricks=False)                       # 몸
-    sbox(cv, rng, 20, 22, 16, 5, 14, 2, bricks=False)                       # 머리
-    face(cv, 42, 14, 4, 58, FRONT, N_FRONT, 2.2)                            # 세워 든 칼 (막대)
-    face(cv, 42, 14, 1, 58, TOP, N_FRONT, 2.3)
-    face(cv, 39, 40, 10, 3, SIDE, N_FRONT, 2.0)                             # 칼 가드
-    face(cv, 22, 30, 12, 1, stone.BRICK, N_FRONT, 2.0)                      # 투구 눈 틈 (어두운 줄)
-    return cv
-
-
-def statue_head(v):
-    """쓰러진 거대 석상의 머리 조각: 40~48px (2~3배). 눈 틈은 어두운 줄 (빛 없음)."""
-    rng = rng_for("ghead12", v)
-    W = [48, 40][v]
-    cv = Canvas(W + 4, 36)
-    sbox(cv, rng, 1, 4, W, 10, 20, 2, bricks=False)
-    face(cv, 6, 18, W - 12, 2, SIDE, N_FRONT, 1.0)                          # 눈 틈 줄
-    box(cv, 1, 27, W // 3, 2, 3, MOSS_TOP, "T1")                            # 묻힌 자리 풀
     return cv
 
 
@@ -126,22 +66,6 @@ def rubble(v):
 
 
 # ---------------------------------------------------------------- 거대 유적 (10~20배)
-def giant_statue_fallen():
-    """쓰러진 거대 석상: 누운 몸 상자 + 머리 상자 + 뻗은 팔 상자 + 부러진 칼. 260×110 (가로로 16배)."""
-    rng = rng_for("gfallen12")
-    cv = Canvas(266, 112)
-    sbox(cv, rng, 4, 54, 92, 14, 40, 3)                                     # 다리 쪽 (뒤)
-    sbox(cv, rng, 80, 40, 120, 18, 50, 3, bricks=False)                     # 몸통
-    face(cv, 80, 72, 120, 1, stone.BRICK, N_FRONT, 1.0)                     # 몸통 허리띠 줄
-    sbox(cv, rng, 192, 30, 58, 16, 56, 3, bricks=False)                     # 머리
-    face(cv, 200, 62, 42, 3, SIDE, N_FRONT, 1.0)                            # 눈 틈 줄
-    sbox(cv, rng, 120, 86, 70, 6, 14, 2, bricks=False)                      # 땅에 뻗은 팔
-    sbox(cv, rng, 20, 96, 110, 3, 6, 1, bricks=False)                       # 부러진 거대한 칼
-    face(cv, 84, 40, 26, 3, MOSS_TOP, N_TOP, 2.4)                           # 이끼 조금
-    face(cv, 96, 43, 1, 9, "T2", N_FRONT, 1.0)
-    return cv
-
-
 def giant_gate():
     """거대한 문: 두 기둥 탑(계단 쌓기) + 무너진 가로 상자. 176×240 (15배). 가운데 지나갈 수 있음."""
     rng = rng_for("ggate12", 0)
@@ -173,20 +97,6 @@ def giant_tower():
     return cv
 
 
-def giant_buried():
-    """반쯤 묻힌 고대 구조물: 넓고 낮은 큰 상자 + 위 상자, 앞부분은 풀에 묻힘. 240×120. 뚫린 창 하나."""
-    rng = rng_for("gburied12", 0)
-    W, H = 244, 124
-    cv = Canvas(W, H)
-    sbox(cv, rng, 0, 30, 240, 16, 70, 4)
-    broken_top(cv, rng, 0, 30, 240, 20, 16, 40, top_h=16)
-    sbox(cv, rng, 60, 8, 90, 10, 30, 3, bricks=False)                      # 위 상자
-    hole(cv, 30, 60, 30, 18)
-    for i, (x, w) in enumerate(((10, 60), (80, 40), (160, 70))):          # 묻힌 앞 가장자리: 풀 덩어리 상자
-        box(cv, x, 100 - i % 2 * 4, w, 4, 12 + i % 2 * 4, MOSS_TOP, "T1", "T0", 1)
-    return cv
-
-
 # ---------------------------------------------------------------- 크로놀리스
 def chronolith_broken():
     """부서진 크로놀리스: 수직으로 꽂힌 거대한 결정 기둥(세로로 긴 상자), 위가 직각 계단으로 부서짐. 96×300 (19배).
@@ -208,51 +118,6 @@ def chronolith_broken():
     return cv
 
 
-def meridian_remnant():
-    """10단계 [2] 깨어난 풀밭 북쪽 메리디안 유적 잔해: 부서진 기둥 셋 + 무너진 아치. 184×140 (캐릭터 키의 약 8배).
-    12단계 [4]: 밝은 돌·벽돌 일부·빛 틈 없음."""
-    rng = rng_for("meridian12", 0)
-    W, H = 184, 140
-    cv = Canvas(W, H)
-    sbox(cv, rng, 2, 122, 178, 5, 11, 3, bricks=False)                    # 바닥 판 (반쯤 묻힌 기단)
-    sbox(cv, rng, 17, 8, 28, 5, 98, 2)                                     # 왼쪽 큰 기둥 (아치의 한쪽 다리)
-    broken_top(cv, rng, 17, 8, 30, 24, 6, 10, top_h=5)
-    sbox(cv, rng, 12, 104, 38, 5, 16, 2, bricks=False)                     # 받침
-    sbox(cv, rng, 47, 22, 58, 5, 14, 0)                                    # 아치 가로 상자 (끝은 큰 계단으로 끊김)
-    cv.alpha[22:41, 99:105] = False
-    cv.alpha[31:41, 89:99] = False
-    sbox(cv, rng, 113, 54, 24, 4, 54, 2, bricks=False)                     # 오른쪽 짝 기둥: 중간에서 부러짐
-    broken_top(cv, rng, 113, 54, 26, 12, 6, 10, top_h=4)
-    sbox(cv, rng, 108, 106, 34, 5, 14, 2, bricks=False)
-    sbox(cv, rng, 152, 96, 22, 4, 28, 2, bricks=False)                     # 오른쪽 끝 낮은 그루터기
-    broken_top(cv, rng, 152, 96, 24, 8, 6, 9, top_h=4)
-    sbox(cv, rng, 58, 112, 42, 6, 12, 2, bricks=False)                     # 떨어진 아치 조각
-    sbox(cv, rng, 36, 124, 14, 4, 8, 1, bricks=False)                      # 작은 블록
-    moss(cv, rng, 12, 104, 38, 109, chance=1.0)
-    moss(cv, rng, 58, 112, 42, None, chance=1.0)
-    return cv
-
-
-def portal_gate():
-    """11단계 [6] 구역을 잇는 포탈의 돌 문틀: 직각 상자 기둥 둘 + 윗돌(오른쪽 끝이 큰 계단으로 부서짐) + 바닥 단.
-    52×70 (캐릭터의 약 4배). 문 안(빛의 막·알갱이·바닥 문양)은 게임(Portal)이 그린다. 12단계: 밝은 돌, 문틀의 빛 틈은 없앰.
-    문 안쪽 빈 곳: x 14~37, y 17~61 (Portal.OPENING 과 맞춘다)."""
-    rng = rng_for("portalgate12", 0)
-    W, H = 52, 70
-    cv = Canvas(W, H)
-    sbox(cv, rng, 1, 60, 50, 3, 7, 0, bricks=False)                        # 바닥 단 (밑 y 69)
-    sbox(cv, rng, 3, 14, 11, 3, 47, 1, bricks=False)                       # 왼쪽 기둥
-    sbox(cv, rng, 37, 18, 11, 3, 43, 1, bricks=False)                      # 오른쪽 기둥 (조금 낮게)
-    for yy in (30, 44): face(cv, 3, yy, 11, 1, stone.BRICK, N_FRONT, 1.0); face(cv, 37, yy + 4, 11, 1, stone.BRICK, N_FRONT, 1.0)
-    sbox(cv, rng, 0, 5, 49, 4, 9, 0, bricks=False)                         # 윗돌
-    cv.alpha[5:10, 43:49] = False                                          # 윗돌 오른쪽 끝이 큰 계단으로 부서짐
-    cv.alpha[5:14, 46:49] = False
-    face(cv, 43, 10, 3, 2, TOP, N_TOP, 2.0)
-    broken_top(cv, rng, 0, 5, 42, 3, 8, 14, top_h=4)
-    moss(cv, rng, 1, 60, 50, None, chance=1.0)
-    return cv
-
-
 def chrono_shard(v):
     """크로놀리스 둘레 결정 파편 상자 (일부는 게임에서 떠 있음)."""
     W, H = [(12, 26), (18, 34), (8, 16), (14, 20)][v]
@@ -264,20 +129,13 @@ def chrono_shard(v):
 
 def build():
     out = {}
-    for v in range(4): out[f"props/pillar_{v}"] = pillar(v)
-    for v in range(4): out[f"props/ruin_wall_{v}"] = ruin_wall(v)
+    # 15단계 [4]: 기둥·무너진 벽·석상·메리디안 잔해는 부품 키트 설계도(data/structures/props)로, 묻힌 구조물·쓰러진 석상은 st_buried_frame·st_statue_fallen 으로 바뀌었다. 포탈 문틀은 포탈이 없어져 지움
     for v in range(2): out[f"props/arch_{v}"] = arch(v)
-    out["props/statue_aurelian"] = statue_aurelian()
-    for v in range(2): out[f"props/statue_head_{v}"] = statue_head(v)
     for v in range(3): out[f"props/block_{v}"] = block(v)
     for v in range(3): out[f"props/rubble_{v}"] = rubble(v)
-    out["props/giant_statue_fallen"] = giant_statue_fallen()
     # giant_gate 는 사용자가 직접 그린 그림(docs/reference/structures/good_gate.png 와 같음) — 만들지 않고 그대로 둔다
     out["props/giant_tower"] = giant_tower()
-    out["props/giant_buried"] = giant_buried()
     out["props/chronolith_broken"] = chronolith_broken()
-    out["props/meridian_remnant"] = meridian_remnant()
-    out["props/portal_gate"] = portal_gate()
     for v in range(4): out[f"props/chrono_shard_{v}"] = chrono_shard(v)
     for k, cv in out.items():
         save(cv, k)
