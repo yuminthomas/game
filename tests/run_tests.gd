@@ -225,6 +225,80 @@ func _run() -> void:
 	var st := w.save_state()
 	var w_round = str_to_var(var_to_str(st))
 	check(w_round is Dictionary and w_round.spawn.has(sid) or w_round.spawn.size() >= 0, "월드 상태 저장 직렬화")
+	print("== 번영의 숲 몬스터 (일반 8·정예 3·중간보스 2)")
+	await _goto("wind_meadow", Vector2(60, 196))
+	Game.god_mode = true
+	var gdd_hp := {"grey_mane": 1180, "moss_giant": 1440, "giant_crayfish": 1750, "mycora": 4900, "selva": 7300}
+	var kinds := ["echo_wolf", "moss_golem", "blink_wisp", "spore_cap", "shadow_crayfish", "antler_echo", "crystal_bat", "wither_flower", "grey_mane", "moss_giant", "giant_crayfish", "mycora", "selva"]
+	var made: Array = []
+	for k in kinds:
+		var e: Enemy = w.spawn_enemy(k, Game.player.global_position + Vector2(60 + 20 * made.size(), 0))
+		e.respawn = false
+		made.append(e)
+		check(e.sprite != null and e.sprite.texture != null and e.frame_h >= 32.0, "몬스터 %s: 그림 (프레임 높이 %d)" % [k, int(e.frame_h)])
+		if gdd_hp.has(k): check(absf(e.max_hp - gdd_hp[k]) / gdd_hp[k] < 0.03, "%s HP %d ≈ GDD %d" % [k, int(e.max_hp), gdd_hp[k]])
+	for i in 240: await get_tree().physics_frame
+	check(made.all(func(e): return is_instance_valid(e) and not e.dead), "새 몬스터 13종이 4초 동안 오류 없이 움직임")
+	var gm: Enemy = made[8]
+	for a in gm.def.attacks:
+		if a.has("summon"): gm._summon(a.summon)
+	await frames(3)
+	check(gm.summoned.size() >= 1, "회색 갈기: 늑대 부르기 (%d)" % gm.summoned.size())
+	for e in made + gm.summoned:
+		if is_instance_valid(e): e.queue_free()
+	await frames(2)
+	print("== 번영의 숲 수집물·퍼즐·지름길")
+	var reg: RegionDef = null
+	for r in w.regions: if r.id == "forest_of_prosperity": reg = r
+	var oc := Vector2(reg.origin_cell(w.CH)) * 16.0
+	# 이끼 유적 발판 퍼즐 → 조각 ③
+	await Game.wm.teleport(oc + Vector2(136, 82) * 16, false)
+	await frames(10)
+	var plates: StepPlates = null
+	for n in w.find_children("*", "StepPlates", true, false): plates = n
+	check(plates != null, "이끼 유적 발판 퍼즐 있음")
+	var frag3: ChronoFragment = null
+	for n in w.find_children("*", "ChronoFragment", true, false):
+		if n.fragment_no == 3: frag3 = n
+	check(frag3 != null and not frag3.can_interact(Game.player), "조각 ③: 퍼즐 전에는 보이지 않음")
+	if plates:
+		for i in plates.seq:
+			Game.player.global_position = plates.global_position + plates.pts[i]
+			await frames(2)
+			Game.player.global_position = plates.global_position + Vector2(0, 30)
+			await frames(2)
+		check(plates.solved(), "발판을 순서대로 밟으면 풀림")
+	await frames(20)
+	if frag3:
+		check(frag3.can_interact(Game.player), "조각 ③ 나타남")
+		var n0 := ChronoFragment.count()
+		frag3.interact(Game.player)
+		check(ChronoFragment.count() == n0 + 1 and not frag3.visible, "조각 ③ 주움 (%d/5)" % ChronoFragment.count())
+	# 지름길: 과수원 → 바람 초원 덩굴 문 (북쪽에서만)
+	await Game.wm.teleport(oc + Vector2(64, 150) * 16, false)
+	await frames(10)
+	var gate: ShortcutGate = null
+	for n in w.find_children("*", "ShortcutGate", true, false):
+		if n.gate_id == "orchard_meadow": gate = n
+	check(gate != null, "덩굴 문 있음")
+	if gate:
+		Game.player.global_position = gate.global_position + Vector2(0, 30)
+		check(not gate.can_interact(Game.player), "덩굴 문: 반대쪽(남)에서는 못 엶")
+		Game.player.global_position = gate.global_position + Vector2(0, -24)
+		for e in Game.enemies(): if e.global_position.distance_to(gate.global_position) < 500.0: e.queue_free()
+		var gy0: float = Game.player.global_position.y
+		Controls.joystick = Vector2.DOWN
+		for i in 40: await get_tree().physics_frame
+		Controls.joystick = Vector2.ZERO
+		check(Game.player.global_position.y < gate.global_position.y, "닫힌 덩굴 문은 막음 (%.0f → %.0f)" % [gy0, Game.player.global_position.y])
+		Game.player.global_position = gate.global_position + Vector2(0, -24)
+		check(gate.can_interact(Game.player), "덩굴 문: 북쪽에서 열 수 있음")
+		gate.interact(Game.player)
+		await frames(2)
+		Controls.joystick = Vector2.DOWN
+		for i in 60: await get_tree().physics_frame
+		Controls.joystick = Vector2.ZERO
+		check(gate.opened() and Game.player.global_position.y > gate.global_position.y + 10, "연 덩굴 문은 지나감")
 	print("== 쉼터·빠른 이동·부활")
 	Game.god_mode = false
 	await _goto("ardea")
@@ -564,6 +638,7 @@ func _world_paths() -> void:
 		check(any, "걸어서 닿는 장소: %s" % pl.def.name)
 	# 계단·높은 땅 충돌 = 보이는 절벽 (14단계 [6]): 크로놀리스 언덕 옆벽을 찾아 윗면 가장자리·옆벽 아래까지 걸어 본다
 	await _goto("chronolith_hill")
+	for e in Game.enemies(): if e.global_position.distance_to(Game.player.global_position) < 700.0: e.queue_free()   # 지형 충돌만 본다 (몬스터가 밀지 않게)
 	var pc := Vector2i((Game.player.global_position / 16).floor())
 	var found := Vector2i(-1, -1)
 	var fk := 0   # 옆벽 칸 수 (가장자리 줄 + 옆면)

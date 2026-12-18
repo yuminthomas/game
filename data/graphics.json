@@ -650,6 +650,15 @@
  "glow_stream": {"tint": [0.35, 0.75, 1.0, 0.18], "line": [0.55, 0.9, 1.0, 0.85], "hdr": 1.35, "night_boost": 0.4, "speed": 26, "dash": [10, 26], "lane_gap": [5, 10],
   "spark": [0.8, 1.0, 1.0], "spark_every": 10, "light_color": [0.4, 0.8, 1.0], "light_radius": 110, "light_energy": 0.55, "light_every": 160,
   "_comment": "(decided) 15단계 5 빛나는 강(동쪽 경계): 물 위 푸른 덧칠, 흐르는 빛 줄(1.35 → 블룸, 밤엔 더 밝게), 빛 줄 길이·간격, 반짝임 밀도, 광원 간격 px"},
+ "fragment": {"color": [0.55, 0.85, 1.0], "core": [1.5, 1.75, 2.0], "size": [6, 9], "spin": 2.4, "bob": 1.5, "bob_speed": 1.8, "light_radius": 70, "light_energy": 0.8, "lift": 14,
+  "bloom_cycle": 12.0, "bloom_show": 0.5,
+  "_comment": "(decided) 15단계 5 크로놀리스 조각: 회전하는 작은 팔면체(폭이 계단으로 줄었다 늘어남), 가운데 HDR 색(블룸), 반너비·반높이 px, 회전·떠오름 속도, 광원. bloom_cycle·bloom_show = 피고 지는 나무 아래 조각이 보이는 주기(초)와 그중 보이는 비율"},
+ "mural": {"panel": [8, -47, 30, 30], "ink": [0.5, 0.85, 1.0], "ink_hdr": 1.35, "dim": [0.28, 0.36, 0.5], "pulse": 1.4, "solid": [44, 10],
+  "_comment": "(decided) 15단계 5 벽화 비석: 그림판 [x, y, 폭, 높이](노드 기준, 비석 앞면), 빛나는 선 색·HDR 배율, 어두운 선, 숨쉬기 속도, 충돌 [폭, 깊이]"},
+ "step_plates": {"size": [14, 10], "off": [0.32, 0.36, 0.46], "on": [0.5, 0.9, 1.0], "on_hdr": 1.4, "radius": 8, "fail_flash": 0.5,
+  "_comment": "(decided) 15단계 5 이끼 유적 발판 퍼즐: 발판 크기 px, 꺼짐·켜짐 색, 밟힘 판정 반지름, 틀렸을 때 깜빡임 초"},
+ "shortcut": {"vine": [[0.16, 0.42, 0.36], [0.22, 0.55, 0.42], [0.12, 0.3, 0.3]], "leaf": [0.3, 0.68, 0.5], "vine_height": 40, "gap": [0.04, 0.06, 0.12, 0.92], "slab": [0.55, 0.6, 0.7], "slab_side": [0.36, 0.4, 0.52], "slab_height": 34, "drop_time": 0.6,
+  "_comment": "(decided) 15단계 5 지름길: 덩굴 문(줄기 색 3단·잎, 높이 px), 무너진 돌다리(내리기 전 빈 틈 색, 세워진 돌판 색·높이, 내려앉는 초)"},
  "far_layer": {
   "count": 14,
   "w": [
