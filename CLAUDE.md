@@ -40,11 +40,12 @@ scenes/regions/<지역id>/  청크 장면 chunk_<x>_<y>.scn + region_map.res (to
 assets/        sprites(생성 PNG + _n 노멀맵), tiles(타일셋), shaders, audio, fonts
 tools/art/     도트 생성 (python3 tools/art/build_all.py). lib(상자 box·직교 도형·destair) palette(54색) ground(타일·지형) trees(상자 나무) flora(덤불·풀·바위) stone(유적 공용 밝은 돌·벽돌 줄) ruins(폐허·소품·광원) giants(거대 유적·크로놀리스) village(아르데아 유적 건물·광장 크리스탈) kit(구조물 부품 키트: data/structures 설계도 → structures/st_*) character(사각형 기사·hands.json) gear(무기·아이콘) monsters(몬스터 시트: 일반·정예·중간보스) ui(UI 틀) luts. 점검: check_ortho.py, 나무 비교 시트: tree_sheet.py, 전수 조사 모음 그림: audit_sheet.py <폴더> (결과 표 docs/ASSET_AUDIT.md)
 tools/audio/   소리 합성: make_audio(구역 바탕음) make_sfx(효과음·환경음 층·UI) make_music(배경음·전투 층). 모두 자체 합성
+tools/layouts/<지역>.py  layout.json 생성 스크립트
 tools/build_world.tscn  지역 → 청크 생성 (godot --headless --path . res://tools/build_world.tscn [-- 지역id]), ZoneBuilder(지형·오브젝트 생성 도우미)
 scripts/ui/    UIRoot, HUD, TouchControls(모바일 버튼·조이스틱·배치 편집), GameWindow(드래그·위치 저장, 모바일 큰 패널), SlotBox(탭·길게 누르기), 각 창, SkillbookPicker, PauseMenu, UITheme
 scripts/player/pathing.gd  길찾기 격자 (7단계부터 시험 도구: 길이 이어지는지 확인)
 tools/fonts/   글꼴 서브셋 (python3 tools/fonts/subset_fonts.py)
-tests/         run_tests(자동 테스트), screenshots·world_shots(장소별 낮·밤, `이름@x:y` 지점)·structure_shots(구조물 10종 게임 화면)·control_shots·combo_shots(무기군별 콤보 연속 프레임)·char_shots(화면 캡처), perf(fps 측정)
+tests/         run_tests(자동 테스트), walk_check(동선 점검: 키보드·조이스틱으로 장소 순서대로 걸어 걸림 찾기), world_overview(지역 전체 지도 그림), screenshots·world_shots(장소별 낮·밤, `이름@x:y` 지점)·structure_shots(구조물 10종 게임 화면)·control_shots·combo_shots(무기군별 콤보 연속 프레임)·char_shots(화면 캡처), perf(fps 측정)
 play/          웹 빌드 결과물 (GitHub Pages 에서 /play/ 로 열림). Godot 가 읽지 않도록 .gdignore 가 있다
 ```
 
@@ -72,7 +73,7 @@ GDScript 는 `var x := dict.get(...)` 처럼 타입을 알 수 없는 값에 `:=
 - `assets/sprites/props/giant_gate.png` 는 사용자가 올린 그림이다. 생성 스크립트로 덮어쓰지 않는다.
 - **원칙 0 (직선·직각)**: 모든 선은 수평·수직, 1px 대각 계단 금지. 월드 스프라이트는 돌리지 않고 정수 픽셀에 놓는다. 원·호·선은 `Ortho`, 파티클은 1~3px 정사각형. 그림을 바꾸면 `python3 tools/art/check_ortho.py` 로 점검.
 - 15단계부터 오픈월드: 구역·포탈은 없다. 지역(예: forest_of_prosperity) 안의 장소 id: awakening(깨어난 풀밭) · wind_meadow(바람 초원) · ardea(아르데아 유적) … (`data/regions/<지역>/region.json places`).
-- 지역 배치는 `data/regions/<지역>/layout.json` 의 명령으로 정한다 (코드에 지역 이름 없음). 땅·길·물·높은 땅은 `ZoneBuilder` 의 직교 함수(area/rect/path/plateau/stairs)로만. 오브젝트 명령(prop 등)은 **길 위 배치 금지 규칙**(`placement_ok`)이 자동으로 걸린다. 입구는 `keep_clear` 로 비운다. **다시 돌리면 그 지역의 청크 장면을 덮어쓴다.**
+- 지역 배치는 `data/regions/<지역>/layout.json` 의 명령으로 정한다 (코드에 지역 이름 없음). 번영의 숲은 생성 스크립트 `python3 tools/layouts/forest_of_prosperity.py` 가 layout.json 을 쓴다 (고칠 때는 스크립트를 고친다). 땅·길·물·높은 땅은 `ZoneBuilder` 의 직교 함수(area/rect/path/plateau/stairs)로만. 오브젝트 명령(prop 등)은 **길 위 배치 금지 규칙**(`placement_ok`)이 자동으로 걸린다. 입구는 `keep_clear` 로 비운다. **다시 돌리면 그 지역의 청크 장면을 덮어쓴다.**
 - 경계 막힘(region.json barriers)의 `open` 을 true 로 바꾸고 다시 만들면 길이 열린다. 자세한 것은 `docs/WORLD.md`.
 
 ## 화면 효과를 고칠 때

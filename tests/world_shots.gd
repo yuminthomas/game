@@ -27,6 +27,13 @@ func shot(name: String) -> void:
 	get_viewport().get_texture().get_image().save_png("%s/%s.png" % [out, name])
 	print("saved ", name)
 
+## 몬스터를 멈춰 세우고(공격 예고 없음) 화면이 가라앉을 때까지 기다린다
+func _calm() -> void:
+	for i in 4:
+		for e in Game.enemies(): e.process_mode = Node.PROCESS_MODE_DISABLED
+		await frames(10)
+	Game.player.hp = Game.player.max_hp
+
 func _run() -> void:
 	var main = load("res://scenes/main.tscn").instantiate()
 	get_tree().root.add_child(main)
@@ -34,6 +41,7 @@ func _run() -> void:
 	DayNight.paused = true
 	if Game.weather: Game.weather.set_weather("clear")
 	var w: World = Game.world
+	Game.god_mode = true            # 대표 화면: 싸움·죽음 없이 (몬스터는 서 있는 모습만)
 	var spots := only.filter(func(s): return "@" in s)
 	for sp in spots:
 		var nm: String = sp.split("@")[0]
@@ -42,7 +50,7 @@ func _run() -> void:
 		await Game.wm.teleport(w.region_px(reg, Vector2(float(xy[0]), float(xy[1]))), false)
 		for ph in phases:
 			DayNight.set_phase(ph)
-			await frames(40)
+			await _calm()
 			await shot("%s_%s" % [nm, ph])
 	if not spots.is_empty() and spots.size() == only.size():
 		get_tree().quit()
@@ -61,6 +69,6 @@ func _run() -> void:
 		await Game.wm.teleport(p, false)
 		for ph in phases:
 			DayNight.set_phase(ph)
-			await frames(40)
+			await _calm()
 			await shot("%s_%s" % [pl.def.id, ph])
 	get_tree().quit()

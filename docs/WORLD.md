@@ -189,10 +189,21 @@ scenes/regions/<지역 id>/          (생성물 — tools/build_world 가 만든
 | 구역마다 카메라 한계 | 대륙 가장자리(만든 지역들의 경계 상자)에서만 멈춤 |
 | 저장 없음 | `user://save.dat`: 플레이어 위치(세계 좌표), 탐험한 영역, 열린 지름길, 수집 상태, 플레이어 데이터 |
 
-## 10. 새 지역 추가 절차
-1. `data/world.json regions` 에서 그 지역의 `built` 를 `true` 로 (원점·크기는 이미 링 배치대로 있음).
-2. `data/regions/forest_of_prosperity/` 를 `data/regions/<새 id>/` 로 복사하고 내용 채우기:
-   `region.json`(이름·색조·음악·날씨·크로노포스·장소·경계·빠른 이동), `layout.json`(지형·오브젝트), `monsters.json`.
-3. 이웃 지역의 `barriers` 중 새 지역 쪽 막힘을 `open: true` 로.
-4. `godot --headless --path . res://tools/build_world.tscn -- <새 id> <이웃 id>` 로 청크 생성.
-5. 디버그 콘솔 `tp <장소id>`(또는 `tp <세계 칸 x> <y>`, `tp ft <쉼터 id>`)·`places`·`where`·`chunks on`·`regions on` 으로 확인, `tests/world_shots.tscn -- <폴더> all` 로 장소별 캡처, `run_tests` 의 '번영의 숲 동선'처럼 장소마다 걸어서 닿는지 검사를 더한다.
+## 10. 새 지역 추가 절차 (번영의 숲을 만든 순서 그대로)
+1. **지역 켜기** — `data/world.json regions` 에서 그 지역의 `built` 를 `true` 로 (원점·크기는 이미 링 배치대로 있음).
+2. **정의 폴더** — `data/regions/forest_of_prosperity/` 를 `data/regions/<새 id>/` 로 복사하고 `region.json` 을 채운다:
+   이름·색조·음악·날씨·크로노포스, `places`(장소 rect·레벨·분위기 — 뒤에 적은 장소가 겹친 칸을 차지), `barriers`(이웃 쪽 막힘, `far` = 막힌 동안 너머 실루엣 띠·`silhouette` 모양),
+   `edges`(대륙 가장자리 쪽 바다 띠). 몬스터는 `data/monsters.json` 에 더한다(스탯은 성장 공식, GDD 값과 다르면 `hp_mult`·`atk_mult`).
+   배치는 `tools/layouts/<새 id>.py`(번영의 숲 스크립트를 복사) 로 `layout.json` 을 만드는 것을 권한다 — 좌표·반복 배치를 파이썬으로 적을 수 있다.
+3. **땅** — `layout.json terrain`: 장소마다 `area`(걸을 수 있는 둥근 땅) → 높은 땅 `plateau` + `stairs` → 길 `path`(흙·돌, 꺾이는 곳은 점으로 직접 적어 직교로) →
+   물(`path`/`area` layer water, 건너는 곳은 `ford`) → 경계(`rect layer void` 낭떠러지, 걸을 수 없는 물, `if_closed`/`if_open`). 순서가 곧 덮어쓰기 순서다.
+4. **오브젝트** — `layout.json objects`: 랜드마크·구조물(`giant`, `structure` = 키트 `st_*`, 설계도는 `data/structures/`), 광원(`lights`·횃불·화로),
+   노드(`node`: 쉼터 `RestLantern`, 상자, `ChronoFragment`, `Mural`, `StepPlates`, `ShortcutGate`, `Waterfall`, `GlowStream` — `set` 으로 속성, `index` 로 월드맵 표시),
+   스포너(`spawner`: 장소 레벨 대역, 정예·중간보스는 `rank`), 마지막에 숲·덤불·폐허·꽃 흩뿌리기(`forest`·`groves`·`bushes`·`ruins`·`small`·`glow_flora`). 자연물은 길과 둘레 1칸·장소 입구(`keep_clear`)에 자동으로 안 놓인다.
+5. **경계 열기** — 이웃 지역의 `barriers` 중 새 지역 쪽 막힘을 `open: true` 로 (지형의 `if_closed`/`if_open` 이 바뀜, 원경 띠는 사라짐).
+6. **만들기** — `godot --headless --path . res://tools/build_world.tscn -- <새 id> <이웃 id>` (청크 장면 + region_map, 지역당 약 8초). 그 뒤 `git checkout assets/tiles/world_tileset.tres`(빌드가 건드리는 타일셋 되돌림).
+7. **확인**
+   - 디버그 콘솔 `tp <장소id>`(또는 `tp <세계 칸 x> <y>`, `tp ft <쉼터 id>`)·`places`·`where`·`chunks on`·`regions on`.
+   - 화면: `tests/world_shots.tscn -- <폴더> all day,night`(장소별), `-- <폴더> 이름@x:y`(지점), `tests/world_overview.tscn -- <파일.png>`(지역 전체 지도).
+   - 동선: `tests/walk_check.tscn -- keyboard|joystick` 의 `ROUTE` 를 새 지역 장소로 바꿔 걸려 본다(걸림 0 이어야 함). `run_tests` 의 '번영의 숲 동선'처럼 장소마다 걸어서 닿는지 검사를 더한다.
+   - `python3 tools/art/check_ortho.py`(새 그림), `godot --headless --path . res://tests/run_tests.tscn`.
