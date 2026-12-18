@@ -333,7 +333,7 @@ func set_spawner_slot(sid: String, slot: int, v: Dictionary) -> void:
 	else: spawn_state[sid][str(slot)] = v
 
 func respawn_time(rank: String) -> float:
-	return float(cfg.respawn.normal if rank == "normal" else cfg.respawn.elite)
+	return float(cfg.respawn.get(rank, cfg.respawn.elite))   # 음수 = 다시 생기지 않음
 
 # ---------------------------------------------------------------- 매 프레임
 func _process(delta: float) -> void:

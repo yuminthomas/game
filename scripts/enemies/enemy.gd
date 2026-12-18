@@ -27,6 +27,8 @@ var anim_t := 0.0
 var wander_to := Vector2.ZERO
 var wander_t := 0.0
 const SHEET_FRAMES := [4, 4, 2, 3, 1]     # idle, move, windup, attack, hit (tools/art/character.py)
+var frame_h := 32.0                       # 15단계 5: 프레임 높이 (정예 48, 중간보스 64 — tools/art/monsters.py)
+var summoned: Array = []                  # 소환한 졸개 (살아 있는 것만 센다)
 
 static func create(kind_id: String, lv := -1, rank_id := "") -> Enemy:
 	var e := Enemy.new()
@@ -63,9 +65,10 @@ func _ready() -> void:
 		sprite.texture = SpriteFactory.sprite("enemies/" + def.sheet)
 		sprite.hframes = 4
 		sprite.vframes = 5
+		frame_h = sprite.texture.get_height() / 5.0
 	else:
 		sprite.texture = SpriteFactory.enemy_texture(kind)
-	sprite.offset = Vector2(0, -16)
+	sprite.offset = Vector2(0, -roundf(frame_h * 0.5))
 	sprite.use_parent_material = true
 	holder.add_child(sprite)
 	setup_visual(holder)
@@ -95,7 +98,7 @@ func recalc_stats() -> void:
 	max_hp = round(float(m.hp_base) * pow(float(m.hp_growth), level - 1) * float(r.hp) * float(def.get("hp_mult", 1)))
 	defense_value = level * float(m.def_per_level)
 	groggy_max = 0.0
-	if rank != "normal": groggy_max = {"elite": 100.0, "midboss": 160.0, "boss": 220.0}.get(rank, 100.0)
+	if rank != "normal": groggy_max = float(def.get("groggy", {"elite": 100.0, "midboss": 160.0, "boss": 220.0}.get(rank, 100.0)))   # GDD 값이 있으면 그것 (미코라 120)
 
 func attack_power() -> float:
 	var m: Dictionary = Data.balance.monster
@@ -151,6 +154,12 @@ func _physics_process(delta: float) -> void:
 				"rabbit":  # 도망다니다 거리가 벌어지면 돌진 준비
 					if to.length() < 56 and attack_cd > 0: dir = -facing
 					elif to.length() < 46: want = 0.0
+				"ranged":  # 15단계 5 깜빡불: 거리를 두고 쏜다 (가까우면 물러남)
+					var keep := float(def.get("keep_distance", 70))
+					if to.length() < keep * 0.8: dir = -facing
+					elif to.length() < keep: want = 0.0
+				"still":   # 시들꽃: 제자리
+					want = 0.0
 			if statuses.no_move(): want = 0
 			velocity = dir * want * tm
 			move_and_slide()
@@ -244,6 +253,9 @@ func _begin_attack() -> void:
 	_attack_hit = false
 	var cd: Array = def.get("attack_cooldown", [1.0, 1.5])
 	attack_cd = randf_range(float(cd[0]), float(cd[1]))
+	if cur_attack.has("summon"):
+		_summon(cur_attack.summon)
+		return
 	if cur_attack.get("projectile", false):
 		var dir := facing
 		var maker := func():
@@ -257,7 +269,24 @@ func _begin_attack() -> void:
 	else:
 		lunge_vel = facing * float(attack_geom(cur_attack).lunge)
 
+## 15단계 5: 졸개 부르기 {"monster", "count", "max"} — 정예 회색 갈기(늑대), 미코라(포자 버섯). 졸개는 재생성하지 않는다
+func _summon(sm: Dictionary) -> void:
+	summoned = summoned.filter(func(e): return is_instance_valid(e) and not e.dead)
+	var n := mini(int(sm.get("count", 2)), int(sm.get("max", 4)) - summoned.size())
+	for i in n:
+		var p := global_position + Vector2.from_angle(TAU * i / maxf(1.0, n) + randf()) * float(sm.get("radius", 28))
+		if Game.world and not Game.world.is_walkable(p): p = global_position
+		var e: Enemy = Game.world.spawn_enemy(sm.monster, p, maxi(1, level - int(sm.get("level_minus", 1))), "normal")
+		e.respawn = false
+		e.home = home; e.home_radius = home_radius
+		e.call_deferred("_set_ai", A.CHASE)
+		summoned.append(e)
+		Fx.burst(p + Vector2(0, -8), Color(0.7, 0.9, 1.0), 10, 40, 0.5)
+
 func _update_attack(dt: float) -> void:
+	if cur_attack.has("summon"):
+		if ai_t > 0.4: _set_ai(A.RECOVER)
+		return
 	if cur_attack.get("projectile", false):
 		if ai_t > 0.3: _set_ai(A.RECOVER)
 		return
@@ -355,7 +384,7 @@ func _draw() -> void:
 	# 머리 위 작은 HP 바 (일반·정예)
 	if not def.get("infinite", false) and (hp < max_hp or rank != "normal") and not is_boss():
 		var w := 20.0 if rank == "normal" else 28.0
-		var y := -36.0 - air_height
+		var y := -frame_h - 4.0 - air_height
 		draw_rect(Rect2(-w / 2 - 1, y - 1, w + 2, 4), Color(0, 0, 0, 0.7))
 		draw_rect(Rect2(-w / 2, y, w * hp / max_hp, 2), Color(0.9, 0.25, 0.25))
 		if groggy_max > 0:

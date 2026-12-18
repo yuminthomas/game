@@ -123,7 +123,9 @@
  },
  "respawn": {
   "normal": 120,
-  "elite": 300
+  "elite": 300,
+  "midboss": -1,
+  "_comment": "죽은 뒤 다시 생기는 초. 음수 = 다시 생기지 않음 (중간보스는 한 번 쓰러뜨리면 끝) (decided)"
  },
  "explore_cell": 8,
  "place_hold": 0.4,

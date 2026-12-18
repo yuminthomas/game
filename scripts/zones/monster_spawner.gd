@@ -52,7 +52,8 @@ func _spawn_due(w: World, first := false) -> void:
 		if slots.has(i) and is_instance_valid(slots[i]): continue
 		var st := w.spawner_slot(spawner_id, i)
 		if st.has("dead_at"):
-			if w.play_time - float(st.dead_at) < w.respawn_time(rank): continue
+			var rt := w.respawn_time(rank)
+			if rt < 0.0 or w.play_time - float(st.dead_at) < rt: continue
 			if near: continue                    # 눈앞에서 갑자기 생기지 않게
 		elif near and not first: continue
 		_make(w, i, rng, float(st.get("hp", 1.0)))
