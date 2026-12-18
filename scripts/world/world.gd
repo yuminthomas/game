@@ -86,6 +86,22 @@ func _compose() -> void:
 	explore_size = Vector2i(ceili(size.x / float(ec)), ceili(size.y / float(ec)))
 	explored = PackedByteArray(); explored.resize(explore_size.x * explore_size.y)
 
+## 원경 띠: 지역마다 region.json barriers[].far(막힘 너머, silhouette = 모양)·edges[].far(대륙 가장자리) — 지역 안 칸 [x, y, 폭, 높이]
+func far_bands() -> Array:
+	var out := []
+	for r in regions:
+		if not r.built: continue
+		var o := Vector2(r.origin_cell(CH)) * T
+		var items: Array = []
+		for bb in r.def.get("barriers", []):
+			if bb.has("far") and not bool(bb.get("open", false)): items.append([bb.far, bb.get("silhouette", "ruins")])
+		for e in r.def.get("edges", []):
+			items.append([e.far, e.get("silhouette", "sea")])
+		for it in items:
+			var f: Array = it[0]
+			out.append({"rect": Rect2(o + Vector2(f[0], f[1]) * T, Vector2(f[2], f[3]) * T), "style": it[1]})
+	return out
+
 # ---------------------------------------------------------------- 칸 질의
 func _idx(c: Vector2i) -> int:
 	c -= origin

@@ -1,5 +1,5 @@
 {
- "_comment": "번영의 숲 (GDD 10장). places: 장소(서브 지역) — rect = 지역 안 칸 [x, y, 폭, 높이], 뒤에 있는 것이 겹친 곳을 차지. 장소 값이 없으면 defaults. grade [r,g,b 곱, 채도, 대비], fog 배율, lut_style, music {day,night}, ambience, reverb. barriers: 이웃 지역 쪽 막힘 (open 을 true 로 바꾸고 tools/build_world 를 다시 돌리면 열린다). (decided) 장소 배치·크기·색보정·안개 — docs/WORLD.md",
+ "_comment": "번영의 숲 (GDD 10장). places: 장소(서브 지역) — rect = 지역 안 칸 [x, y, 폭, 높이], 뒤에 있는 것이 겹친 곳을 차지. 장소 값이 없으면 defaults. grade [r,g,b 곱, 채도, 대비], fog 배율, lut_style, music {day,night}, ambience, reverb. barriers: 이웃 지역 쪽 막힘 (open 을 true 로 바꾸고 tools/build_world 를 다시 돌리면 열린다). barriers[].far = 막힌 동안 그 너머에 그릴 원경 띠 [x, y, 폭, 높이] (모양은 silhouette = graphics.json far_layer.styles), edges[].far = 대륙 가장자리 바다 원경 띠. (decided) 장소 배치·크기·색보정·안개 — docs/WORLD.md",
  "chronoforce": 0,
  "defaults": {
   "music": {
@@ -372,21 +372,29 @@
    "to": "desert_of_dread",
    "open": false,
    "kind": "gate_chasm",
-   "silhouette": "dunes"
+   "silhouette": "dunes",
+   "far": [-34, 0, 44, 140]
   },
   {
    "id": "east_plain",
    "to": "awakening_plain",
    "open": false,
    "kind": "glow_river",
-   "silhouette": "smoke"
+   "silhouette": "smoke",
+   "far": [248, 0, 44, 150]
   },
   {
    "id": "north_rift",
    "to": "rift_of_eternity",
    "open": false,
    "kind": "chasm",
-   "silhouette": "islands"
+   "silhouette": "islands",
+   "far": [0, -34, 256, 44]
   }
+ ],
+ "edges": [
+  {"silhouette": "sea", "far": [0, 246, 256, 44], "_note": "남쪽 대륙 가장자리 낭떠러지 너머 안개 바다"},
+  {"silhouette": "sea", "far": [-34, 140, 44, 116], "_note": "서남 가장자리"},
+  {"silhouette": "sea", "far": [248, 150, 44, 106], "_note": "동남 가장자리"}
  ]
 }

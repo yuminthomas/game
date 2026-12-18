@@ -643,6 +643,13 @@
   "_comment": "(decided) 7단계 [7] 공격 이펙트: 4~5프레임(0.075초)에 사라짐, 섬광 0.1초. 개수 제한은 presets.attack_lights",
   "core_emit": 1.45
  },
+ "waterfall": {"colors": [[0.36, 0.6, 0.82], [0.44, 0.7, 0.9], [0.3, 0.52, 0.76]], "highlight": [0.78, 0.9, 1.0], "highlight_len": 6, "segment": 22, "speed": 70,
+  "lip": [0.85, 0.95, 1.0], "foam": [0.9, 0.97, 1.0], "foam_hdr": 1.45, "mist": [0.85, 0.93, 1.0, 0.55], "mist_count": 18, "mist_speed": 0.45, "mist_rise": 28,
+  "light_color": [0.6, 0.85, 1.0], "light_radius": 90, "light_energy": 0.6,
+  "_comment": "(decided) 15단계 5 폭포: 물줄기 색 3단, 흐르는 밝은 마디(길이·간격 px, 속도 px/초), 물거품(1.45 → 블룸), 물보라 개수·속도·오르는 높이, 둘레 광원"},
+ "glow_stream": {"tint": [0.35, 0.75, 1.0, 0.18], "line": [0.55, 0.9, 1.0, 0.85], "hdr": 1.35, "night_boost": 0.4, "speed": 26, "dash": [10, 26], "lane_gap": [5, 10],
+  "spark": [0.8, 1.0, 1.0], "spark_every": 10, "light_color": [0.4, 0.8, 1.0], "light_radius": 110, "light_energy": 0.55, "light_every": 160,
+  "_comment": "(decided) 15단계 5 빛나는 강(동쪽 경계): 물 위 푸른 덧칠, 흐르는 빛 줄(1.35 → 블룸, 밤엔 더 밝게), 빛 줄 길이·간격, 반짝임 밀도, 광원 간격 px"},
  "far_layer": {
   "count": 14,
   "w": [
@@ -675,7 +682,20 @@
    0.6,
    0.22
   ],
-  "_comment": "(decided) 7단계 [8] 원경 층: 낭떠러지 너머 먼 유적 실루엣 개수·크기(px)·패럴랙스·색"
+  "band_fog_grow": 24,
+  "styles": {
+   "ruins": {"w": [40, 140], "h": [160, 420], "step": [8, 30], "break_chance": 0.6, "break_depth": 0.25, "top_k": 0.12, "area_per": 60000, "lift": 1.0, "sink": 200,
+    "top": [0.22, 0.27, 0.42], "front": [0.13, 0.16, 0.3], "fog": [0.35, 0.45, 0.6, 0.22]},
+   "dunes": {"w": [140, 300], "h": [24, 70], "step": [20, 60], "break_chance": 0.7, "break_depth": 0.3, "top_k": 0.06, "area_per": 9000, "sink": 30,
+    "top": [0.3, 0.26, 0.3], "front": [0.2, 0.17, 0.22], "fog": [0.45, 0.4, 0.42, 0.3]},
+   "smoke": {"w": [10, 22], "h": [180, 380], "step": [4, 8], "break_chance": 0.8, "break_depth": 0.15, "top_k": 0.3, "area_per": 14000, "lift": 1.0, "sink": 40,
+    "top": [0.34, 0.34, 0.4, 0.55], "front": [0.24, 0.24, 0.3, 0.55], "fog": [0.4, 0.4, 0.46, 0.3]},
+   "islands": {"w": [30, 110], "h": [14, 40], "step": [8, 20], "break_chance": 0.5, "break_depth": 0.3, "top_k": 0.25, "area_per": 9000, "lift": 1.0, "sink": -40, "float": true,
+    "top": [0.26, 0.3, 0.5], "front": [0.14, 0.15, 0.32], "fog": [0.38, 0.42, 0.66, 0.34]},
+   "sea": {"w": [20, 70], "h": [12, 40], "step": [6, 14], "break_chance": 0.5, "break_depth": 0.3, "top_k": 0.2, "area_per": 30000, "sink": 0,
+    "top": [0.2, 0.25, 0.4], "front": [0.1, 0.13, 0.26], "fog": [0.38, 0.48, 0.62, 0.3]}
+  },
+  "_comment": "(decided) 7단계 [8] 원경 층: 낭떠러지 너머 먼 유적 실루엣 개수·크기(px)·패럴랙스·색. 15단계 5 styles: 오픈월드 경계 띠마다 모양(폭·높이·윗면 계단 길이·부서짐·윗면 두께 비율·띠 넓이당 개수·떠 있음)과 색·안개, band_fog_grow = 띠 안개 3겹 간격 px"
  },
  "_leaf_shadows": "10단계: 나뭇잎 빛 얼룩(후처리 dapple, 키 leaf_shadows)은 화면 위에 14×8px 블록으로 그려져 나무 잎 위에 밝은 사각형으로 보여 모든 품질에서 끔 (설정 fx_leaf_shadows 로 켤 수 있음)",
  "structure": {"_note": "15단계 [3] 구조물 (decided): contact = 땅에 닿는 면 아래 접지 그늘 (r, g, b, 투명도, 높이 px)", "contact": [0.04, 0.05, 0.14, 0.4, 3]},

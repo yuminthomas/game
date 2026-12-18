@@ -1,6 +1,7 @@
 extends Node
 ## 15단계 오픈월드 장소 캡처: 장소마다 (spawn 칸 또는 rect 가운데) 낮·밤 한 장씩
 ## xvfb-run -a godot --path . --rendering-driver opengl3 --resolution 1280x720 res://tests/world_shots.tscn -- <폴더> [장소id,…|all] [day,night] [품질]
+## 장소 대신 "이름@x:y"(첫 지역 안 칸)를 주면 그 자리에서 찍는다 (예: west_gate@15:70 — 경계·구조물 확인용)
 var out := "user://world_shots"
 var only := []
 var phases := ["day", "night"]
@@ -33,6 +34,19 @@ func _run() -> void:
 	DayNight.paused = true
 	if Game.weather: Game.weather.set_weather("clear")
 	var w: World = Game.world
+	var spots := only.filter(func(s): return "@" in s)
+	for sp in spots:
+		var nm: String = sp.split("@")[0]
+		var xy: PackedStringArray = sp.split("@")[1].split(":")
+		var reg: RegionDef = w.place_list[0].region
+		await Game.wm.teleport(w.region_px(reg, Vector2(float(xy[0]), float(xy[1]))), false)
+		for ph in phases:
+			DayNight.set_phase(ph)
+			await frames(40)
+			await shot("%s_%s" % [nm, ph])
+	if not spots.is_empty() and spots.size() == only.size():
+		get_tree().quit()
+		return
 	for pl in w.place_list:
 		if not only.is_empty() and not pl.def.id in only: continue
 		var c: Array = pl.def.get("spawn", [pl.def.rect[0] + pl.def.rect[2] * 0.5, pl.def.rect[1] + pl.def.rect[3] * 0.5])

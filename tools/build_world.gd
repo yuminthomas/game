@@ -109,6 +109,9 @@ func build_region(e: Dictionary) -> void:
 func terrain_op(op: Dictionary) -> void:
 	var layer: String = op.get("layer", "walk")
 	var walkable: bool = op.get("walkable", not layer in ["water", "void"])
+	# 낭떠러지(void)는 walk 꼭짓점이 있어야 칸 코드 7 이 된다 (없으면 0 = 숲으로 채워져 경계가 숲으로만 보였다).
+	# 코드 7 은 WALKABLE 이 아니라 막힘은 그대로.
+	if layer == "void" and op.get("on", true): walkable = true
 	match op.op:
 		"area": b.area(layer, V(op.c), V(op.r), 2, walkable, op.get("on", true))
 		"rect": b.rect(layer, int(op.a[0]), int(op.a[1]), int(op.b[0]), int(op.b[1]), walkable, op.get("on", true))
@@ -184,7 +187,10 @@ func node_op(op: Dictionary) -> void:
 		push_warning("[world] 없는 노드 종류: %s" % op.type); return
 	var n: Node2D = load(path).new()
 	n.position = (V(op.at) * 16).round()
-	for k in op.get("set", {}): n.set(k, op.set[k])
+	for k in op.get("set", {}):
+		var v = op.set[k]
+		if typeof(n.get(k)) == TYPE_VECTOR2 and v is Array: v = Vector2(v[0], v[1])
+		n.set(k, v)
 	n.name = op.get("name", op.type + str(b.stats.get(op.type, 0)))
 	b.stats[op.type] = b.stats.get(op.type, 0) + 1
 	b.add(n, b.decor if op.get("decor", false) else b.entities)

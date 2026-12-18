@@ -30,7 +30,7 @@ func _ready() -> void:
 	if not terrain.is_empty() and terrain.has(7) and find_children("*", "FarLayer", false, false).is_empty():
 		var far := FarLayer.new()
 		far.name = "FarLayer"
-		far.setup(bounds(), zone_id)
+		far.setup(bounds(), zone_id, far_bands())
 		add_child(far)
 		move_child(far, 0)
 	zone_name = Data.raw.get("zones", {}).get("zones", {}).get(zone_id, {}).get("name", zone_id) if Data.raw.has("zones") else zone_id
@@ -47,6 +47,10 @@ func _ready() -> void:
 			# 12단계: GL Compatibility 는 그림 하나(타일 묶음)에 비추는 2D 광원 수가 제한돼, 광원이 많은 광장에서 묶음 경계가
 			# 세로·가로 밝기 띠로 보였다 → 묶음을 작게(기본 16칸 → 8칸) 해 묶음마다 닿는 광원 수를 줄인다
 			l.rendering_quadrant_size = int(Data.raw.graphics.tile_quadrant)
+
+## 원경 띠 [{"rect": Rect2(세계 px), "style": 종류}] — 비어 있으면 원경을 구역 전체에 흩뿌린다 (World 가 경계마다 준다)
+func far_bands() -> Array:
+	return []
 
 ## 위치 소리: 물(물 칸이 4개 넘는 12×12 칸 묶음마다 하나, 물 칸 가운데)
 func place_sounds() -> void:
