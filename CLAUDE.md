@@ -34,17 +34,17 @@ scripts/player/ Player(상태 머신·방어·기력·고유 효과), PlayerAtta
 scripts/skills/ SkillExecutor(시전 조건·공용 연출), SkillRun(동작 유형 28종), GhostActor(크로노 '잔상')
 scripts/enemies/ Enemy(허수아비·테스트 몬스터 AI), EnemyTelegraph(바닥 공격 예고)
 scripts/world/ World(오픈월드 대륙: GameZone 을 이어받아 칸 질의·청크 스트리밍·장소·탐험·몬스터 상태), WorldManager(Game.wm: 시작·순간이동·빠른 이동·부활·저장), Chunk(청크 장면 뿌리), RegionDef·RegionMap(지역 정의·지도), WorldDebug(청크·지역 경계 표시), TestZone(1단계 시험 구역, 디버그 `testzone`), ZoneGround, GameCamera, LootDrop
-scripts/zones/ GameZone(칸 질의·연출층·원경 층의 바탕), Prop(편집 가능한 오브젝트), SunShadows(해 그림자 층: 물체 실루엣을 셰이더로 바닥에 비춤, 월드에 CanvasGroup 하나), FarLayer(낭떠러지 너머 원경), PlazaCrystal(아르데아 광장의 떠 있는 팔면체 크리스탈), RestLantern(쉼터 = 빠른 이동 지점), Workbench, StorageBox, TreasureChest, SwordPickup, MonsterSpawner(칸마다 처치 시각·HP 기억), KeyHint, Butterfly
+scripts/zones/ GameZone(칸 질의·연출층·원경 층의 바탕), Prop(편집 가능한 오브젝트), SunShadows(해 그림자 층: 물체 실루엣을 셰이더로 바닥에 비춤, 월드에 CanvasGroup 하나), FarLayer(낭떠러지 너머 원경, 경계 너머 실루엣 띠), Waterfall(폭포), GlowStream(빛나는 강), ChronoFragment(크로놀리스 조각), Mural(벽화), StepPlates(발판 퍼즐), ShortcutGate(지름길 덩굴 문·돌다리), PlazaCrystal(아르데아 광장의 떠 있는 팔면체 크리스탈), RestLantern(쉼터 = 빠른 이동 지점), Workbench, StorageBox, TreasureChest, SwordPickup, MonsterSpawner(칸마다 처치 시각·HP 기억), KeyHint, Butterfly
 scripts/fx/    WorldLighting(낮밤 환경광·햇빛·그림자·점광원 예산·숲 그늘·후처리·LUT·입자), GlowLight(겹 광원), Weather(날씨), Wading(물에 잠김), Footsteps, ChronolithAura, Fireflies(흩어지는 반딧불)
 scenes/regions/<지역id>/  청크 장면 chunk_<x>_<y>.scn + region_map.res (tools/build_world 가 생성, 에디터에서 열 수 있지만 다시 돌리면 덮어씀)
 assets/        sprites(생성 PNG + _n 노멀맵), tiles(타일셋), shaders, audio, fonts
-tools/art/     도트 생성 (python3 tools/art/build_all.py). lib(상자 box·직교 도형·destair) palette(54색) ground(타일·지형) trees(상자 나무) flora(덤불·풀·바위) stone(유적 공용 밝은 돌·벽돌 줄) ruins(폐허·소품·광원) giants(거대 유적·크로놀리스) village(아르데아 유적 건물·광장 크리스탈) kit(구조물 부품 키트: data/structures 설계도 → structures/st_*) character(사각형 기사·hands.json) gear(무기·아이콘·몬스터) ui(UI 틀) luts. 점검: check_ortho.py, 나무 비교 시트: tree_sheet.py, 전수 조사 모음 그림: audit_sheet.py <폴더> (결과 표 docs/ASSET_AUDIT.md)
+tools/art/     도트 생성 (python3 tools/art/build_all.py). lib(상자 box·직교 도형·destair) palette(54색) ground(타일·지형) trees(상자 나무) flora(덤불·풀·바위) stone(유적 공용 밝은 돌·벽돌 줄) ruins(폐허·소품·광원) giants(거대 유적·크로놀리스) village(아르데아 유적 건물·광장 크리스탈) kit(구조물 부품 키트: data/structures 설계도 → structures/st_*) character(사각형 기사·hands.json) gear(무기·아이콘) monsters(몬스터 시트: 일반·정예·중간보스) ui(UI 틀) luts. 점검: check_ortho.py, 나무 비교 시트: tree_sheet.py, 전수 조사 모음 그림: audit_sheet.py <폴더> (결과 표 docs/ASSET_AUDIT.md)
 tools/audio/   소리 합성: make_audio(구역 바탕음) make_sfx(효과음·환경음 층·UI) make_music(배경음·전투 층). 모두 자체 합성
 tools/build_world.tscn  지역 → 청크 생성 (godot --headless --path . res://tools/build_world.tscn [-- 지역id]), ZoneBuilder(지형·오브젝트 생성 도우미)
 scripts/ui/    UIRoot, HUD, TouchControls(모바일 버튼·조이스틱·배치 편집), GameWindow(드래그·위치 저장, 모바일 큰 패널), SlotBox(탭·길게 누르기), 각 창, SkillbookPicker, PauseMenu, UITheme
 scripts/player/pathing.gd  길찾기 격자 (7단계부터 시험 도구: 길이 이어지는지 확인)
 tools/fonts/   글꼴 서브셋 (python3 tools/fonts/subset_fonts.py)
-tests/         run_tests(자동 테스트), screenshots·world_shots(장소별 낮·밤)·structure_shots(구조물 10종 게임 화면)·control_shots·combo_shots(무기군별 콤보 연속 프레임)·char_shots(화면 캡처), perf(fps 측정)
+tests/         run_tests(자동 테스트), screenshots·world_shots(장소별 낮·밤, `이름@x:y` 지점)·structure_shots(구조물 10종 게임 화면)·control_shots·combo_shots(무기군별 콤보 연속 프레임)·char_shots(화면 캡처), perf(fps 측정)
 play/          웹 빌드 결과물 (GitHub Pages 에서 /play/ 로 열림). Godot 가 읽지 않도록 .gdignore 가 있다
 ```
 
