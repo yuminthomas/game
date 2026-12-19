@@ -37,7 +37,20 @@ static func rules() -> Array:
 		_rules = d.rules
 	return _rules
 
+static var _st_rules := {}
+
 static func rule_for(k: String) -> Dictionary:
+	# 15단계 [3] 부품 키트 구조물 (st_*): tools/art/kit.py 가 설계도(data/structures)에서 만든 옆 파일의 충돌·바닥을 쓴다
+	if k.begins_with("st_"):
+		if not _st_rules.has(k):
+			var meta = JSON.parse_string(FileAccess.get_file_as_string("res://assets/sprites/structures/%s.json" % k))
+			var r := {"dir": "structures", "shadow": true, "bottom": 1, "contact": true}
+			if meta is Dictionary:
+				r.bottom = int(meta.get("bottom", 1))
+				r.colliders = meta.get("colliders", [])
+				r.merge(meta.get("rule", {}), true)
+			_st_rules[k] = r
+		return _st_rules[k]
 	for r in rules():
 		var re := RegEx.create_from_string(r.match)
 		if re.search(k): return r
@@ -151,6 +164,18 @@ func _build() -> void:
 		var au := ChronolithAura.new()
 		au.set_meta("prop_part", true)
 		add_child(au)
+	# 15단계 [3] 접지 그늘 (구조물 규칙 7): 땅에 닿는 면(충돌 사각형) 아래에 짧은 어두운 띠 — 떠 보이지 않게
+	if rule.get("contact", false) and not rule.get("decor", false) and not Engine.is_editor_hint():
+		var cc: Array = Data.raw.graphics.get("structure", {}).get("contact", [0.04, 0.05, 0.14, 0.4, 3])
+		for cr in rule.get("colliders", []):
+			var band := Polygon2D.new()
+			band.set_meta("prop_part", true)
+			var x0: float = (-cr[0] if flip else cr[0]) - cr[2] / 2.0
+			band.polygon = PackedVector2Array([Vector2(x0, 0), Vector2(x0 + cr[2], 0), Vector2(x0 + cr[2], cc[4]), Vector2(x0, cc[4])])
+			band.color = Color(cc[0], cc[1], cc[2], cc[3])
+			band.z_index = -10
+			band.z_as_relative = false
+			add_child(band)
 	# 충돌 (여러 개: 문 기둥처럼 가운데를 비우는 거대 구조물)
 	if rule.has("colliders") and solid:
 		var mb := StaticBody2D.new()

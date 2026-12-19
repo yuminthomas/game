@@ -1,0 +1,13 @@
+{
+ "_comment": "쓰러진 거대 석상: 기단에 발만 남고, 몸통은 앞으로 누웠고 머리는 끝에, 떨어진 손은 몸통 앞 (decided)",
+ "size": [270, 96], "bottom": 1,
+ "parts": [
+  {"part": "plinth", "x": 4, "y": 40, "w": 56, "h": 56, "top": 16},
+  {"part": "block", "x": 12, "y": 22, "w": 16, "h": 26, "top": 5, "solid": false, "break": {"steps": [[14, 6]]}},
+  {"part": "block", "x": 34, "y": 26, "w": 16, "h": 22, "top": 5, "solid": false},
+  {"part": "statue_torso", "x": 64, "y": 50, "w": 150, "h": 40},
+  {"part": "statue_head", "x": 212, "y": 38, "w": 50, "h": 56},
+  {"part": "statue_hand", "x": 132, "y": 58, "w": 32, "h": 36, "solid": false},
+  {"part": "rubble", "x": 52, "y": 82, "w": 24, "h": 13, "n": 2, "solid": false}
+ ]
+}

@@ -1,0 +1,55 @@
+{
+ "_comment": "계단 단상: 넓은 단 + 앞 가운데 계단, 뒤 모서리에 부서진 기둥 받침 둘 (decided)",
+ "size": [
+  152,
+  84
+ ],
+ "bottom": 1,
+ "parts": [
+  {
+   "part": "column",
+   "x": 8,
+   "y": 14,
+   "w": 16,
+   "h": 36,
+   "broken": 1,
+   "drums": 1,
+   "solid": false
+  },
+  {
+   "part": "column",
+   "x": 126,
+   "y": 20,
+   "w": 16,
+   "h": 30,
+   "broken": 1,
+   "drums": 1,
+   "seed": 1,
+   "solid": false
+  },
+  {
+   "part": "dais",
+   "x": 0,
+   "y": 38,
+   "w": 152,
+   "h": 46,
+   "top": 20
+  },
+  {
+   "part": "stairs",
+   "x": 54,
+   "y": 58,
+   "w": 44,
+   "h": 26,
+   "solid": false
+  }
+ ],
+ "colliders": [
+  [
+   0,
+   60,
+   150,
+   23
+  ]
+ ]
+}

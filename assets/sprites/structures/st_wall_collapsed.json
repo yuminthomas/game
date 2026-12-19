@@ -1,0 +1,17 @@
+{
+ "size": [
+  204,
+  72
+ ],
+ "bottom": 1,
+ "colliders": [
+  [
+   -17.0,
+   -5.0,
+   170,
+   10
+  ]
+ ],
+ "rule": {},
+ "_comment": "tools/art/kit.py 가 data/structures/st_wall_collapsed.json 에서 만든 것. 손대지 않는다."
+}

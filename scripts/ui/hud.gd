@@ -126,10 +126,11 @@ func _process(delta: float) -> void:
 	potion_box.count_text = str(pd.potion_charges)
 	potion_box.dim = pd.potion_charges <= 0
 	potion_box.queue_redraw()
-	# 방문 기록 (미니맵 안개)
-	var vc := Vector2i(pl.global_position / 64.0)
-	for dy in range(-2, 3):
-		for dx in range(-3, 4): visited[vc + Vector2i(dx, dy)] = true
+	# 방문 기록 (미니맵 안개): 오픈월드는 World 가 탐험 칸을 기억한다 (저장됨). 예전 구역·시험 구역만 여기서
+	if not (Game.world is World):
+		var vc := Vector2i(pl.global_position / 64.0)
+		for dy in range(-2, 3):
+			for dx in range(-3, 4): visited[vc + Vector2i(dx, dy)] = true
 	queue_redraw()
 
 func _draw() -> void:
@@ -170,7 +171,7 @@ func _draw() -> void:
 	# --- 우상단: 미니맵, 구역 이름, 시간, 크로노포스
 	draw_set_transform(Vector2(vs.x - 4 - sm.end.x, 4 + sm.position.y), 0, Vector2(sc, sc))
 	var mm := Vector2(150, 100) if big_minimap else Vector2(96, 64)
-	if Game.world and Game.world.has_method("bounds"):
+	if Game.world and Game.world.has_method("bounds") and not (Game.world is World):
 		var bb: Rect2 = Game.world.bounds()
 		var asp := bb.size.x / maxf(1, bb.size.y)
 		mm.y = clampf(mm.x / asp, 40, 110)
@@ -271,6 +272,9 @@ func _boss_target(pl: Player) -> Enemy:
 
 func _draw_minimap(r: Rect2) -> void:
 	var w = Game.world
+	if w is World:
+		_draw_world_minimap(r, w)
+		return
 	if w == null or not w.has_method("minimap_texture"): return
 	var b: Rect2 = w.bounds()
 	var tex: Texture2D = w.minimap_texture()
@@ -283,13 +287,63 @@ func _draw_minimap(r: Rect2) -> void:
 		for cx in cells.x:
 			if not visited.has(Vector2i(cx, cy)):
 				draw_rect(Rect2(r.position + Vector2(cx * 64 * sx, cy * 64 * sy), Vector2(64 * sx + 1, 64 * sy + 1)).intersection(r), Color(0.03, 0.04, 0.08, 1.0))
-	# 포탈: 가 보지 않은 곳이어도 문틀 아이콘으로 보인다 (구역 출구, 11단계 [6])
-	for p in w.find_children("*", "Portal", true, false):
-		portal_icon(self, r.position + p.global_position * Vector2(sx, sy), 1.0 if visited.has(Vector2i(p.global_position / 64.0)) else 0.6)
 	for e in Game.enemies():
 		if not e.dead and visited.has(Vector2i(e.global_position / 64.0)):
 			draw_rect(Rect2(r.position + e.global_position * Vector2(sx, sy) - Vector2(1, 1), Vector2(2, 2)), Color(1, 0.4, 0.4) if not e.def.get("infinite", false) else Color(0.9, 0.8, 0.5))
 	var pp: Vector2 = r.position + Game.player.global_position * Vector2(sx, sy)
+	draw_rect(Rect2(pp - Vector2(1.5, 1.5), Vector2(3, 3)), UITheme.CRYSTAL)
+
+## 15단계 오픈월드 미니맵: 플레이어 둘레 사각형 (칸 하나 = 1px), 탐험한 곳만 밝다. 빠른 이동 지점·적·랜드마크 방향
+var _fog_tex: ImageTexture
+var _fog_ver := -1
+func _fog_texture(w: World) -> ImageTexture:
+	if _fog_ver != w.explored_version or _fog_tex == null:
+		_fog_ver = w.explored_version
+		var data := PackedByteArray(); data.resize(w.explored.size() * 2)
+		for i in w.explored.size():
+			data[i * 2] = 8
+			data[i * 2 + 1] = 0 if w.explored[i] != 0 else 255
+		var img := Image.create_from_data(w.explore_size.x, w.explore_size.y, false, Image.FORMAT_LA8, data)
+		if _fog_tex and _fog_tex.get_size() == Vector2(img.get_size()): _fog_tex.update(img)
+		else: _fog_tex = ImageTexture.create_from_image(img)
+	return _fog_tex
+
+func _draw_world_minimap(r: Rect2, w: World) -> void:
+	var o := Vector2(w.origin) * 16.0
+	var pc: Vector2 = (Game.player.global_position - o) / 16.0          # 지형 그림 안 칸 좌표
+	var src := Rect2((pc - r.size * 0.5).round(), r.size)
+	draw_rect(r, Color(0.03, 0.04, 0.08, 1.0))
+	var inter := src.intersection(Rect2(Vector2.ZERO, Vector2(w.size)))
+	if inter.has_area():
+		var dst := Rect2(r.position + inter.position - src.position, inter.size)
+		draw_texture_rect_region(w.minimap_texture(), dst, inter)
+		var ec := float(w.cfg.explore_cell)
+		draw_texture_rect_region(_fog_texture(w), dst, Rect2(inter.position / ec, inter.size / ec))
+	var to_mm := func(p: Vector2) -> Vector2: return r.position + (p - o) / 16.0 - src.position
+	# 빠른 이동 지점 (켠 곳만 밝게)
+	if Game.wm:
+		for f in Game.wm.fast_travel_points():
+			var q: Vector2 = to_mm.call(f.pos)
+			if r.grow(-2).has_point(q) and (f.open or w.is_explored(f.pos)):
+				portal_icon(self, q, 1.0 if f.open else 0.5)
+	for e in Game.enemies():
+		var q: Vector2 = to_mm.call(e.global_position)
+		if not e.dead and r.has_point(q):
+			draw_rect(Rect2(q - Vector2(1, 1), Vector2(2, 2)), Color(1, 0.4, 0.4) if e.rank == "normal" else Color(1, 0.75, 0.3))
+	# 랜드마크: 미니맵 밖이면 가장자리에 작은 마름모
+	for lm in w.landmarks():
+		var q: Vector2 = to_mm.call(lm.pos)
+		var inside := r.grow(-3).has_point(q)
+		if not inside:
+			var c := r.get_center()
+			var d := q - c
+			var k := minf((r.size.x * 0.5 - 3) / maxf(0.01, absf(d.x)), (r.size.y * 0.5 - 3) / maxf(0.01, absf(d.y)))
+			q = c + d * k
+		var lc := Color(0.75, 0.95, 1.0, 0.9 if inside else 0.6)
+		q = q.round()
+		draw_rect(Rect2(q + Vector2(-1, -2), Vector2(2, 4)), lc)
+		draw_rect(Rect2(q + Vector2(-2, -1), Vector2(4, 2)), lc)
+	var pp: Vector2 = r.position + r.size * 0.5
 	draw_rect(Rect2(pp - Vector2(1.5, 1.5), Vector2(3, 3)), UITheme.CRYSTAL)
 
 ## 포탈 아이콘: 작은 문틀(기둥 둘 + 윗돌) + 안쪽 빛. p = 아이콘 밑 가운데
@@ -304,6 +358,16 @@ static func portal_icon(ci: CanvasItem, p: Vector2, a := 1.0, k := 1.0) -> void:
 
 func on_zone_changed() -> void:
 	visited.clear()
+	zone_title_t = 4.0
+
+## 15단계: 장소가 바뀌면 화면 위에 장소 이름이 잠깐 (같은 이름이 금방 다시 뜨지 않게)
+var _last_title := ""
+var _last_title_t := -100.0
+func on_place_changed(nm: String) -> void:
+	var now := Time.get_ticks_msec() / 1000.0
+	if nm == _last_title and now - _last_title_t < float(Data.raw.world.get("place_title_repeat", 30.0)): return
+	_last_title = nm
+	_last_title_t = now
 	zone_title_t = 4.0
 
 func _bar(r: Rect2, ratio: float, fill: Color, bg: Color) -> void:

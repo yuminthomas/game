@@ -303,6 +303,10 @@ def build():
     for kind in ("dew_slime", "thorn_rabbit", "dummy", "test_brute"):
         im, nim = monster(kind)
         save(im, f"enemies/{kind}", nim); n += 1
+    import monsters                                           # 15단계 5: 번영의 숲 몬스터 (정예·중간보스는 큰 프레임)
+    for kind in monsters.KINDS:
+        (im, nim), _F = monsters.monster(kind)
+        save(im, f"enemies/{kind}", nim); n += 1
     return n
 
 

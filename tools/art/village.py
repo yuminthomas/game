@@ -80,6 +80,9 @@ def hall():
     cv.alpha[24:30, x0 + 6:x1] = False
     for (a, b, d) in ((x0, x0 + 6, 4), (x1 - 8, x1, 6)):  # 무너진 가장자리 계단
         face(cv, a, 46 - d, b - a, d, TOP, N_TOP, 2.0)
+    # 15단계 [4]: 안쪽 바닥에 떨어진 지붕 돌 — 그냥 어두운 사각형이 아니라 '지붕이 무너져 안이 보임'으로 읽히게
+    for (bx, by, bw, bh) in ((x0 + 8, 52, 16, 10), (x0 + 26, 56, 12, 8), (x1 - 22, 50, 14, 12)):
+        sbox(cv, rng, bx, by, bw, 3, bh - 3, 2, bricks=False)
     # 앞면: 가운데 아치 문, 양쪽 창 둘
     arch_hole(cv, 68, 100, 24, 44, 4)
     for wx in (22, 122):
@@ -151,6 +154,8 @@ def house():
     face(cv, 66, 34, W - 66, 10, FRONT, N_FRONT, 1.2)    # 안쪽 벽
     face(cv, 66, 44, W - 66, 8, INNER, N_TOP, 0.6)
     face(cv, 54, 28, 12, 3, TOP, N_TOP, 2.0); face(cv, 66, 34, W - 66, 1, TOP, N_TOP, 2.0)
+    for (bx, by, bw, bh) in ((70, 44, 10, 8), (82, 46, 9, 6)):   # 15단계 [4]: 떨어진 지붕 돌 (안쪽 바닥 위)
+        sbox(cv, rng, bx, by, bw, 2, bh - 2, 1, bricks=False)
     arch_hole(cv, 38, 70, 18, 30, 3)
     hole(cv, 12, 66, 10, 12)
     face(cv, 0, 54, W, 2, SIDE, N_FRONT, 1.0)

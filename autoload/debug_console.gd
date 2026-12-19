@@ -8,6 +8,10 @@ var history: Array[String] = []
 var hist_i := 0
 
 const HELP := [
+	["tp <장소id> | tp <칸x> <칸y> | tp ft <id>", "순간이동 (오픈월드)"],
+	["places / where", "장소 목록 / 지금 칸·청크·장소·스트리밍 통계"],
+	["chunks / regions", "청크 경계 / 지역·장소 경계 표시"],
+	["save / newgame / world / testzone", "저장 / 새로 시작 / 오픈월드로 / 시험 구역"],
 	["help", "명령 목록"],
 	["level <n>", "레벨 설정"],
 	["exp <n>", "경험치 지급"],
@@ -28,7 +32,6 @@ const HELP := [
 	["points <n>", "스탯 포인트 지급"],
 	["look <머리 0-5> <망토 0-5>", "머리색·망토색"],
 	["list <weapons|skills|armor|items|monsters>", "id 목록"],
-	["zone <awakening|wind_meadow|ardea|test>", "구역 이동"],
 	["time <dawn|day|sunset|night|stop|go>", "시간대 바꾸기 / 시간 멈춤"],
 	["quality <low|mid|high>", "그래픽 품질"],
 	["weather <clear|overcast|rain|fog>", "날씨 바꾸기"],
@@ -215,12 +218,52 @@ func run(text: String) -> String:
 			pd.appearance.hair = int(a[1]) if a.size() > 1 else 0
 			pd.appearance.cape = int(a[2]) if a.size() > 2 else 0
 			pd.changed.emit("equipment"); return "외형 변경"
-		"zone":
-			if a.size() < 2 or Game.zones == null: return "사용법: zone <id>"
-			var z := a[1]
-			if z != "test" and not Data.raw.zones.zones.has(z): return "없는 구역"
-			Game.zones.start(z, a[2] if a.size() > 2 else "")
-			return "구역 이동: " + z
+		"tp":
+			# 15단계: tp <장소id> | tp <세계 칸 x> <y> | tp ft <빠른 이동 id>
+			if Game.wm == null or Game.world == null or not (Game.world is World): return "오픈월드가 아니다 (newgame)"
+			var w: World = Game.world
+			if a.size() >= 3 and a[1] == "ft":
+				Game.wm.fast_travel(a[2], true); return "빠른 이동: " + a[2]
+			if a.size() >= 3 and a[1].is_valid_int():
+				var p := Vector2(int(a[1]), int(a[2])) * 16 + Vector2(8, 8)
+				Game.wm.teleport(p, false); return "순간이동 칸 (%s, %s)" % [a[1], a[2]]
+			if a.size() >= 2:
+				var pl2 := w.find_place(a[1])
+				if pl2.is_empty(): return "없는 장소. places 로 목록"
+				var rr: Array = pl2.def.get("spawn", [pl2.def.rect[0] + pl2.def.rect[2] * 0.5, pl2.def.rect[1] + pl2.def.rect[3] * 0.5])
+				Game.wm.teleport(w.region_px(pl2.region, Vector2(rr[0], rr[1])), false)
+				return "순간이동: " + pl2.def.name
+			return "사용법: tp <장소id> | tp <칸x> <칸y> | tp ft <빠른이동id>"
+		"places":
+			if not (Game.world is World): return "오픈월드가 아니다"
+			var out := []
+			for pl2 in Game.world.place_list: out.append("%s(%s)" % [pl2.def.id, pl2.def.name])
+			return ", ".join(out)
+		"where":
+			if not (Game.world is World) or pl == null: return "-"
+			var w: World = Game.world
+			var c := Vector2i(floor(pl.global_position.x / 16), floor(pl.global_position.y / 16))
+			var pl2 := w.place_at(pl.global_position)
+			return "칸 %s 청크 %s 장소 %s 불러온 청크 %d (반경 %d) 불러옴 %d 해제 %d 가장 긴 청크 붙이기 %.1fms (순간이동 %.1fms) 오브젝트 나눠 붙이기 %.1fms" % [str(c), str(w.chunk_of(pl.global_position)),
+				pl2.def.id if not pl2.is_empty() else "-", w.loaded.size(), w.radius(), w.stats.loads, w.stats.unloads, w.stats.max_attach_ms, w.stats.max_sync_ms, w.stats.max_step_ms]
+		"chunks", "regions":
+			if not (Game.world is World): return "오픈월드가 아니다"
+			var key := "debug_" + cmd
+			var on = not Settings.get_value("debug", key, false)
+			Settings.set_value("debug", key, on)
+			WorldDebug.ensure(Game.world)
+			return ("청크 경계" if cmd == "chunks" else "지역·장소 경계") + (" 표시 켜짐" if on else " 표시 꺼짐")
+		"save":
+			return "저장했다" if Game.wm and Game.wm.save_game() else "저장 실패"
+		"newgame":
+			WorldManager.delete_save()
+			Game.new_game()
+			Game.wm.start(false)
+			return "새로 시작"
+		"world":
+			Game.wm.start(true); return "오픈월드로"
+		"testzone":
+			Game.wm.start_test(); return "시험 구역"
 		"time":
 			var t := a[1] if a.size() > 1 else "day"
 			if t == "stop": DayNight.paused = true; return "시간 멈춤"

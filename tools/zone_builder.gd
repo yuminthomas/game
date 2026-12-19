@@ -1,6 +1,6 @@
 class_name ZoneBuilder
 extends RefCounted
-## 구역 장면 생성 도우미 (6단계, 원칙 0: 직선·직각). tools/build_zones.tscn 이 쓴다.
+## 지형·오브젝트 생성 도우미 (6단계, 원칙 0: 직선·직각). 15단계부터 tools/build_world 가 지역 하나(256×256 칸)를 통째로 만들 때 쓴다.
 ## 지형은 꼭짓점 격자(칸 수 + 1)로 정의하고, 칸마다 네 꼭짓점으로 웡 오토타일 번호를 고른다.
 ## 모든 영역·길은 직사각형 조각을 이어 붙여 만든다: 경계는 수평·수직으로 달리다 불규칙한 간격으로 직각으로 꺾인다.
 ## 높이: rim(높은 땅 윗면) 아래쪽에 face(절벽 옆면)가 face_h 칸 붙고, 계단(stairs)만 오르내릴 수 있다. void 는 낭떠러지.
@@ -32,6 +32,11 @@ var keepout: Array = []
 var tree_mix := {"round": 4, "tall": 2, "small": 2}
 var leaf_pref := []                 # (8단계부터 쓰지 않음 — 색 조합 6개를 고르게)
 var _codes := PackedByteArray()
+## 15단계: 흩뿌리기 범위 (칸, 비면 전체) — 장소마다 밀도를 다르게
+var scope := Rect2()
+## 15단계: 걸을 수 있는 칸까지 거리 (칸, 최대 DWALK_MAX) — 화면에 보일 일 없는 깊은 숲에는 나무를 두지 않는다
+var _dwalk := PackedByteArray()
+const DWALK_MAX := 18
 
 const TREE_COLOR_COUNT := 6       # 8단계 나무 색 조합 수 (tools/art/trees.py COLORS)
 ## 12단계 [3] 바닥 무늬 무리 (decided): 칸 수 TEX_CLUSTER_AREA 마다 무리 하나, 반지름 TEX_CLUSTER_R 칸, 무리 안 칸의 TEX_CLUSTER_FILL 만 무늬
@@ -51,6 +56,38 @@ func _init(zone_id: String, width: int, height: int, s: int) -> void:
 	for k in LAYERS:
 		var a := PackedByteArray(); a.resize((w + 1) * (h + 1)); vmask[k] = a
 
+## 흩뿌리기 자리 (px): scope 안
+func rand_px() -> Vector2:
+	var r := scope if scope.has_area() else Rect2(0, 0, w, h)
+	return Vector2(rng.randf_range(r.position.x * T, r.end.x * T), rng.randf_range(r.position.y * T, r.end.y * T)).round()
+
+func rand_cell_f(margin := 0.0) -> Vector2:
+	var r := scope if scope.has_area() else Rect2(0, 0, w, h)
+	return Vector2(rng.randf_range(r.position.x + margin, r.end.x - margin), rng.randf_range(r.position.y + margin, r.end.y - margin))
+
+## 걸을 수 있는 칸까지 거리 (다중 시작 BFS, 지형이 바뀌면 다시)
+func dist_walk(c: Vector2i) -> int:
+	if c.x < 0 or c.y < 0 or c.x >= w or c.y >= h: return DWALK_MAX
+	if _dwalk.is_empty():
+		_dwalk.resize(w * h)
+		_dwalk.fill(DWALK_MAX)
+		var q: Array[Vector2i] = []
+		for y in h:
+			for x in w:
+				if cell_code(x, y) != 0 and cell_code(x, y) != 7:
+					_dwalk[y * w + x] = 0; q.append(Vector2i(x, y))
+		var head := 0
+		while head < q.size():
+			var cur := q[head]; head += 1
+			var d := _dwalk[cur.y * w + cur.x] + 1
+			if d >= DWALK_MAX: continue
+			for o in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+				var n: Vector2i = cur + o
+				if n.x < 0 or n.y < 0 or n.x >= w or n.y >= h: continue
+				if _dwalk[n.y * w + n.x] > d:
+					_dwalk[n.y * w + n.x] = d; q.append(n)
+	return _dwalk[c.y * w + c.x]
+
 # ---------- 꼭짓점 지형 ----------
 func vi(x: int, y: int) -> int:
 	return y * (w + 1) + x
@@ -58,6 +95,7 @@ func vi(x: int, y: int) -> int:
 func set_v(layer: String, x: int, y: int, on := true) -> void:
 	if x < 0 or y < 0 or x > w or y > h: return
 	_codes = PackedByteArray()
+	_dwalk = PackedByteArray()
 	if layer == "walk": walk[vi(x, y)] = 1 if on else 0
 	else: vmask[layer][vi(x, y)] = 1 if on else 0
 
@@ -126,7 +164,7 @@ func _leg(layer: String, a: Vector2i, b: Vector2i, width: int, walkable: bool, j
 ## 풀밭 무늬 대신 숲 바닥 조각 (직교 덩어리 몇 개)
 func meadow_patches(count: int, rmin := 2.0, rmax := 5.0, avoid: Array = []) -> void:
 	for i in count:
-		var c := Vector2(rng.randf_range(2, w - 2), rng.randf_range(2, h - 2))
+		var c := rand_cell_f(2)
 		if avoid.any(func(r): return r.has_point(c)): continue
 		area("meadow", c, Vector2(rng.randf_range(rmin, rmax), rng.randf_range(rmin * 0.6, rmax * 0.7)), 1, false)
 
@@ -286,13 +324,23 @@ func build_tiles(tileset: TileSet) -> void:
 	# 무리 자리는 따로 쓰는 난수로 정해 오브젝트 배치 난수 순서는 그대로.
 	var crng := RandomNumberGenerator.new()
 	crng.seed = seed * 7919 + 11
-	var clusters := []
+	# 15단계: 무리를 8칸 칸막이에 나눠 두고 둘레 칸막이만 본다 (256×256 지역에서 무리 1000개를 칸마다 다 보면 너무 느림)
+	var buckets := {}
 	for i in maxi(3, int(w * h / TEX_CLUSTER_AREA)):
-		clusters.append([Vector2(crng.randf_range(0, w), crng.randf_range(0, h)), crng.randf_range(TEX_CLUSTER_R.x, TEX_CLUSTER_R.y)])
+		var cc := Vector2(crng.randf_range(0, w), crng.randf_range(0, h))
+		var bk := Vector2i(cc / 8.0)
+		if not buckets.has(bk): buckets[bk] = []
+		buckets[bk].append([cc, crng.randf_range(TEX_CLUSTER_R.x, TEX_CLUSTER_R.y)])
 	for y in h:
 		for x in w:
 			var hv := absi(hash(Vector2i(x, y) * seed)) % 100
-			var in_cluster := clusters.any(func(c): return (c[0] as Vector2).distance_to(Vector2(x + 0.5, y + 0.5)) < c[1])
+			var in_cluster := false
+			var here := Vector2(x + 0.5, y + 0.5)
+			var hb := Vector2i(here / 8.0)
+			for by in range(-1, 2):
+				for bx in range(-1, 2):
+					for c in buckets.get(hb + Vector2i(bx, by), []):
+						if (c[0] as Vector2).distance_to(here) < c[1]: in_cluster = true
 			# 풀: 무리 안 TEX_CLUSTER_FILL, 무리 밖은 TEX_SPARSE 만 무늬 (넓은 빈 곳이 남는다)
 			var marked := hv < int((TEX_CLUSTER_FILL if in_cluster else TEX_SPARSE) * 100)
 			var variant := 1 + hv % 3 if marked else 0
@@ -324,16 +372,10 @@ func shore_row(x: int, y: int) -> int:
 	if corners("meadow", x, y) != 0: return 1
 	return 0
 
-func build_blockers() -> void:
-	var body := StaticBody2D.new()
-	body.name = "Blockers"
-	body.collision_layer = 4
-	body.collision_mask = 0
-	add(body)
-	# 14단계 [6]: 충돌을 반 칸(8px 사분면) 단위로 — 그림(웡 타일)은 칸을 네 사분면으로 나눠 꼭짓점 값대로 칠하므로,
-	# 칸 단위로 막으면 윗면 가장자리·옆벽 아래에 8px 씩 '보이지 않는 벽'이 생겼다. 절벽 칸(5)은 사분면마다:
-	# 옆벽 꼭짓점이면 막힘, 윗면과 땅이 섞인 칸에서는 땅 쪽 사분면을 막아 윗면↔땅 사이 벽을 그림 경계에 둔다.
-	var H := T / 2
+## 충돌 사분면 지도 (반 칸 = 8px, 1 = 막힘). 14단계 [6]: 칸 단위로 막으면 윗면 가장자리·옆벽 아래에 8px 씩 '보이지 않는 벽'이 생겼다 —
+## 그림(웡 타일)은 칸을 네 사분면으로 나눠 꼭짓점 값대로 칠하므로 충돌도 사분면마다. 절벽 칸(5)은 사분면마다:
+## 옆벽 꼭짓점이면 막힘, 윗면과 땅이 섞인 칸에서는 땅 쪽 사분면을 막아 윗면↔땅 사이 벽을 그림 경계에 둔다.
+func blocker_quads() -> PackedByteArray:
 	var blk := PackedByteArray(); blk.resize(w * 2 * h * 2)
 	for y in h:
 		for x in w:
@@ -352,23 +394,37 @@ func build_blockers() -> void:
 					elif on_rim: b2 = false
 					else: b2 = has_rim               # 땅 쪽: 윗면과 맞닿은 칸이면 막음 (옆 가장자리 벽), 옆벽 아래·옆이면 열림
 				if b2: blk[(y * 2 + qs[i].y) * w * 2 + x * 2 + qs[i].x] = 1
-	for qy in h * 2:
-		var qx := 0
-		while qx < w * 2:
+	return blk
+
+## 사분면 지도의 칸 범위 r(칸) 안만 가로 줄로 묶어 충돌 모양을 body 에 넣는다
+func emit_blockers(blk: PackedByteArray, body: Node, r: Rect2i) -> void:
+	var H := T / 2
+	for qy in range(r.position.y * 2, r.end.y * 2):
+		var qx := r.position.x * 2
+		while qx < r.end.x * 2:
 			if blk[qy * w * 2 + qx] == 0:
 				qx += 1; continue
 			var q0 := qx
-			while qx < w * 2 and blk[qy * w * 2 + qx] == 1: qx += 1
+			while qx < r.end.x * 2 and blk[qy * w * 2 + qx] == 1: qx += 1
 			var cs := CollisionShape2D.new()
-			var r := RectangleShape2D.new(); r.size = Vector2((qx - q0) * H, H)
-			cs.shape = r
+			var rs := RectangleShape2D.new(); rs.size = Vector2((qx - q0) * H, H)
+			cs.shape = rs
 			cs.position = Vector2((q0 + qx) * H / 2.0, qy * H + H / 2.0)
-			add(cs, body)
+			body.add_child(cs)
+
+func build_blockers() -> void:
+	var body := StaticBody2D.new()
+	body.name = "Blockers"
+	body.collision_layer = 4
+	body.collision_mask = 0
+	add(body)
+	emit_blockers(blocker_quads(), body, Rect2i(0, 0, w, h))
 	for rr in [Rect2(-T, -T, (w + 2) * T, T), Rect2(-T, h * T, (w + 2) * T, T), Rect2(-T, 0, T, h * T), Rect2(w * T, 0, T, h * T)]:
 		var cs := CollisionShape2D.new()
 		var r := RectangleShape2D.new(); r.size = rr.size
 		cs.shape = r; cs.position = rr.get_center()
-		add(cs, body)
+		body.add_child(cs)
+	own(body)
 
 func make_containers() -> void:
 	decor = Node2D.new(); decor.name = "Decor"; add(decor)
@@ -439,6 +495,8 @@ func placement_ok(kind: String, pos_in: Vector2) -> bool:
 		if near_path(pos + Vector2(dx, -2), 0): return false
 	return true
 
+static var _NO_FLIP := RegEx.create_from_string("^(st_|v_|giant_|pillar|ruin_wall|arch|block|rubble|statue|stairs|windmill|torch|device|chronolith|meridian|rock|well|fountain|stone_|fence|plaza|brazier|lantern)")
+
 ## 오브젝트를 놓는다 (편집 가능한 Prop 노드). 배치 규칙에 걸리면 놓지 않고 null.
 func prop(kind: String, pos: Vector2, solid := true, parent: Node = null, tint_amount := 0.03, on_path := false) -> Prop:
 	if not on_path and not placement_ok(kind, pos):
@@ -448,7 +506,8 @@ func prop(kind: String, pos: Vector2, solid := true, parent: Node = null, tint_a
 	p.kind = kind
 	p.position = pos.round()
 	p.solid = solid
-	p.flip = rng.randf() < 0.5 and not RegEx.create_from_string("^(ruin_house|statue|stairs|windmill|torch|device|chronolith|meridian)").search(kind)
+	# 돌·구조물·바위는 오른쪽 옆면이 어둡게 그려져 있어 좌우로 뒤집으면 명암 규칙(ART_STYLE 10장 3)이 깨진다 → 뒤집지 않음
+	p.flip = rng.randf() < 0.5 and not _NO_FLIP.search(kind)
 	# 개체마다 아주 약한 명도 차이 (색상은 팔레트 그대로)
 	var v := 1.0 + rng.randf_range(-tint_amount, tint_amount)
 	p.tint = Color(v, v, v)
@@ -498,7 +557,7 @@ func scatter_bushes(clusters: int, avoid: Array = []) -> void:
 	var done := 0
 	for i in clusters * 30:
 		if done >= clusters: break
-		var p := Vector2(rng.randf_range(0, w * T), rng.randf_range(0, h * T))
+		var p := rand_px()
 		var c := Vector2i(p / T)
 		if not cell_code(c.x, c.y) in GROUND: continue
 		if dist_to_forest(c, 4) > 3: continue
@@ -520,12 +579,14 @@ func scatter_bushes(clusters: int, avoid: Array = []) -> void:
 
 ## 숲: 막힌 칸과 가장자리에 나무를 빽빽하게, 안쪽으로 갈수록 듬성하게
 func scatter_forest(edge_spill := 2, density := 1.0) -> void:
-	var tries := int(w * h * 0.75 * density)          # 7단계: 상자 나무는 크고 또렷해 덜 빽빽하게
+	var sr := scope if scope.has_area() else Rect2(0, 0, w, h)
+	var tries := int(sr.size.x * sr.size.y * 0.75 * density)          # 7단계: 상자 나무는 크고 또렷해 덜 빽빽하게
 	for i in tries:
-		var p := Vector2(rng.randi_range(0, w * T), rng.randi_range(0, h * T))
+		var p := rand_px()
 		var c := Vector2i(p / T)
 		var code := cell_code(c.x, c.y)
 		var inside := code == 0
+		if inside and dist_walk(c) >= DWALK_MAX - 2: continue      # 15단계: 어디서도 보이지 않는 깊은 숲은 비운다
 		if not inside and not code in GROUND: continue
 		var df := 0 if inside else dist_to_forest(c, edge_spill + 1)
 		if not inside and df > edge_spill: continue
@@ -547,7 +608,7 @@ func scatter_groves(count: int, avoid: Array = [], per := Vector2i(2, 4)) -> voi
 	var placed_n := 0
 	for i in count * 40:
 		if placed_n >= count: break
-		var c0 := Vector2(rng.randf_range(4, w - 4), rng.randf_range(4, h - 4))
+		var c0 := rand_cell_f(4)
 		if not cell_code(int(c0.x), int(c0.y)) in GROUND or dist_to_forest(Vector2i(c0), 3) < 3: continue
 		if avoid.any(func(r): return r.has_point(c0)): continue
 		var n := rng.randi_range(per.x, per.y)
@@ -571,7 +632,7 @@ func scatter_small(kinds: Array, count: int, radius: float, where := GROUND, par
 	var per: int = maxi(1, cluster)
 	for i in count * 30:
 		if done >= count: break
-		var center := Vector2(rng.randi_range(0, w * T), rng.randi_range(0, h * T))
+		var center := rand_px()
 		var put := 0
 		for j in (per * 6 if cluster > 0 else 1):
 			if put >= per or done >= count: break
@@ -593,7 +654,7 @@ func glow_flora(count: int, avoid: Array = []) -> void:
 	var done := 0
 	for i in count * 40:
 		if done >= count: break
-		var p := Vector2(rng.randi_range(0, w * T), rng.randi_range(0, h * T))
+		var p := rand_px()
 		var c := Vector2i(p / T)
 		if not cell_code(c.x, c.y) in GROUND or avoid.any(func(r): return r.has_point(p / T)): continue
 		var near_water := false

@@ -20,6 +20,7 @@ func _process(_d: float) -> void:
 func _draw() -> void:
 	if enemy == null or enemy.dead or enemy.ai != Enemy.A.TELEGRAPH: return
 	var a: Dictionary = enemy.cur_attack
+	if a.has("summon"): return          # 졸개 부르기는 바닥 예고 없음 (몸 빛으로만)
 	var cfg: Dictionary = Data.raw.graphics.telegraph
 	var k := clampf(enemy.ai_t / maxf(0.01, float(a.telegraph)), 0.0, 1.0)
 	var red: bool = a.get("unblockable", false)

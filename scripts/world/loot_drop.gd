@@ -27,10 +27,22 @@ static func spawn_book(pos: Vector2, key: String) -> LootDrop:
 	var d := LootDrop.new(); d.book_key = key
 	d._place(pos); return d
 
-func _place(pos: Vector2) -> void:
-	global_position = pos + Vector2(randf_range(-10, 10), randf_range(-8, 8))
+## 15단계: 청크가 다시 불러와질 때 기억해 둔 물건을 제자리에 (튀어 오르지 않고)
+static func restore(e: Dictionary) -> LootDrop:
+	var d := LootDrop.new()
+	d.item = e.get("item", {}); d.stack_id = e.get("stack", ""); d.count = int(e.get("count", 1)); d.book_key = e.get("book", "")
+	d._place(e.pos, true)
+	return d
+
+func _place(pos: Vector2, settled := false) -> void:
+	global_position = pos if settled else pos + Vector2(randf_range(-10, 10), randf_range(-8, 8))
 	add_to_group("loot")
 	Game.world.entities.add_child(self)
+	if settled:
+		bounces = 99
+		if not item.is_empty() and Data.grade_order.find(item.grade) >= 1:
+			glow_light = GlowLight.make(self, 26 + 6 * Data.grade_order.find(item.grade), Data.grade_color(item.grade), 0.5, Vector2(0, -6), 0.7)
+		return
 	# 통통 튀며 떨어진다 (data/graphics.json loot)
 	var lc: Dictionary = Data.raw.graphics.loot
 	vz = randf_range(float(lc.up[0]), float(lc.up[1]))

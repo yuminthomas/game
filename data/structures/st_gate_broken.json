@@ -1,0 +1,14 @@
+{
+ "_comment": "무너진 석문 (good_gate 기준을 부품 키트로 재현). 기단 → 기둥 → 기둥머리 → 윗돌, 윗돌 위쪽만 큰 계단으로 부서짐. 가운데 96px 지나감 (decided)",
+ "size": [178, 240], "bottom": 1,
+ "parts": [
+  {"part": "plinth", "x": 0, "y": 142, "w": 46, "h": 98, "top": 16},
+  {"part": "plinth", "x": 132, "y": 142, "w": 46, "h": 98, "top": 16, "seed": 1},
+  {"part": "column", "x": 4, "y": 70, "w": 38, "h": 82, "bricks": 1, "solid": false},
+  {"part": "column", "x": 136, "y": 70, "w": 38, "h": 82, "bricks": 1, "seed": 2, "solid": false},
+  {"part": "capital", "x": 0, "y": 60, "w": 46, "h": 12, "top": 2, "solid": false},
+  {"part": "capital", "x": 132, "y": 60, "w": 46, "h": 12, "top": 2, "solid": false},
+  {"part": "lintel", "x": 2, "y": 20, "w": 176, "h": 42, "top": 10, "solid": false,
+   "break": {"steps": [[16, 12], [16, 6], [30, 0], [16, 6], [24, 18], [16, 24], [14, 18], [42, 6]]}}
+ ]
+}

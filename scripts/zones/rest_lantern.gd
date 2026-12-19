@@ -1,6 +1,7 @@
 class_name RestLantern
 extends Interactable
 ## 쉼터 등불 (GDD 5-9): 쉬면 HP·물약이 다시 차고, 죽으면 여기서 부활한다.
+## 15단계: 빠른 이동 지점 — 켠 등불끼리 지도(M)에서 골라 순간이동한다. 쉬면 저장하고 지도를 연다.
 
 @export var lantern_id := "ardea"
 var sprite: Sprite2D
@@ -26,7 +27,7 @@ func _refresh() -> void:
 func interact(p: Node) -> void:
 	var first := not is_lit()
 	Game.data.flags["lantern_" + lantern_id] = true
-	Game.data.respawn = {"zone": Game.zones.current_id, "pos": global_position + Vector2(0, 14)}
+	Game.data.respawn = {"pos": global_position + Vector2(0, 14)}
 	p.hp = p.max_hp
 	Game.data.potion_charges = Game.data.potion_max
 	p.statuses.clear()
@@ -35,6 +36,8 @@ func interact(p: Node) -> void:
 	UiFx.spawn(get_parent(), global_position, "activate", Color(1, 0.82, 0.45))     # 14단계 [5]: 쉼터 활성화 (매끈한 고리)
 	Fx.text(global_position + Vector2(0, -40), "쉼터" if not first else "등불에 불이 켜졌다", Color(1, 0.9, 0.6))
 	_refresh()
+	if Game.wm: Game.wm.save_game()
+	if not first and Game.ui and Game.ui.windows.has("worldmap"): Game.ui.windows.worldmap.open_window()
 
 func _process(delta: float) -> void:
 	_t += delta

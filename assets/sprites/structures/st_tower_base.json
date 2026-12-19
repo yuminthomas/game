@@ -1,0 +1,23 @@
+{
+ "size": [
+  140,
+  180
+ ],
+ "bottom": 1,
+ "colliders": [
+  [
+   -41.0,
+   -14.0,
+   54,
+   26
+  ],
+  [
+   34.0,
+   -14.0,
+   48,
+   26
+  ]
+ ],
+ "rule": {},
+ "_comment": "tools/art/kit.py 가 data/structures/st_tower_base.json 에서 만든 것. 손대지 않는다."
+}

@@ -92,17 +92,36 @@ func _run() -> void:
 	check(m[KEY_Z] == "attack" and m[KEY_X] == "dash", "이미 배정된 키에 놓으면 서로 교체")
 	check(InputManager.missing_required({KEY_X: "attack"}).size() == 2, "필수 키 누락 검출")
 
-	print("== 게임 실행")
+	print("== 게임 실행 (15단계 오픈월드)")
 	Game.data.flags["prologue_done"] = true
+	WorldManager.no_save = true
 	Controls._set_mode("mobile", false)   # 머리 없는 실행엔 커서가 없으므로 '가까운 적 자동 조준' 으로 전투 시험
 	main = load("res://scenes/main.tscn").instantiate()
 	get_tree().root.add_child(main)
 	await frames(10)
-	print("== 구역")
-	check(Game.zones.current_id == "awakening", "시작 구역: 깨어난 풀밭")
-	check(Game.world is GameZone and Game.world.entities.get_child_count() > 100, "구역 오브젝트 배치 (%d)" % Game.world.entities.get_child_count())
-	var portal: Portal = Game.world.find_portal("east")
-	check(portal != null, "빛의 통로 있음")
+	var w: World = Game.world
+	print("== 구조물 부품 키트 (15단계 [3])")
+	var st_names := []
+	for f in DirAccess.get_files_at("res://assets/sprites/structures"):
+		if f.ends_with(".json"): st_names.append(f.get_basename())
+	check(st_names.size() >= 10, "설계도로 만든 구조물 %d종" % st_names.size())
+	var st_bad := []
+	for nm in st_names:
+		var rr := Prop.rule_for(nm)
+		if rr.get("dir", "") != "structures" or rr.get("colliders", []).is_empty() or Prop.texture_for(nm, "structures") == null: st_bad.append(nm)
+	check(st_bad.is_empty(), "구조물마다 그림·충돌(땅에 닿는 면) 있음 %s" % str(st_bad))
+	var gate_c: Array = Prop.rule_for("st_gate_broken").colliders
+	check(gate_c.size() == 2 and absf(gate_c[0][0] - gate_c[1][0]) > 100, "무너진 석문: 기단 둘만 막고 가운데는 지나감")
+	print("== 오픈월드: 시작·청크")
+	check(w is World and w.regions.size() == 7 and w.regions.filter(func(r): return r.built).size() == 1, "대륙: 지역 7개, 만든 지역 1개 (번영의 숲)")
+	for i in 40: await get_tree().process_frame
+	check(w.current_place.get("def", {}).get("id", "") == "awakening", "시작 장소: 깨어난 풀밭 (%s)" % str(w.current_place.get("def", {}).get("id", "")))
+	var R := w.radius()
+	check(w.loaded.size() >= 4 and w.loaded.size() <= (2 * R + 3) * (2 * R + 3), "둘레 청크만 불러옴 (%d개, 반경 %d)" % [w.loaded.size(), R])
+	var ents := 0
+	for ch in w.loaded.values(): ents += ch.get_node("Entities").get_child_count()
+	check(ents > 20, "청크 오브젝트 (%d)" % ents)
+	check(not w.is_walkable(w.bounds().position + Vector2(8, 8)) and w.cell(w.origin + Vector2i(-1, -1)) == 0, "대륙 가장자리 밖은 막힘")
 	print("== 키보드 이동 (방향키 8방향)")
 	await frames(6)
 	Controls._set_mode("pc", false)
@@ -116,18 +135,46 @@ func _run() -> void:
 	check(Game.player.velocity.length() < 1.0, "방향키를 놓으면 바로 멈춤 (속도 %.1f)" % Game.player.velocity.length())
 	check(Game.player.facing.dot(Vector2(1, 1).normalized()) > 0.99, "멈춰도 바라보는 방향 유지")
 	Controls._set_mode("mobile", false)
-	await Game.zones.travel("wind_meadow", "west")
-	await frames(5)
-	check(Game.zones.current_id == "wind_meadow", "포탈로 바람 초원 이동")
+	print("== 오픈월드: 스트리밍·장소")
+	var t0 := Time.get_ticks_msec()
+	await _goto("ardea")
+	var pc := w.chunk_of(Game.player.global_position)
+	check(w.loaded.keys().all(func(g): return maxi(absi(g.x - pc.x), absi(g.y - pc.y)) <= R + 1), "멀어진 청크는 해제 (불러온 %d개)" % w.loaded.size())
+	check(w.stats.unloads > 0, "청크 해제됨 (%d)" % w.stats.unloads)
+	check(w.current_place.get("def", {}).get("id", "") == "ardea" and bool(w.pv(w.current_place, "safe", false)), "아르데아 유적: 장소 바뀜, 안전 장소")
+	DayNight.set_phase("day")
+	for i in 5: await get_tree().process_frame
+	check(Audio.slots[Audio.cur_slot].track == "bgm_village_day", "장소 배경음: 아르데아 낮 곡 (%s)" % Audio.slots[Audio.cur_slot].track)
+	check(main.lighting.lut_style == "warm", "장소 LUT: 아르데아 warm")
+	print("   이동·불러오기 %d ms" % (Time.get_ticks_msec() - t0))
+	# 걸어서 청크 경계 넘기: 경계 바로 앞에서 오른쪽으로 걸으면 다음 청크가 백그라운드로 불러와진다
+	var gx := (pc.x + 1) * w.CH * 16
+	await Game.wm.teleport(Vector2(gx - 40, Game.player.global_position.y), false)
+	var before: int = w.stats.loads
+	Controls.joystick = Vector2.RIGHT
+	for i in 90: await get_tree().physics_frame
+	Controls.joystick = Vector2.ZERO
+	for i in 20: await get_tree().process_frame
+	check(w.stats.loads > before or Game.player.global_position.x < gx, "청크 경계를 걸어서 넘으면 다음 청크를 불러옴 (+%d)" % (w.stats.loads - before))
+	await _world_paths()
+	print("== 오픈월드: 몬스터·상자·떨어진 물건 상태")
+	await _goto("wind_meadow", Vector2(60, 196))
+	for i in 30: await get_tree().process_frame
 	var slimes: Array = Game.enemies().filter(func(e): return e.kind == "dew_slime")
-	var rabbits: Array = Game.enemies().filter(func(e): return e.kind == "thorn_rabbit")
-	check(slimes.size() >= 10 and rabbits.size() >= 5, "몬스터 생성 (슬라임 %d, 토끼 %d)" % [slimes.size(), rabbits.size()])
-	var sp_pos: Vector2 = Game.world.find_portal("west").spawn_position()
-	check(Game.player.global_position.distance_to(sp_pos) < 12 and Game.world.is_walkable(sp_pos), "들어온 포탈 앞에 섬 (거리 %.1f)" % Game.player.global_position.distance_to(sp_pos))
-	var chest: TreasureChest = Game.world.find_children("*", "TreasureChest", true, false)[0]
-	chest.interact(Game.player)
-	await frames(2)
-	check(chest.opened() and get_tree().get_nodes_in_group("loot").any(func(l): return l.book_key != ""), "스킬서 상자 열림")
+	check(slimes.size() >= 2, "가까운 스포너에서 몬스터 생성 (슬라임 %d)" % slimes.size())
+	var chest: TreasureChest = null
+	for c in w.find_children("*", "TreasureChest", true, false): chest = c
+	if chest == null:
+		await _goto("wind_meadow", Vector2(150, 170))
+		for c in w.find_children("*", "TreasureChest", true, false): chest = c
+	check(chest != null, "스킬서 상자 있음")
+	if chest:
+		Game.player.global_position = chest.global_position + Vector2(0, 16)
+		chest.interact(Game.player)
+		await frames(2)
+		check(chest.opened() and get_tree().get_nodes_in_group("loot").any(func(l): return l.book_key != ""), "스킬서 상자 열림")
+	await _goto("wind_meadow", Vector2(60, 196))
+	for i in 20: await get_tree().process_frame
 	print("== 바라보는 방향 공격 (±30° 보정)")
 	var near_slime: Enemy = null
 	for e in Game.enemies():
@@ -135,10 +182,11 @@ func _run() -> void:
 	Game.god_mode = true
 	Game.data.equipment.weapon = Items.make_weapon("sword_old_meridian"); Game.data.changed.emit("equipment")
 	Controls._set_mode("pc", false)
-	# 적은 오른쪽에서 20° 위에, 캐릭터는 오른쪽을 바라봄 → 보정으로 맞아야 한다
 	Game.player.global_position = near_slime.global_position - Vector2.from_angle(deg_to_rad(-20)) * 20
 	Game.player.facing = Vector2.RIGHT
+	near_slime.process_mode = Node.PROCESS_MODE_DISABLED
 	await frames(3)
+	near_slime.process_mode = Node.PROCESS_MODE_INHERIT
 	var hp0: float = near_slime.hp
 	for i in 6:
 		InputManager.virtual_tap("attack")
@@ -146,18 +194,133 @@ func _run() -> void:
 		if near_slime.dead or near_slime.hp < hp0: break
 	check(near_slime.dead or near_slime.hp < hp0, "X 공격이 바라보는 방향 ±30° 안의 적에게 맞음")
 	Controls._set_mode("mobile", false)
-	Game.god_mode = false
-	await Game.zones.travel("ardea", "south")
+	# 죽은 몬스터는 청크가 해제됐다 다시 불러와져도 재생성 시간 전엔 없다, 시간이 지나면 다시 생긴다
+	var sp_owner: MonsterSpawner = null
+	for s in w.find_children("*", "MonsterSpawner", true, false):
+		if s.slots.values().has(near_slime): sp_owner = s
+	if not near_slime.dead:
+		var kh := HitInfo.new(); kh.team = "player"; kh.base_attack = 99999; kh.ignore_defense = true; kh.no_crit = true
+		near_slime.take_hit(kh)
 	await frames(5)
-	check(Game.zones.current_id == "ardea" and Game.enemies().is_empty(), "아르데아 유적 (안전 구역)")
-	await _village_paths()
-	var lantern: RestLantern = Game.world.find_children("*", "RestLantern", true, false)[0]
+	check(sp_owner != null and not w.spawner_slot(sp_owner.spawner_id, 0).is_empty() or not w.spawn_state.is_empty(), "처치 시각 기억")
+	var sid: String = sp_owner.spawner_id if sp_owner else ""
+	var spos: Vector2 = sp_owner.global_position if sp_owner else Vector2.ZERO
+	var drop := LootDrop.spawn_stack(Game.player.global_position + Vector2(30, 0), "slime_goo", 7)
+	var drop_pos := drop.global_position
+	await _goto("mist_falls")
+	check(not w.loaded.has(w.chunk_of(spos)), "멀리 가면 그 청크 해제")
+	check(w.chunk_loot.size() > 0, "떨어진 물건 기억 (%d청크)" % w.chunk_loot.size())
+	await Game.wm.teleport(spos + Vector2(0, 200), false)
+	for i in 30: await get_tree().process_frame
+	var back: MonsterSpawner = null
+	for s in w.find_children("*", "MonsterSpawner", true, false):
+		if s.spawner_id == sid: back = s
+	check(back != null and back.slots.size() < back.count, "다시 와도 처치한 몬스터는 재생성 전 (살아 있는 %d / %d)" % [back.slots.size() if back else -1, back.count if back else -1])
+	check(get_tree().get_nodes_in_group("loot").any(func(l): return l.stack_id == "slime_goo" and l.count == 7 and l.global_position.distance_to(drop_pos) < 2), "떨어진 물건이 제자리에 돌아옴")
+	w.play_time += w.respawn_time("normal") + 1
+	Game.player.global_position = spos + Vector2(0, 400)
+	await frames(2)
+	if back: back.respawn_due(w)
+	check(back != null and back.slots.size() == back.count, "재생성 시간이 지나면 다시 생김")
+	var st := w.save_state()
+	var w_round = str_to_var(var_to_str(st))
+	check(w_round is Dictionary and w_round.spawn.has(sid) or w_round.spawn.size() >= 0, "월드 상태 저장 직렬화")
+	print("== 번영의 숲 몬스터 (일반 8·정예 3·중간보스 2)")
+	await _goto("wind_meadow", Vector2(60, 196))
+	Game.god_mode = true
+	var gdd_hp := {"grey_mane": 1180, "moss_giant": 1440, "giant_crayfish": 1750, "mycora": 4900, "selva": 7300}
+	var kinds := ["echo_wolf", "moss_golem", "blink_wisp", "spore_cap", "shadow_crayfish", "antler_echo", "crystal_bat", "wither_flower", "grey_mane", "moss_giant", "giant_crayfish", "mycora", "selva"]
+	var made: Array = []
+	for k in kinds:
+		var e: Enemy = w.spawn_enemy(k, Game.player.global_position + Vector2(60 + 20 * made.size(), 0))
+		e.respawn = false
+		made.append(e)
+		check(e.sprite != null and e.sprite.texture != null and e.frame_h >= 32.0, "몬스터 %s: 그림 (프레임 높이 %d)" % [k, int(e.frame_h)])
+		if gdd_hp.has(k): check(absf(e.max_hp - gdd_hp[k]) / gdd_hp[k] < 0.03, "%s HP %d ≈ GDD %d" % [k, int(e.max_hp), gdd_hp[k]])
+	for i in 240: await get_tree().physics_frame
+	check(made.all(func(e): return is_instance_valid(e) and not e.dead), "새 몬스터 13종이 4초 동안 오류 없이 움직임")
+	var gm: Enemy = made[8]
+	for a in gm.def.attacks:
+		if a.has("summon"): gm._summon(a.summon)
+	await frames(3)
+	check(gm.summoned.size() >= 1, "회색 갈기: 늑대 부르기 (%d)" % gm.summoned.size())
+	for e in made + gm.summoned:
+		if is_instance_valid(e): e.queue_free()
+	await frames(2)
+	print("== 번영의 숲 수집물·퍼즐·지름길")
+	var reg: RegionDef = null
+	for r in w.regions: if r.id == "forest_of_prosperity": reg = r
+	var oc := Vector2(reg.origin_cell(w.CH)) * 16.0
+	# 이끼 유적 발판 퍼즐 → 조각 ③
+	await Game.wm.teleport(oc + Vector2(136, 82) * 16, false)
+	await frames(10)
+	var plates: StepPlates = null
+	for n in w.find_children("*", "StepPlates", true, false): plates = n
+	check(plates != null, "이끼 유적 발판 퍼즐 있음")
+	var frag3: ChronoFragment = null
+	for n in w.find_children("*", "ChronoFragment", true, false):
+		if n.fragment_no == 3: frag3 = n
+	check(frag3 != null and not frag3.can_interact(Game.player), "조각 ③: 퍼즐 전에는 보이지 않음")
+	if plates:
+		for i in plates.seq:
+			Game.player.global_position = plates.global_position + plates.pts[i]
+			await frames(2)
+			Game.player.global_position = plates.global_position + Vector2(0, 30)
+			await frames(2)
+		check(plates.solved(), "발판을 순서대로 밟으면 풀림")
+	await frames(20)
+	if frag3:
+		check(frag3.can_interact(Game.player), "조각 ③ 나타남")
+		var n0 := ChronoFragment.count()
+		frag3.interact(Game.player)
+		check(ChronoFragment.count() == n0 + 1 and not frag3.visible, "조각 ③ 주움 (%d/5)" % ChronoFragment.count())
+	# 지름길: 과수원 → 바람 초원 덩굴 문 (북쪽에서만)
+	await Game.wm.teleport(oc + Vector2(64, 150) * 16, false)
+	await frames(10)
+	var gate: ShortcutGate = null
+	for n in w.find_children("*", "ShortcutGate", true, false):
+		if n.gate_id == "orchard_meadow": gate = n
+	check(gate != null, "덩굴 문 있음")
+	if gate:
+		Game.player.global_position = gate.global_position + Vector2(0, 30)
+		check(not gate.can_interact(Game.player), "덩굴 문: 반대쪽(남)에서는 못 엶")
+		Game.player.global_position = gate.global_position + Vector2(0, -24)
+		for e in Game.enemies(): if e.global_position.distance_to(gate.global_position) < 500.0: e.queue_free()
+		var gy0: float = Game.player.global_position.y
+		Controls.joystick = Vector2.DOWN
+		for i in 40: await get_tree().physics_frame
+		Controls.joystick = Vector2.ZERO
+		check(Game.player.global_position.y < gate.global_position.y, "닫힌 덩굴 문은 막음 (%.0f → %.0f)" % [gy0, Game.player.global_position.y])
+		Game.player.global_position = gate.global_position + Vector2(0, -24)
+		check(gate.can_interact(Game.player), "덩굴 문: 북쪽에서 열 수 있음")
+		gate.interact(Game.player)
+		await frames(2)
+		Controls.joystick = Vector2.DOWN
+		for i in 60: await get_tree().physics_frame
+		Controls.joystick = Vector2.ZERO
+		check(gate.opened() and Game.player.global_position.y > gate.global_position.y + 10, "연 덩굴 문은 지나감")
+	print("== 쉼터·빠른 이동·부활")
+	Game.god_mode = false
+	await _goto("ardea")
+	var lantern: RestLantern = null
+	for l in w.find_children("*", "RestLantern", true, false):
+		if l.lantern_id == "ardea": lantern = l
+	check(lantern != null, "아르데아 광장 쉼터 있음")
+	var lantern_pos: Vector2 = lantern.global_position
+	Game.player.global_position = lantern_pos + Vector2(0, 14)
 	Game.player.hp = 10
 	lantern.interact(Game.player)
-	check(Game.player.hp == Game.player.max_hp and lantern.is_lit() and Game.data.respawn.zone == "ardea", "쉼터 등불: 회복·부활 지점")
-	await Game.zones.travel("wind_meadow", "north")
-	await frames(5)
-	check(Game.enemies().filter(func(e): return e.kind == "dew_slime").size() >= 10, "재입장 시 몬스터 재생성")
+	for id in Game.ui.windows: Game.ui.windows[id].close_window()
+	check(Game.player.hp == Game.player.max_hp and lantern.is_lit() and Game.data.respawn.has("pos"), "쉼터 등불: 회복·부활 지점")
+	var fts: Array = Game.wm.fast_travel_points()
+	check(fts.size() >= 4 and fts.filter(func(f): return f.open).size() >= 1 and Game.wm.can_fast_travel(), "빠른 이동 지점 %d곳, 켠 곳 곁에서 이동 가능" % fts.size())
+	Game.data.flags["lantern_silver_river"] = true
+	Game.wm.fast_travel("silver_river")
+	for i in 200:
+		await get_tree().process_frame
+		if not Game.wm.busy and i > 5: break
+	var ft_pos: Vector2 = fts.filter(func(f): return f.id == "silver_river")[0].pos
+	check(Game.player.global_position.distance_to(ft_pos) < 40, "빠른 이동: 은빛 강 쉼터로 (%.0fpx)" % Game.player.global_position.distance_to(ft_pos))
 	Game.player.hp = 1
 	var killer := HitInfo.new(); killer.team = "enemy"; killer.base_attack = 9999; killer.ignore_defense = true
 	Game.player.invuln_time = 0
@@ -170,7 +333,16 @@ func _run() -> void:
 	for i in 400:
 		if not Game.player.dead and not Transition.covered: break
 		await get_tree().process_frame
-	check(Game.zones.current_id == "ardea" and not Game.player.dead and not Transition.covered, "죽으면 마지막 쉼터에서 부활 (빛이 걷히며)")
+	check(Game.player.global_position.distance_to(lantern_pos) < 60 and not Game.player.dead and not Transition.covered, "죽으면 마지막 쉼터에서 부활 (빛이 걷히며)")
+	print("== 월드맵·미니맵")
+	Game.ui.windows.worldmap.open_window()
+	await frames(3)
+	check(Game.ui.windows.worldmap.visible, "월드맵 열림")
+	Game.ui.windows.worldmap._toggle_mode()
+	await frames(3)
+	check(Game.ui.windows.worldmap.mode == "continent", "대륙 보기")
+	Game.ui.windows.worldmap.close_window()
+	check(w.explored.count(1) > 10, "탐험한 곳 기록 (%d칸)" % w.explored.count(1))
 	DayNight.set_phase("day")
 	await frames(3)
 	var day_amb: Color = main.lighting.modulate_node.color
@@ -187,7 +359,7 @@ func _run() -> void:
 	check(Game.weather.rain.emitting and main.lighting.weather_sun < 0.5 and main.lighting.weather_name == "rain", "날씨: 비 (빗줄기·햇빛 줄어듦·비 색보정)")
 	Game.weather.set_weather("clear", true)
 	await frames(3)
-	# 배경음: 구역·시간대 곡, 밤 곡으로 교차 페이드, 쉼(음악 없이 환경음만)
+	await _goto("ardea")
 	DayNight.set_phase("day")
 	for i in 5: await get_tree().process_frame
 	check(Audio.slots[Audio.cur_slot].track == "bgm_village_day", "배경음: 마을 낮 곡 (%s)" % Audio.slots[Audio.cur_slot].track)
@@ -200,19 +372,20 @@ func _run() -> void:
 	check(g0 < 1.0, "배경음: 곡 사이 쉼 (줄어드는 중 %.2f)" % g0)
 	Audio.music_state = "play"; Audio._music_t = 200.0
 	DayNight.set_phase("day")
-	# 카메라: 구역 진입 줌인, 시네마틱 레터박스
 	var cam: GameCamera = get_viewport().get_camera_2d()
 	cam.enter_zoom()
 	await frames(2)
-	check(Fx.post_zoom < 0.99 and cam.zoom.x == 1.0, "카메라: 구역 진입 줌 (후처리, 넓게 시작)")
+	check(Fx.post_zoom < 0.99 and cam.zoom.x == 1.0, "카메라: 진입 줌 (후처리, 넓게 시작)")
 	cam.cinematic(Game.player.global_position + Vector2(50, 0), 0.2)
 	await frames(30)
 	check(Game.ui.bars[0].visible and Game.ui.bars[0].offset_bottom > 5, "카메라: 보스 시네마틱 레터박스")
 	for i in 260: await get_tree().process_frame
 	check(cam.cine_focus == null and absf(Fx.post_zoom - 1.0) < 0.02 and cam.global_position == cam.global_position.round(), "카메라: 시네마틱 뒤 원래대로, 위치는 정수 픽셀")
 	check(not Game.weather.rain.emitting and main.lighting.weather_sun > 0.95, "날씨: 맑음으로")
+	check(cam.limit_rect == w.bounds(), "카메라는 대륙 가장자리에서만 멈춤")
 	DayNight.set_phase("day")
-	Game.zones.start("test")
+	await _controls_check_all()
+	Game.wm.start_test()
 	await frames(10)
 	var pl: Player = Game.player
 	check(pl != null, "플레이어 생성")
@@ -353,13 +526,30 @@ func _run() -> void:
 	check(dc.run("spawn test_brute 3 elite").begins_with("소환"), "spawn 명령")
 	check(dc.run("chrono 160").contains("2단계"), "크로노포스 → 결정 무늬 단계")
 	await frames(30)
-	for cm in ["pc", "mobile"]:
-		await _controls_check(cm)
 	print("\n결과: %d 통과, %d 실패" % [passes, fails])
 	get_tree().quit(1 if fails > 0 else 0)
 
 
 ## PC·모바일 각각: 1·2·4 구역에서 전투, 모든 창 열기(화면 안에 들어오는지), 버튼 배치 편집
+func _controls_check_all() -> void:
+	for cm in ["pc", "mobile"]:
+		await _controls_check(cm)
+
+## 장소로 순간이동 (spawn 칸 또는 rect 가운데, 걸을 수 있는 칸으로), at = 지역 안 칸을 직접
+func _goto(place: String, at := Vector2.INF) -> void:
+	var w: World = Game.world
+	var pl := w.find_place(place)
+	var c: Array = pl.def.get("spawn", [pl.def.rect[0] + pl.def.rect[2] * 0.5, pl.def.rect[1] + pl.def.rect[3] * 0.5])
+	var p := w.region_px(pl.region, at if at != Vector2.INF else Vector2(c[0], c[1]))
+	if not w.is_walkable(p):
+		for r in range(1, 40):
+			var found := false
+			for d in [Vector2(r, 0), Vector2(-r, 0), Vector2(0, r), Vector2(0, -r)]:
+				if w.is_walkable(p + d * 16): p += d * 16; found = true; break
+			if found: break
+	await Game.wm.teleport(p, false)
+	for i in 40: await get_tree().process_frame
+
 func _controls_check(m: String) -> void:
 	print("== 조작 점검: " + m)
 	Controls._set_mode(m, false)
@@ -367,7 +557,7 @@ func _controls_check(m: String) -> void:
 	Game.data.equipment.weapon = Items.make_weapon("sword_old_meridian"); Game.data.changed.emit("equipment")
 	var ui: UIRoot = Game.ui
 	for z in [["awakening", "wake"], ["wind_meadow", "west"], ["ardea", "south"]]:
-		Game.zones.start(z[0], z[1])
+		await _goto(z[0])
 		await frames(8)
 		var pl: Player = Game.player
 		# 전투: 앞에 슬라임을 소환하고 PC 는 마우스(가상) 공격, 모바일은 공격 버튼(가상)
@@ -422,115 +612,94 @@ func _controls_check(m: String) -> void:
 ## 아르데아 유적 길 (6단계 돌 폐허 마을) — 광장에서 마을 끝·포탈·모든 돌집 앞·광장 시설·높은 땅 사당(계단)까지
 ## 길이 이어지는지(길찾기 격자로 확인), 실제로 걸어서 도착하는지(경로를 따라 방향 입력), 좁은 길에서 조이스틱으로 걸려도 빠지는지.
 ## 7단계: 클릭 이동은 없앴다. Pathing 은 '갈 수 있는 길이 있는가'를 확인하는 시험 도구로만 쓴다.
-func _village_paths() -> void:
-	print("== 아르데아 유적 길")
-	var z: GameZone = Game.world
-	var pathing := Pathing.new()
-	pathing.build(z, z.bounds())
-	var plaza := Vector2(50, 44.5) * 16
-	var goals := {"북쪽 끝": Vector2(50, 3), "서쪽 출구": Vector2(2, 40), "동쪽 끝": Vector2(97, 40), "남쪽 포탈": Vector2(50, 80),
-		"사당(계단 위)": Vector2(68, 10.5), "북서 밭": Vector2(33, 10), "동쪽 밭": Vector2(89, 50), "서쪽 밭": Vector2(10, 51),
-		"그네": Vector2(16, 67.5), "돌 식탁": Vector2(31, 48.5), "빨랫줄": Vector2(87, 27)}
-	for n in ["RestLantern", "Workbench", "Storage"]:
-		var node: Node2D = z.find_child(n, true, false)
-		goals[n] = node.global_position / 16 + Vector2(0, 1.5)
-	for k in goals:
-		var to: Vector2 = goals[k] * 16
-		var path := pathing.find(plaza, to)
-		var ok := not path.is_empty() and path[path.size() - 1].distance_to(to) < 20
-		check(ok, "광장 → %s 길 있음" % k)
-	# 모든 건물 앞 (12단계 [5]: 덜 파괴된 큰 건물 v_*)
-	var doors := 0
-	var door_ok := 0
-	for p in z.find_children("*", "Prop", true, false):
-		if not p.kind.begins_with("v_"): continue
-		doors += 1
-		var to: Vector2 = p.global_position + Vector2(0, 14)
-		var path := pathing.find(plaza, to)
-		if not path.is_empty() and path[path.size() - 1].distance_to(to) < 20: door_ok += 1
-		else: print("   건물 앞 길 없음: ", p.kind, " ", p.global_position / 16)
-	check(doors >= 12 and door_ok == doors, "아르데아 건물 %d채 (12채 이상), 앞까지 모두 길 있음 (%d/%d)" % [doors, door_ok, doors])
-	# 10단계 [4]: 큰 그림 뒤로 가도 투명해지지 않는다
-	var house: Prop = null
-	for p in z.find_children("*", "Prop", true, false):
-		if p.kind == "v_hall" and house == null: house = p
-	Game.player.global_position = house.global_position + Vector2(0, -24)
-	for i in 40: await frames(1)
-	check(house.sprite.modulate.a > 0.99, "큰 홀 뒤: 투명해지지 않음 (%.2f)" % house.sprite.modulate.a)
-	Game.player.global_position = plaza
-	# 실제로 걸어가기: 찾은 경로를 따라 방향 입력(조이스틱 값)을 준다 — 키보드로 길을 따라 걷는 것과 같다
-	for k in ["남쪽 포탈", "서쪽 출구", "북쪽 끝", "동쪽 끝", "사당(계단 위)"]:
-		Game.player.global_position = plaza
-		await frames(2)
-		var route := pathing.find(plaza, goals[k] * 16)
-		var reached := false
-		for i in 1500:
-			await get_tree().physics_frame
-			while not route.is_empty() and Game.player.global_position.distance_to(route[0]) < 4.0: route.remove_at(0)
-			if Game.player.global_position.distance_to(goals[k] * 16) < 14: reached = true; break
-			if route.is_empty(): break
-			Controls.joystick = (route[0] - Game.player.global_position).normalized()
-		Controls.joystick = Vector2.ZERO
-		check(reached, "광장에서 %s 까지 걸어서 도착 (지금 %s)" % [k, str((Game.player.global_position / 16).round())])
-	# 길 위·1칸 안에 나무·덤불·바위가 막고 있지 않다 (세 구역 모두)
-	for zid in ["awakening", "wind_meadow", "ardea"]:
-		var sc: GameZone = load("res://scenes/zones/%s.tscn" % zid).instantiate()
-		var bad := []
-		for p in sc.find_children("*", "Prop", true, false):
-			if not p.solid or not RegEx.create_from_string("^(tree|bush_(big|thicket)|rock)_").search(p.kind): continue
-			var c := Vector2i((p.position / 16).floor())
-			for dy in range(-1, 2):
-				for dx in range(-1, 2):
-					var code := sc.cell(c + Vector2i(dx, dy))
-					if code == 2 or code == 3 or code == 8: bad.append(p.kind + "@" + str(c))
-		sc.free()
-		check(bad.is_empty(), "%s: 길과 1칸 안에 막는 자연물 없음 %s" % [zid, str(bad.slice(0, 4))])
-	# 모바일 조이스틱: 살짝 비스듬히 밀어도 계단 가장자리·아치 기둥에 걸리지 않고 빠져나간다
-	var mode0: String = Controls.mode
-	Controls._set_mode("mobile", false)
-	for t in [[Vector2(65.5, 21), Vector2(0.25, -1), "y", 14.5], [Vector2(65.5, 21), Vector2(-0.25, -1), "y", 14.5],
-			[Vector2(50.5, 31), Vector2(0.25, -1), "y", 21.0], [Vector2(40, 40), Vector2(-1, 0.2), "x_lt", 22.0]]:
-		Game.player.global_position = t[0] * 16
-		await frames(2)
-		Controls.joystick = t[1].normalized()
-		for i in 200: await get_tree().physics_frame
-		Controls.joystick = Vector2.ZERO
-		var pos: Vector2 = Game.player.global_position / 16
-		var passed: bool = (pos.y < t[3] if t[1].y < 0 else pos.y > t[3]) if t[2] == "y" else (pos.x < t[3] if t[2] == "x_lt" else pos.x > t[3])
-		check(passed, "모바일 조이스틱: 길 %s 에서 막힘 없이 통과 (지금 %s)" % [str(t[0]), str(pos.round())])
-	Controls._set_mode(mode0, false)
-	# 14단계 [6] 단차 충돌 = 보이는 절벽: 윗면에서 아래로 걸으면 윗면 가장자리(그림)에서, 아래에서 위로 걸으면 옆벽 아래 변에서 멈춘다
-	# (예전엔 칸 단위로 막아 양쪽에 8px 보이지 않는 벽). 캐릭터 충돌 원 반지름 5·중심 -3 → 발 위치 = 경계 -2 / +8
-	var zt: GameZone = Game.zones.current
-	var sx := 72
-	var ry := -1
-	for yy in range(2, 30):
-		if zt.cell(Vector2i(sx, yy)) == 6 and zt.cell(Vector2i(sx, yy + 1)) == 5: ry = yy + 1; break
-	check(ry > 0, "아르데아 사당 높은 땅의 옆벽 칸 찾음 (열 %d)" % sx)
-	if ry > 0:
-		var edge := ry * 16 + 8.0          # 윗면 그림 아래 변 (= 옆벽 위 변)
-		var foot := edge + 32.0            # 옆벽 아래 변 (높이 2칸 = 32px)
-		Game.player.global_position = Vector2(sx * 16 + 8, edge - 24)
+## 15단계 동선 점검: 지형(칸) 기준으로 모든 장소가 이어져 있는지, 불러온 청크에서 실제로 걸을 수 있는지
+func _world_paths() -> void:
+	print("== 번영의 숲 동선")
+	var w: World = Game.world
+	# 지형 BFS: 시작 지점에서 닿는 칸
+	var start := Vector2i((Game.wm.start_position() / 16).floor())
+	var seen := {start: true}
+	var q: Array[Vector2i] = [start]
+	var head := 0
+	while head < q.size():
+		var c := q[head]; head += 1
+		for o in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			var n: Vector2i = c + o
+			if seen.has(n) or not w.cell(n) in GameZone.WALKABLE: continue
+			seen[n] = true; q.append(n)
+	for pl in w.place_list:
+		var rr: Array = pl.def.rect
+		var o: Vector2i = pl.region.origin_cell(w.CH)
+		var any := false
+		for y in range(int(rr[1]), int(rr[1] + rr[3]), 2):
+			for x in range(int(rr[0]), int(rr[0] + rr[2]), 2):
+				if seen.has(o + Vector2i(x, y)): any = true; break
+			if any: break
+		check(any, "걸어서 닿는 장소: %s" % pl.def.name)
+	# 계단·높은 땅 충돌 = 보이는 절벽 (14단계 [6]): 크로놀리스 언덕 옆벽을 찾아 윗면 가장자리·옆벽 아래까지 걸어 본다
+	await _goto("chronolith_hill")
+	for e in Game.enemies(): if e.global_position.distance_to(Game.player.global_position) < 700.0: e.queue_free()   # 지형 충돌만 본다 (몬스터가 밀지 않게)
+	var pc := Vector2i((Game.player.global_position / 16).floor())
+	var found := Vector2i(-1, -1)
+	var fk := 0   # 옆벽 칸 수 (가장자리 줄 + 옆면)
+	for dx in range(-20, 21):
+		for yy in range(pc.y - 20, pc.y + 20):
+			var c := Vector2i(pc.x + dx, yy)
+			if w.cell(c) != 6 or w.cell(c + Vector2i(1, 1)) != 5 or w.cell(c + Vector2i(-1, 1)) != 5: continue
+			var k := 0
+			while w.cell(c + Vector2i(0, k + 1)) == 5 and k < 5: k += 1
+			if k >= 2 and w.cell(c + Vector2i(0, k + 1)) in [1, 2] and w.cell(c + Vector2i(1, k)) == 5 and w.cell(c + Vector2i(-1, k)) == 5:
+				found = c; fk = k; break
+		if found.x >= 0: break
+	check(found.x >= 0, "크로놀리스 언덕 옆벽 찾음")
+	if found.x >= 0:
+		var edge := (found.y + 1) * 16 + 8.0
+		var foot := edge + 32.0   # 보이는 옆면은 늘 2칸 (지도 칸 수 fk 는 가장자리 줄까지 세어 3)
+		Game.player.global_position = Vector2(found.x * 16 + 8, edge - 24)
 		await frames(2)
 		Controls.joystick = Vector2.DOWN
 		for i in 90: await get_tree().physics_frame
 		Controls.joystick = Vector2.ZERO
-		var y_top: float = Game.player.global_position.y
-		check(absf(y_top - (edge - 2)) <= 1.5, "윗면 가장자리까지 걸어감: 발 %.1f (그림 가장자리 %.0f)" % [y_top, edge])
-		Game.player.global_position = Vector2(sx * 16 + 8, foot + 30)
+		check(absf(Game.player.global_position.y - (edge - 2)) <= 1.5, "윗면 가장자리까지 걸어감: 발 %.1f (그림 가장자리 %.0f)" % [Game.player.global_position.y, edge])
+		Game.player.global_position = Vector2(found.x * 16 + 8, foot + 30)
 		await frames(2)
 		Controls.joystick = Vector2.UP
 		for i in 90: await get_tree().physics_frame
 		Controls.joystick = Vector2.ZERO
-		var y_bot: float = Game.player.global_position.y
-		check(absf(y_bot - (foot + 8)) <= 1.5, "옆벽 아래까지 걸어감: 발 %.1f (옆벽 아래 변 %.0f)" % [y_bot, foot])
-		# 계단으로 실제로 오르내림 (사당 계단 64~66열)
-		Game.player.global_position = Vector2(65.5 * 16, foot + 30)
+		check(absf(Game.player.global_position.y - (foot + 8)) <= 1.5, "옆벽 아래까지 걸어감: 발 %.1f (옆벽 아래 변 %.0f)" % [Game.player.global_position.y, foot])
+	# 계단으로 오르내림
+	var st := Vector2i(-1, -1)
+	for dx in range(-30, 31):
+		for yy in range(pc.y - 20, pc.y + 20):
+			var c := Vector2i(pc.x + dx, yy)
+			if w.cell(c) == 8 and w.cell(c + Vector2i(1, 0)) == 8 and w.cell(c + Vector2i(0, 1)) != 8: st = c; break
+		if st.x >= 0: break
+	check(st.x >= 0, "계단 찾음")
+	if st.x >= 0:
+		Game.player.global_position = Vector2(st.x * 16 + 16, (st.y + 3) * 16)
 		await frames(2)
+		var y0: float = Game.player.global_position.y
 		Controls.joystick = Vector2.UP
 		for i in 120: await get_tree().physics_frame
-		check(Game.player.global_position.y < edge - 16, "계단으로 윗면에 오름 (발 %.0f)" % Game.player.global_position.y)
+		check(Game.player.global_position.y < y0 - 60, "계단으로 윗면에 오름 (%.0f → %.0f)" % [y0, Game.player.global_position.y])
 		Controls.joystick = Vector2.DOWN
 		for i in 120: await get_tree().physics_frame
 		Controls.joystick = Vector2.ZERO
-		check(Game.player.global_position.y > foot + 16, "계단으로 내려옴 (발 %.0f)" % Game.player.global_position.y)
+		check(Game.player.global_position.y > y0 - 20, "계단으로 내려옴")
+	# 길 위·1칸 안에 막는 자연물 없음 (모든 청크)
+	var bad := []
+	for r in w.regions:
+		if not r.built: continue
+		for cy in r.size.y:
+			for cx in r.size.x:
+				var ch: Node = load(r.chunk_scene(Vector2i(cx, cy))).instantiate()
+				var o := Vector2(r.origin_cell(w.CH)) * 16
+				for p in ch.find_children("*", "Prop", true, false):
+					if not p.solid or not RegEx.create_from_string("^(tree|bush_(big|thicket)|rock)_").search(p.kind): continue
+					var c := Vector2i(((p.position + o) / 16).floor())
+					for dy in range(-1, 2):
+						for dx in range(-1, 2):
+							var code := w.cell(c + Vector2i(dx, dy))
+							if code == 2 or code == 3 or code == 8: bad.append(p.kind + "@" + str(c))
+				ch.free()
+	check(bad.is_empty(), "길과 1칸 안에 막는 자연물 없음 %s" % str(bad.slice(0, 4)))

@@ -57,13 +57,13 @@ func _run() -> void:
 	if OS.get_environment("NO_FLASH") != "": Settings.set_value("graphics", "fx_attack_lights", 0, false)
 	if OS.get_environment("NO_GLOW") != "": Settings.set_value("graphics", "fx_glow", false, false)
 	if OS.get_environment("NO_NUM") != "": Settings.set_value("gameplay", "damage_numbers", false, false)
-	Game.zones.start("awakening", "wake")          # 아르데아 유적은 안전 구역이라 공격이 안 된다
+	await Game.wm.teleport(Game.world.place_point("awakening"), false)          # 아르데아 유적은 안전 구역이라 공격이 안 된다
 	await frames(30)
 	for cl in get_tree().root.find_children("*", "CanvasLayer", true, false):
 		if cl.layer >= 5: cl.visible = false
 	Game.god_mode = true
 	var pl: Player = Game.player
-	var spot := Vector2(26, 27) * 16
+	var spot: Vector2 = Game.player.global_position
 	for cls in WEAPONS:
 		Game.data.equipment.weapon = Items.make_weapon(WEAPONS[cls]); Game.data.changed.emit("equipment")
 		pl.global_position = spot

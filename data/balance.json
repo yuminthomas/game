@@ -292,22 +292,38 @@
   "attack_shape": {
    "reach": {
     "heavy": 26,
+    "bite": 18,
+    "slam": 26,
+    "shockwave": 46,
+    "pinch": 18,
+    "sweep": 30,
+    "spore": 34,
     "default": 16
    },
    "pad": 6,
    "arc_deg": {
     "lunge": 120,
+    "bite": 100,
+    "slam": 360,
+    "shockwave": 360,
+    "pinch": 90,
+    "sweep": 180,
+    "spore": 360,
     "default": 200
    },
    "lunge_speed": {
     "lunge": 170,
+    "bite": 200,
+    "slam": 0,
+    "shockwave": 0,
+    "spore": 0,
     "default": 120
    },
    "active_time": 0.16,
    "projectile_speed": 150,
    "projectile_range_mult": 1.6,
    "projectile_radius": 4,
-   "_comment": "몬스터 근접 공격 판정 모양 (원래 enemy.gd 에 있던 값을 그대로 옮김, 11단계 [4]): 반지름 = reach + pad, 부채꼴 각도 arc_deg, 공격 중 앞으로 lunge_speed × dash_time(없으면 active_time) 만큼 밀려 나간다. 예고 표시도 같은 값으로 그린다"
+   "_comment": "몬스터 근접 공격 판정 모양 (원래 enemy.gd 에 있던 값을 그대로 옮김, 11단계 [4]): 반지름 = reach + pad, 부채꼴 각도 arc_deg, 공격 중 앞으로 lunge_speed × dash_time(없으면 active_time) 만큼 밀려 나간다. 예고 표시도 같은 값으로 그린다. 15단계 5 (decided): bite(물기) slam(제자리 둘레 내리치기) shockwave(넓은 충격파) pinch(집게) sweep(전방 반원 휩쓸기) spore(포자 장판 대신 둘레 폭발) 모양 추가"
   }
  }
 }

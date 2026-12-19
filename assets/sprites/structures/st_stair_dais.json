@@ -1,0 +1,17 @@
+{
+ "size": [
+  152,
+  84
+ ],
+ "bottom": 1,
+ "colliders": [
+  [
+   -1.0,
+   -11.5,
+   150,
+   23
+  ]
+ ],
+ "rule": {},
+ "_comment": "tools/art/kit.py 가 data/structures/st_stair_dais.json 에서 만든 것. 손대지 않는다."
+}
